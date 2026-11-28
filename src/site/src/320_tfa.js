@@ -159,8 +159,7 @@
         var sb = el("span", "dk-sub", c.style); if (c.diff) { sb.appendChild(document.createTextNode(" · ")); sb.appendChild(el("span", "dd" + ({ "쉬움": 1, "보통": 2, "어려움": 4, "조건부": 3 })[c.diff], c.diff)); }
         if (sb.textContent) meta.appendChild(sb);
         var tdp = typeof deckPwOf === "function" ? deckPwOf("tfa", c.slug) : null;
-        var tpc = tdp && typeof deckPwChip === "function" ? deckPwChip(tdp) : null;
-        if (tpc) meta.appendChild(tpc);
+        var tpc = tdp && typeof deckPwChip === "function" ? deckPwChip(tdp) : null;  // 오른쪽 숫자 칸 맨 아래에 붙인다 (메타 덱 줄과 같게)
         mid.appendChild(meta);
         var nm = el("div", "mt-name", c.title);
         var tr = tfaTrend(c); if (tr) nm.appendChild(tr);
@@ -171,10 +170,13 @@
         r.appendChild(mid);
         var mh = metaForTfa(c);
         var ms = mh && (basisSt(mh.d, curBasis) || basisSt(mh.d, "all"));
-        if (ms) {
+        if (ms || tpc) {
           var num = el("div", "mt-num dk-kpi2 tfa-mstat");
-          num.appendChild(dkGrad(el("b", "dk-avg", ms[0].toFixed(2)), dkAvgT(ms[0])));
-          num.appendChild(dkGrad(el("span", "dk-top4", "승률 " + ms[2].toFixed(1) + "%"), dkWinT(ms[2])));
+          if (ms) {
+            num.appendChild(dkGrad(el("b", "dk-avg", ms[0].toFixed(2)), dkAvgT(ms[0])));
+            num.appendChild(dkGrad(el("span", "dk-top4", "승률 " + ms[2].toFixed(1) + "%"), dkWinT(ms[2])));
+          }
+          if (tpc) num.appendChild(tpc);
           r.appendChild(num);
         }
         r.addEventListener("click", function () { tfaShow(c.slug); });

@@ -1040,6 +1040,12 @@ function fresh(file, key, hours) {
     if (!got[0] || got[0].avg !== '2.00' || got[0].tier !== 'S' || !got[1] || got[1].avg !== '4.50' || got[1].tier !== 'B') fail(`덱 새로고침: MetaTFT 숫자 그대로·티어 표대로가 아님 (기대 2.00 S / 4.50 B, 실제 ${JSON.stringify(got)})`);
     // 운영 방식 색 (2026-11-22 사용자: "모바일도 9렙 운영·8렙 리롤 이런 거 색깔로 구분"): 폰 덱 줄에 색 칩, 리롤·운영 색이 서로 다름
     const stc = await pg.evaluate(() => { const m = {}; document.querySelectorAll('#mt-rows .mt-row .dk-sub .stc').forEach(e => { const c = [...e.classList].find(x => /^st-/.test(x)); m[c] = getComputedStyle(e).backgroundColor; }); return m; });
+    // 완성 덱파워·추세 칩은 오른쪽 숫자 칸에 (2026-11-29 사용자: "완성 덱파워를 저기 놓으니 다른 게 잘려, 오른쪽으로")
+    const chipPos = await pg.evaluate(() => { const rows = [...document.querySelectorAll('#mt-rows .mt-row.dk')];
+      return { inMeta: rows.filter(x => x.querySelector('.dk-meta .dk-pwchip, .dk-meta .dk-trd')).length,
+        clip: rows.filter(x => { const s = x.querySelector('.dk-sub'); return s && !x.querySelector('.aug-sub') && s.scrollWidth > s.clientWidth + 1; }).length, n: rows.length }; });
+    if (chipPos.inMeta) fail(`덱 줄: 완성 덱파워·추세 칩이 윗줄에 있어 운영·선택률 글을 자름 (${chipPos.inMeta}줄)`);
+    if (chipPos.clip > Math.max(2, chipPos.n * 0.05)) fail(`덱 줄: 윗줄(운영·난이도·선택률) 글이 잘린 줄이 많음 (${chipPos.clip}/${chipPos.n})`);
     const stKeys = Object.keys(stc);
     if (stKeys.length < 2) fail(`덱 운영 방식: 폰 덱 줄에 색 칩이 없음 (${JSON.stringify(stc)})`);
     else if (new Set(Object.values(stc)).size < stKeys.length) fail(`덱 운영 방식: 운영 방식마다 색이 다르지 않음 (${JSON.stringify(stc)})`);

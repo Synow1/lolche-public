@@ -250,9 +250,9 @@
     var pl = perLobby(d, basis);
     if (pl != null) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
     if (mtxt.textContent) meta.appendChild(mtxt);
-    var pwc = dp && typeof deckPwChip === "function" ? deckPwChip(dp) : null;
-    if (pwc) meta.appendChild(pwc);
-    var trb = deckTrendBadge(d); if (trb) meta.appendChild(trb);
+    // 완성 덱파워 칩은 오른쪽 숫자 칸 맨 아래로 (2026-11-29 사용자: "저기다 놓으니까 다른 게 잘려, 오른쪽으로". 운영·난이도·선택률이 '...'로 잘렸음)
+    var pwc = dp && mtSort !== "pw" && typeof deckPwChip === "function" ? deckPwChip(dp) : null;
+    var trb = deckTrendBadge(d);  // 추세 배지도 오른쪽 숫자 칸으로 (윗줄 글이 잘리지 않게)
     mid.appendChild(meta);
     var nm = el("div", "mt-name", deckName(v));
     var pre = /^\[([^\]]+)\]/.exec(v.name), req = embReq(d);
@@ -287,6 +287,8 @@
     } else {
       num.appendChild(el("small", null, d ? "판수 부족" : "통계 없음"));
     }
+    if (trb) num.appendChild(trb);
+    if (pwc) num.appendChild(pwc);
     r.appendChild(num);
     r.addEventListener("click", function () { metaShow(v.id); });
     return r;
