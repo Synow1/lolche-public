@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202611281444">
+<meta name="lolche-web" content="202611282334">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -1150,6 +1150,59 @@ img[data-r="프리즘"] { filter: saturate(1.3) brightness(1.1) hue-rotate(-25de
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dk-stlv { color: #ffd452; } :root:not([data-theme="light"]) .dk-stlv.s4 { color: #f472b6; } }
 :root[data-theme="dark"] .dk-stlv { color: #ffd452; }
 :root[data-theme="dark"] .dk-stlv.s4 { color: #f472b6; }
+
+/* ---- v3.12.0: 추천 덱 일반 완성 덱파워 & 현실 고점 (.dk-pwchip / .dk-pwbox) ---- */
+.dk-pwchip { display: inline-flex; align-items: center; font-family: var(--mono); font-size: var(--fs-xs); font-weight: 800; padding: 1px 6px; border-radius: 6px; white-space: nowrap; flex: none; letter-spacing: 0; color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.dk-pwchip.r1, .dk-pwchip.q1, .dk-pwchip.q0 { color: #b87e00; background: color-mix(in srgb, #f5c542 22%, transparent); }
+.dk-pwchip.r2 { color: var(--pl2); background: color-mix(in srgb, var(--pl2) 18%, transparent); }
+.dk-pwchip.r3 { color: var(--pl3); background: color-mix(in srgb, var(--pl3) 18%, transparent); }
+.dk-pwchip.r4 { color: var(--pl4); background: color-mix(in srgb, var(--pl4) 16%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dk-pwchip.r1, :root:not([data-theme="light"]) .dk-pwchip.q1, :root:not([data-theme="light"]) .dk-pwchip.q0 { color: #ffd452; } }
+:root[data-theme="dark"] .dk-pwchip.r1, :root[data-theme="dark"] .dk-pwchip.q1, :root[data-theme="dark"] .dk-pwchip.q0 { color: #ffd452; }
+.dk-pwkpi { font-family: var(--mono); font-size: 16px; font-weight: 800; line-height: 1.1; white-space: nowrap; padding: 2px 7px; border-radius: 7px; color: #fff; background: #8a9099; display: inline-block; }
+.dk-pwkpi.r4 { background: var(--pl4); } .dk-pwkpi.r3 { background: var(--pl3); } .dk-pwkpi.r2 { background: var(--pl2); }
+.dk-pwkpi.r1 { background: linear-gradient(135deg, #f7d26a, #e0a420 60%, #c2840e); }
+.dk-pwkpi.q1, .dk-pwkpi.q0 { background: linear-gradient(90deg, #ff4d6d, #ff9f43, #3ddc84, #3db8ff, #9b6bff); }
+
+.dk-pwbox { margin: 8px 0 10px; padding: 11px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent2) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent2) 28%, var(--border-subtle)); }
+.dk-pwhd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+.dk-pwhd b { font-size: var(--fs-m); font-weight: 800; color: var(--ink); white-space: nowrap; }
+.dk-pwhd small { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.dk-pwgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dk-pwgrid.one { grid-template-columns: minmax(0, 1fr); }
+.dk-pwcard { padding: 9px 10px; border-radius: 11px; background: var(--elev2, var(--bg)); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.dk-pwttl { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); white-space: nowrap; }
+.dk-pwmain { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dk-pwbig { font-family: var(--mono); font-size: 18px; font-weight: 800; line-height: 1; padding: 6px 8px; border-radius: 9px; color: #fff; background: #8a9099; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dk-pwbig.r4 { background: var(--pl4); } .dk-pwbig.r3 { background: var(--pl3); } .dk-pwbig.r2 { background: var(--pl2); }
+.dk-pwbig.r1 { background: linear-gradient(135deg, #f7d26a, #e0a420 60%, #c2840e); }
+.dk-pwbig.q1 { background: linear-gradient(90deg, #ff4d6d, #ff9f43, #3ddc84, #3db8ff, #9b6bff); }
+.dk-pwbig.q0 { color: #ffe7a3; background: linear-gradient(135deg, #21123f, #3b1f6b 55%, #172a4d); box-shadow: inset 0 0 0 1px #e9bd52; }
+.dk-pwinf { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dk-pwpr { font-size: var(--fs-xs); font-weight: 700; color: var(--ink); line-height: 1.25; }
+.dk-pwinf small { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.dk-pwsub { font-size: var(--fs-xs); color: var(--muted); padding-top: 4px; border-top: 1px dashed var(--border-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-pwemp { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 5%, transparent); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: var(--fs-xs); }
+.dk-pwemp b { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.dk-pwemp span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.dk-pwdet { margin-top: 7px; }
+.dk-pwdet > summary { cursor: pointer; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); list-style: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; }
+.dk-pwdet > summary::-webkit-details-marker { display: none; }
+.dk-pwdet > summary::before { content: "▸"; font-size: 10px; transition: transform .15s; display: inline-block; }
+.dk-pwdet[open] > summary::before { transform: rotate(90deg); }
+.dk-pwdet-b { margin-top: 7px; display: flex; flex-direction: column; gap: 8px; }
+.dk-pwparts { margin: 0 !important; }
+.dk-pwhs { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-pwh { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px 4px 4px; border-radius: 9px; background: var(--elev2, var(--bg)); border: 1px solid var(--border-subtle); max-width: 100%; }
+.dk-pwh-u { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--ink); white-space: nowrap; }
+.dk-pwh-u img { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--c1); display: block; object-fit: cover; flex: none; }
+.dk-pwh-u img[data-c="2"] { border-color: var(--c2); } .dk-pwh-u img[data-c="3"] { border-color: var(--c3); } .dk-pwh-u img[data-c="4"] { border-color: var(--c4); } .dk-pwh-u img[data-c="5"] { border-color: var(--c5); } .dk-pwh-u img[data-c="7"] { border-color: var(--c7); }
+.dk-pwh-st { font-size: 10px; color: #b7c2d0; letter-spacing: -1px; white-space: nowrap; }
+.dk-pwh-st.s3 { color: #f5c542; }
+.dk-pwh-its { display: inline-flex; align-items: center; gap: 2px; }
+.dk-pwh-its img { width: 18px; height: 18px; border-radius: 4px; cursor: pointer; display: block; flex: none; }
+.dk-pwnote { margin: 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
+@media (max-width: 420px) { .dk-pwgrid { grid-template-columns: minmax(0, 1fr); } }
 /* 랭킹 */
 .tiles.rk-cut { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tiles.rk-cut .tile b { font-size: var(--fs-xl); }
@@ -2969,7 +3022,13 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   body:not(.overlay) .pcdk-st.s4 { color: #f472b6; }
   body:not(.overlay) .dk-xlink:hover { border-color: var(--accent2); }
   body:not(.overlay) .dk-stchip:hover { border-color: #e0a91f; }
-  body:not(.overlay) .s19-ewarn, body:not(.overlay) .ag-best-b, body:not(.overlay) .ag-cmp-t small, body:not(.overlay) .ag-cmp-dks > small, body:not(.overlay) .ag-cmp-dk, body:not(.overlay) .lb-cmpbtn, body:not(.overlay) .lb-cmpsub, body:not(.overlay) .lb-cmpr, body:not(.overlay) .rk-rn, body:not(.overlay) .rk-rt4, body:not(.overlay) .rk-gf-cnt, body:not(.overlay) .ev-tags span, body:not(.overlay) .ev-kr, body:not(.overlay) .ev-kpis span, body:not(.overlay) .esp-news-box > summary small, body:not(.overlay) .esp-news-d, body:not(.overlay) .esp-news-k, body:not(.overlay) .esp-news-desc, body:not(.overlay) .hm-esp-b, body:not(.overlay) .hm-esp-m small, body:not(.overlay) #esports .esp-win small, body:not(.overlay) #esports .now-row small, body:not(.overlay) #esports .ev-meta, body:not(.overlay) .ab-dsw button, body:not(.overlay) .dk-xm small, body:not(.overlay) .dk-xgo, body:not(.overlay) .dk-stars-h small, body:not(.overlay) .dk-stchip small, body:not(.overlay) .dk-stlv, body:not(.overlay) .mt-s2, body:not(.overlay) .tfa-star { font-size: 12px; }
+  body:not(.overlay) .pcdk-chip.ch-pw { --chc: var(--muted); font-family: var(--mono); }
+  body:not(.overlay) .pcdk-chip.ch-pw.r1, body:not(.overlay) .pcdk-chip.ch-pw.q1, body:not(.overlay) .pcdk-chip.ch-pw.q0 { --chc: #e0a420; }
+  body:not(.overlay) .pcdk-chip.ch-pw.r2 { --chc: var(--pl2); }
+  body:not(.overlay) .pcdk-chip.ch-pw.r3 { --chc: var(--pl3); }
+  body:not(.overlay) .pcdk-chip.ch-pw.r4 { --chc: var(--pl4); }
+  body:not(.overlay) .dk-pwh-u:hover { color: var(--accent2); }
+  body:not(.overlay) .s19-ewarn, body:not(.overlay) .ag-best-b, body:not(.overlay) .ag-cmp-t small, body:not(.overlay) .ag-cmp-dks > small, body:not(.overlay) .ag-cmp-dk, body:not(.overlay) .lb-cmpbtn, body:not(.overlay) .lb-cmpsub, body:not(.overlay) .lb-cmpr, body:not(.overlay) .rk-rn, body:not(.overlay) .rk-rt4, body:not(.overlay) .rk-gf-cnt, body:not(.overlay) .ev-tags span, body:not(.overlay) .ev-kr, body:not(.overlay) .ev-kpis span, body:not(.overlay) .esp-news-box > summary small, body:not(.overlay) .esp-news-d, body:not(.overlay) .esp-news-k, body:not(.overlay) .esp-news-desc, body:not(.overlay) .hm-esp-b, body:not(.overlay) .hm-esp-m small, body:not(.overlay) #esports .esp-win small, body:not(.overlay) #esports .now-row small, body:not(.overlay) #esports .ev-meta, body:not(.overlay) .ab-dsw button, body:not(.overlay) .dk-xm small, body:not(.overlay) .dk-xgo, body:not(.overlay) .dk-stars-h small, body:not(.overlay) .dk-stchip small, body:not(.overlay) .dk-stlv, body:not(.overlay) .mt-s2, body:not(.overlay) .tfa-star, body:not(.overlay) .dk-pwchip, body:not(.overlay) .dk-pwhd small, body:not(.overlay) .dk-pwttl, body:not(.overlay) .dk-pwpr, body:not(.overlay) .dk-pwinf small, body:not(.overlay) .dk-pwsub, body:not(.overlay) .dk-pwemp, body:not(.overlay) .dk-pwdet > summary, body:not(.overlay) .dk-pwh-u, body:not(.overlay) .dk-pwh-st, body:not(.overlay) .dk-pwnote { font-size: 12px; }
 }
 </style>
 
@@ -3182,7 +3241,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
           <button type="button" data-f="9">9렙+</button>
           <button type="button" data-f="hero">영웅 증강</button>
         </div>
-        <select id="mt-sort" aria-label="정렬"><option value="avg">평균 등수순</option><option value="trend">급상승순</option><option value="win">승률순</option><option value="top4">순방순</option><option value="pick">선택률순</option></select>
+        <select id="mt-sort" aria-label="정렬"><option value="avg">평균 등수순</option><option value="pw">완성 덱파워순</option><option value="trend">급상승순</option><option value="win">승률순</option><option value="top4">순방순</option><option value="pick">선택률순</option></select>
       </div>
       <div class="mt-tools">
         <button type="button" class="emb-go" id="mt-emb">상징으로</button>
@@ -5277,6 +5336,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
         meta.appendChild(tb);
         var sb = el("span", "dk-sub", c.style); if (c.diff) { sb.appendChild(document.createTextNode(" · ")); sb.appendChild(el("span", "dd" + ({ "쉬움": 1, "보통": 2, "어려움": 4, "조건부": 3 })[c.diff], c.diff)); }
         if (sb.textContent) meta.appendChild(sb);
+        var tdp = typeof deckPwOf === "function" ? deckPwOf("tfa", c.slug) : null;
+        var tpc = tdp && typeof deckPwChip === "function" ? deckPwChip(tdp) : null;
+        if (tpc) meta.appendChild(tpc);
         mid.appendChild(meta);
         var nm = el("div", "mt-name", c.title);
         var tr = tfaTrend(c); if (tr) nm.appendChild(tr);
@@ -5401,6 +5463,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     box.appendChild(acts);
     var sgBox = typeof starGoalBox === "function" ? starGoalBox(c.board, mHit && mHit.d && mHit.d.stars) : null;
     if (sgBox) box.appendChild(sgBox);
+    var tdp = typeof deckPwOf === "function" ? (deckPwOf("tfa", c.slug) || (mHit && deckPwOf("meta", mHit.d.id))) : null;
+    var tpwBox = tdp && typeof dkPowerBox === "function" ? dkPowerBox(tdp) : null;
+    if (tpwBox) box.appendChild(tpwBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     // 배치: 메인 캐리 칸을 빛나게
     var hb = hexBoard(c.board);
@@ -5685,9 +5750,11 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var trb = deckTrendBadge(d); if (trb) nm.appendChild(trb);
     if (deckMemoGet(v)) nm.appendChild(el("span", "dk-memo-mk", "메모"));
     if (v.tag === "hot") nm.appendChild(el("span", "hot", "HOT"));
+    var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
     var chips = (areq ? [[areq.n, "ch-hero"]] : []).concat(d ? [d.style ? [styleKo(d.style), styleCls(d.style)] : null,
       d.level ? [d.level + "렙 완성", "ch-lv"] : null, d.diff ? [DIFF[d.diff], "ch-d" + d.diff] : null] : [])
-      .concat([v.guide ? ["가이드", "gd-badge"] : null, v.subs && v.subs.length > 1 ? ["비슷한 덱 " + v.subs.length, "ch-var"] : null]).filter(Boolean);
+      .concat([dp && dp.std ? ["완성 " + dp.std.pw + (dp.cap ? " · 고점 " + dp.cap.pw : ""), "ch-pw " + pwClsP(dp.std.pred)] : null,
+        v.guide ? ["가이드", "gd-badge"] : null, v.subs && v.subs.length > 1 ? ["비슷한 덱 " + v.subs.length, "ch-var"] : null]).filter(Boolean);
     var units = starOrder(v.board, mc && mc.u).map(function (b) {
       var ic = IDX.units[b.u] || {};
       return { name: b.u, unit: b.u, lock: !!unlockOf(b.u), c: b.c || ic.cost, s: b.s, img: ic.icon, items: (b.i || []).map(function (n) { return [n, (IDX.items[n] || {}).icon]; }) };
@@ -5706,6 +5773,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     r.dataset.id = v.id;
     if (v.subs && v.subs.length) r.dataset.subs = v.subs.map(function (m) { return m.id; }).join(",");
     var bt = basisTier(d, basis), bs = basisSt(d, basis), mc = mainOf(v), areq = augReq(d);
+    var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
     r.classList.add("dk", "t-" + bt);
     r.appendChild(dkPortrait(mc, null));
     var mid = el("div", "mt-mid");
@@ -5718,6 +5786,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var pl = perLobby(d, basis);
     if (pl != null) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
     if (mtxt.textContent) meta.appendChild(mtxt);
+    var pwc = dp && typeof deckPwChip === "function" ? deckPwChip(dp) : null;
+    if (pwc) meta.appendChild(pwc);
     var trb = deckTrendBadge(d); if (trb) meta.appendChild(trb);
     mid.appendChild(meta);
     var nm = el("div", "mt-name", deckName(v));
@@ -5736,7 +5806,10 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     mid.appendChild(rest.some(function (b) { return (b.s || 0) >= 3; }) ? tfaUnitIcons(rest) : strip(rest.map(function (b) { return b.u; })));
     r.appendChild(mid);
     var num = el("div", "mt-num dk-kpi2");
-    if (bs) {
+    if (mtSort === "pw" && dp && dp.std) {
+      num.appendChild(el("b", "dk-pwkpi " + pwClsP(dp.std.pred), String(dp.std.pw)));
+      num.appendChild(el("span", "dk-top4", dp.cap ? ("고점 " + dp.cap.pw) : (bs ? "평균 " + bs[0].toFixed(2) : "")));
+    } else if (bs) {
       if (mtSort === "win") {
         num.appendChild(dkGrad(el("b", "dk-avg", bs[2].toFixed(1) + "%"), dkWinT(bs[2])));
         num.appendChild(dkGrad(el("span", "dk-top4", "평균 " + bs[0].toFixed(2)), dkAvgT(bs[0])));
@@ -5780,6 +5853,14 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       if ((mtFilter === "8" || mtFilter === "9") && (!d || isReroll(d) || (mtFilter === "8" ? d.level !== 8 : d.level < 9))) return false;
       return matchQ(v);
     }).sort(function (a, b) {  // 그 기준에 판수가 모자란 덱은 맨 아래
+      if (mtSort === "pw") {
+        var pa = typeof deckPwOf === "function" ? deckPwOf("meta", (a.st && a.st.id) || a.id) : null;
+        var pb = typeof deckPwOf === "function" ? deckPwOf("meta", (b.st && b.st.id) || b.id) : null;
+        var va = pa && pa.std ? pa.std.pw : -1, vb = pb && pb.std ? pb.std.pw : -1;
+        if (va !== vb) return vb - va;
+        var ca = pa && pa.cap ? pa.cap.pw : -1, cb = pb && pb.cap ? pb.cap.pw : -1;
+        if (ca !== cb) return cb - ca;
+      }
       if (mtSort === "trend") {
         var tx = a.st && a.st.trd != null ? a.st.trd : 99, ty = b.st && b.st.trd != null ? b.st.trd : 99;
         if (tx !== ty) return tx - ty;
@@ -6049,6 +6130,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
     var sgBox = starGoalBox(detailBoard, d && d.stars);
     if (sgBox) box.appendChild(sgBox);
+    var mdp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
+    var mpwBox = mdp && typeof dkPowerBox === "function" ? dkPowerBox(mdp) : null;
+    if (mpwBox) box.appendChild(mpwBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     A.appendChild(levelBoards(dv, d));
     A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
@@ -9338,6 +9422,107 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       if (M && !M.off && canPw) box.appendChild(el("p", "pw-note", "필드 가치는 필드 유닛의 가격 합, 덱파워는 최종 덱의 강함이에요. 100이 평균이에요" + (pwOld(m.patch, mSet) ? ". " + m.patch + " 판이라 덱파워는 지금 패치 기준이에요" : "")));
     }).catch(function (e) { box.innerHTML = ""; box.appendChild(el("p", "sub", "로비 정보를 불러오지 못했어요")); });
     return box;
+  }
+
+  /* ---- 추천 덱 일반 완성 덱파워 & 현실 고점 (site/deck_power.json · 4~7코 3성·찬템·프리즘 제외) ---- */
+  var DECK_PW = null;
+  function deckPwOf(kind, key) {
+    if (!DECK_PW || DECK_PW.off || !key) return null;
+    var map = DECK_PW[kind];
+    return (map && map[String(key)]) || null;
+  }
+  function deckPwChip(dp) {
+    if (!dp || !dp.std || dp.std.pw == null) return null;
+    var s = dp.std, c = dp.cap, e = dp.emp;
+    var sp = el("span", "dk-pwchip " + pwClsP(s.pred), "완성 " + s.pw);
+    var tip = "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
+    if (c && c.pw != null) tip += " · 현실 고점 " + c.pw + " (" + c.lv + "렙)";
+    if (e && e.n >= 10) tip += " · 실전 완성 " + e.med + "~" + e.p75 + " (" + e.n + "판)";
+    sp.title = tip;
+    return sp;
+  }
+  function dkPowerBox(dp) {
+    if (!dp || !dp.std || dp.std.pw == null) return null;
+    var s = dp.std, c = dp.cap, e = dp.emp;
+    var wrap = el("div", "dk-pwbox");
+    var hd = el("div", "dk-pwhd");
+    hd.appendChild(el("b", null, "일반 완성 덱파워"));
+    hd.appendChild(el("small", null, "4~7코 3성 · 찬템 · 프리즘 제외"));
+    wrap.appendChild(hd);
+
+    var grid = el("div", "dk-pwgrid" + (c ? "" : " one"));
+    function makeTile(title, sub, obj, extra) {
+      var card = el("div", "dk-pwcard");
+      card.appendChild(el("div", "dk-pwttl", title));
+      var main = el("div", "dk-pwmain");
+      main.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred), String(obj.pw)));
+      var info = el("div", "dk-pwinf");
+      info.appendChild(el("span", "dk-pwpr", obj.p1 != null ? ("1등 " + pctTxt(obj.p1) + " · 순방 " + pctTxt(obj.p4)) : ("예상 " + obj.pred.toFixed(1) + "등")));
+      info.appendChild(el("small", null, "예상 " + obj.pred.toFixed(1) + "등 · " + obj.val + "G"));
+      main.appendChild(info);
+      card.appendChild(main);
+      if (sub || extra) card.appendChild(el("div", "dk-pwsub", [sub, extra].filter(Boolean).join(" · ")));
+      return card;
+    }
+    var st3Txt = (s.stars3 && s.stars3.length) ? ("3성 " + s.stars3.length + "명") : "전원 2성";
+    grid.appendChild(makeTile("일반 완성", s.lv + "렙 · 일반 " + s.ni + "템", s, st3Txt));
+    if (c && c.pw != null) {
+      var addTxt = (c.add && c.add.length) ? ("+ " + c.add.join("·")) : "";
+      grid.appendChild(makeTile("현실 고점", c.lv + "렙 · 일반 " + c.ni + "템", c, addTxt));
+    }
+    wrap.appendChild(grid);
+
+    if (e && e.n >= 10) {
+      var emp = el("div", "dk-pwemp");
+      emp.appendChild(el("b", null, "실전 완성 (" + e.n + "판)"));
+      emp.appendChild(el("span", null, "중앙 " + e.med + " · 상위 25% " + e.p75 + " · 평균 " + e.pl.toFixed(1) + "등"));
+      wrap.appendChild(emp);
+    }
+
+    if ((s.parts && s.parts.length) || (s.holders && s.holders.length)) {
+      var det = el("details", "dk-pwdet");
+      det.appendChild(el("summary", null, "기준 보드 · 항목별 점수 보기"));
+      var body = el("div", "dk-pwdet-b");
+      if (s.parts && s.parts.length) {
+        var bd = el("div", "pw-bd dk-pwparts");
+        bd.appendChild(el("span", "pw-bdh", "일반 완성 평균 대비"));
+        s.parts.forEach(function (x) {
+          bd.appendChild(el("span", "pw-pt " + (x[1] > 0 ? "up" : x[1] < 0 ? "dn" : ""), x[0] + " " + (x[1] > 0 ? "+" : "") + x[1]));
+        });
+        body.appendChild(bd);
+      }
+      if (s.holders && s.holders.length) {
+        var hl = el("div", "dk-pwhs");
+        s.holders.forEach(function (h) {
+          var row = el("div", "dk-pwh");
+          var chip = el("button", "dk-pwh-u"); chip.type = "button"; chip.dataset.unit = h[0];
+          var ic = IDX && IDX.units && IDX.units[h[0]];
+          if (ic) { var im = img(ic.icon, h[0]); im.dataset.c = ic.cost || 1; chip.appendChild(im); }
+          chip.appendChild(el("span", null, h[0]));
+          chip.appendChild(el("b", "dk-pwh-st" + (h[1] >= 3 ? " s3" : ""), "★".repeat(Math.min(h[1] || 2, 3))));
+          chip.addEventListener("click", function () { openSheet("u", h[0]); });
+          row.appendChild(chip);
+          var its = el("div", "dk-pwh-its");
+          (h[2] || []).forEach(function (inm) {
+            var ii = IDX && IDX.items && IDX.items[inm];
+            if (ii) {
+              var iim = img(ii.icon, inm); iim.title = inm; iim.dataset.item = inm;
+              iim.addEventListener("click", function () { openSheet("i", inm); });
+              its.appendChild(iim);
+            } else {
+              its.appendChild(el("span", null, inm));
+            }
+          });
+          row.appendChild(its);
+          hl.appendChild(row);
+        });
+        body.appendChild(hl);
+      }
+      body.appendChild(el("p", "dk-pwnote", "핵심 3명 3템 + 보조 2템(일반 조합템) · 4~7코스트는 2성 고정 기준이에요"));
+      det.appendChild(body);
+      wrap.appendChild(det);
+    }
+    return wrap;
   }
 
   /* ---- 판 보드가 무슨 덱인지: MetaTFT 덱 묶음(meta.json) 중 가장 비슷한 덱. 유닛마다 코스트 × (템 2개 이상이면 2) 가중치로 겹치는 비율,
@@ -13780,6 +13965,12 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
   })(0);
   fetch("power_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) powerReadyS19(d); }).catch(function () {});
   fetch("power_top_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { PW_TOP_S19 = d; if (current === "power") pwRender(); } }).catch(function () {});
+  fetch("deck_power.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d) return;
+    DECK_PW = d;
+    if (META && IDX) { metaList(); if (current === "meta" && mtCurId && !document.getElementById("mt-detail").hidden) metaShow(mtCurId, true); }
+    if (TFA && IDX) { tfaRender(); if (current === "tfa" && tfaCurSlug && !document.getElementById("tfa-detail").hidden) tfaShow(tfaCurSlug, true); }
+  }).catch(function () {});
   fetch("icons/index.json").then(function (r) { return r.json(); }).then(function (d) {
     IDX = d; decorate(); buildGrid(); buildCompList(); buildEmblems(); mark();
     fetch("esports.json").then(function (r) { return r.json(); }).then(buildEsports).catch(function () {

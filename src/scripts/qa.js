@@ -48,14 +48,14 @@ const JS_TAGS = {
   '337_traits.js': ['traits', 's19', 'meta', 'units', 'home'],
   '338_tools.js': ['augments', 'numbers'],
   '340_emb_builder_lists.js': ['emb', 'builder', 'traits', 'find', 'flow', 'wisps', 'numbers', 'scout', 'patch', 'augments'],
-  '350_rank.js': ['rank', 'friends'], '360_power.js': ['power', 'rank'], '370_profile.js': ['rank', 'friends'], '380_friends.js': ['friends'],
+  '350_rank.js': ['rank', 'friends'], '360_power.js': ['power', 'rank', 'meta', 'tfa'], '370_profile.js': ['rank', 'friends'], '380_friends.js': ['friends'],
   '390_esports.js': ['esports', 'home'], '395_dc.js': ['dc'], '397_whatsnew.js': ['whatsnew'], '398_s19.js': ['s19', 'home', 'units'],
 };
 const DATA_TAGS = {
   'meta.json': ['meta', 'home', 'parts', 'emb', 'overlay', 'units'], 'guides.json': ['meta', 'home', 'parts', 'emb'], 'tfa.json': ['tfa', 'augments'],
   'items.json': ['items'], 'db.json': ['find', 'builder', 'items', 'traits', 'meta', 'rank', 'augments', 'units', 's19'], 'esports.json': ['esports', 'home'],
   'friends.json': ['friends'], 'rank.json': ['rank'], 'rank_hist.json': ['rank'], 'dist.json': ['rank'], 'cutoffs.json': ['rank'],
-  'power.json': ['power', 'rank', 'friends'], 'power_top.json': ['power'], 'power_s19.json': ['power', 'rank'], 'power_top_s19.json': ['power'], 's19.json': ['s19', 'home', 'units'], 'oldsets.json': ['rank'],
+  'power.json': ['power', 'rank', 'friends'], 'power_top.json': ['power'], 'power_s19.json': ['power', 'rank'], 'power_top_s19.json': ['power'], 'deck_power.json': ['meta', 'tfa'], 's19.json': ['s19', 'home', 'units'], 'oldsets.json': ['rank'],
   'changes.json': ['whatsnew'], 'version.json': ['whatsnew', 'more'],
 };
 const SCOPE = (() => {
@@ -2091,6 +2091,105 @@ function fresh(file, key, hours) {
     }
     if (errs.length) fail('v3.11.0 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
+  });
+  // v3.12.0 추천 덱 일반 완성 덱파워·현실 고점 (4~7코 3성·찬템·유물·상징·프리즘 제외) 회귀 검사
+  task(['meta', 'tfa', 'power'], async () => {
+    const dpPath = path.join(SITE, 'deck_power.json');
+    if (!fs.existsSync(dpPath)) { fail('v3.12.0 deck_power.json 없음'); return; }
+    const DP = JSON.parse(fs.readFileSync(dpPath, 'utf8'));
+    if (DP.off) return;
+    const db = JSON.parse(fs.readFileSync(path.join(SITE, 'db.json'), 'utf8'));
+    const ukCost = {};
+    Object.entries(db.units || {}).forEach(([n, u]) => { if (u) ukCost[u.name || n] = u.cost; });
+    const nMeta = Object.keys(DP.meta || {}).length, nTfa = Object.keys(DP.tfa || {}).length;
+    if (nMeta < 30) fail(`v3.12.0 deck_power.json: 메타 덱 ${nMeta}개뿐`);
+    if (nTfa < 20) fail(`v3.12.0 deck_power.json: 아카데미 덱 ${nTfa}개뿐`);
+    const BAD_IT = /찬란한|유물|상징|왕관|광휘/;
+    for (const kind of ['meta', 'tfa']) {
+      for (const [k, v] of Object.entries(DP[kind] || {})) {
+        const s = v.std || {}, c = v.cap;
+        if (!(s.pw >= 60 && s.pw < 220)) fail(`v3.12.0 ${kind}/${k}: 일반 완성 ${s.pw} 범위 이탈`);
+        if (c && !(c.pw >= s.pw && c.pw < 220)) fail(`v3.12.0 ${kind}/${k}: 현실 고점 ${c.pw} < 일반 완성 ${s.pw} 또는 폭주`);
+        const hi3 = (s.stars3 || []).filter(n => (ukCost[n] || 0) >= 4);
+        if (hi3.length) fail(`v3.12.0 ${kind}/${k}: 4코 이상 3성 포함 ${hi3.join(',')}`);
+        const badIt = (s.holders || []).flatMap(h => h[2] || []).filter(n => BAD_IT.test(n));
+        if (badIt.length) fail(`v3.12.0 ${kind}/${k}: 일반 조합템이 아닌 템 ${badIt.slice(0, 3).join(',')}`);
+        if (s.ni !== 11 || (c && c.ni !== 12)) fail(`v3.12.0 ${kind}/${k}: 템 수 기준 이탈 (std ${s.ni}, cap ${c && c.ni})`);
+      }
+    }
+    const route = async (pg) => pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/proxy') return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      const f = path.join(SITE, decodeURIComponent(u.pathname));
+      return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    const go = (pg, t) => pg.evaluate((t) => { const a = document.createElement('a'); a.href = '#' + t; document.body.appendChild(a); a.click(); a.remove(); window.scrollTo(0, 0); }, t);
+    const wrapOf = (pg) => pg.evaluate(new Function('return (' + WRAP_FN + ')()'));
+
+    // 모바일 360px
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; });
+    await route(pg);
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1800);
+    await go(pg, 'meta'); await pg.waitForTimeout(600);
+    const chipN = await pg.evaluate(() => document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwchip').length);
+    if (chipN < 5) fail(`v3.12.0 메타 목록: 완성 덱파워 칩 ${chipN}개뿐`);
+    const hasOpt = await pg.evaluate(() => { const s = document.getElementById('mt-sort'); if (!s || ![...s.options].some(o => o.value === 'pw')) return false; s.value = 'pw'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; });
+    if (!hasOpt) fail('v3.12.0 메타 정렬: 완성 덱파워순 옵션 없음');
+    await pg.waitForTimeout(400);
+    const srt = await pg.evaluate(() => ({ kpi: [...document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwkpi')].map(x => +x.textContent), sw: document.documentElement.scrollWidth }));
+    if (srt.kpi.length < 5) fail(`v3.12.0 완성 덱파워순: 숫자 표시 ${srt.kpi.length}개뿐`);
+    if (srt.kpi.some((v, i) => i && v > srt.kpi[i - 1])) fail('v3.12.0 완성 덱파워순: 내림차순 아님 ' + srt.kpi.slice(0, 8).join(','));
+    if (srt.sw > 360) fail(`v3.12.0 완성 덱파워순: 가로 밀림 ${srt.sw}px`);
+    { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 메타 목록: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
+    await pg.evaluate(() => document.querySelector('#mt-rows .mt-row.dk')?.click()); await pg.waitForTimeout(500);
+    const md = await pg.evaluate(() => ({ box: !!document.querySelector('#mt-detail .dk-pwbox'), ttl: [...document.querySelectorAll('#mt-detail .dk-pwcard .dk-pwttl')].map(x => x.textContent.trim()), sw: document.documentElement.scrollWidth }));
+    if (!md.box || md.ttl.join('|') !== '일반 완성|현실 고점') fail('v3.12.0 메타 덱 상세: 완성 덱파워 카드 누락 ' + JSON.stringify(md));
+    await pg.evaluate(() => document.querySelector('#mt-detail .dk-pwdet > summary')?.click()); await pg.waitForTimeout(250);
+    const mdd = await pg.evaluate(() => ({ pt: document.querySelectorAll('#mt-detail .dk-pwdet[open] .pw-bd .pw-pt').length, h: document.querySelectorAll('#mt-detail .dk-pwdet[open] .dk-pwh').length, sw: document.documentElement.scrollWidth }));
+    if (mdd.pt < 3 || mdd.h < 3) fail('v3.12.0 메타 덱 상세: 기준 보드·항목별 점수가 안 열림 ' + JSON.stringify(mdd));
+    if (Math.max(md.sw, mdd.sw) > 360) fail(`v3.12.0 메타 덱 상세: 가로 밀림 ${Math.max(md.sw, mdd.sw)}px`);
+    { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 메타 덱 상세: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
+    // 기준 보드 챔피언 누르면 챔피언 시트
+    await pg.evaluate(() => document.querySelector('#mt-detail .dk-pwh-u')?.click()); await pg.waitForTimeout(300);
+    if (await pg.evaluate(() => document.getElementById('sheet').hidden)) fail('v3.12.0 기준 보드 챔피언 클릭 시 시트가 안 열림');
+    await pg.evaluate(() => document.querySelector('#sheet .sh-btn[aria-label="닫기"]')?.click()); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { const s = document.getElementById('mt-sort'); if (s) { s.value = s.options[0].value; s.dispatchEvent(new Event('change', { bubbles: true })); } });
+    // 아카데미
+    await go(pg, 'tfa'); await pg.waitForTimeout(600);
+    const tChip = await pg.evaluate(() => document.querySelectorAll('#tfa-out .mt-row .dk-pwchip').length);
+    if (tChip < 5) fail(`v3.12.0 아카데미 목록: 완성 덱파워 칩 ${tChip}개뿐`);
+    await pg.evaluate(() => document.querySelector('#tfa-out .mt-row')?.click()); await pg.waitForTimeout(500);
+    const td = await pg.evaluate(() => ({ box: !!document.querySelector('#tfa-detail .dk-pwbox'), cards: document.querySelectorAll('#tfa-detail .dk-pwcard').length, sw: document.documentElement.scrollWidth }));
+    if (!td.box || td.cards < 2) fail('v3.12.0 아카데미 덱 상세: 완성 덱파워 카드 누락 ' + JSON.stringify(td));
+    if (td.sw > 360) fail(`v3.12.0 아카데미 덱 상세: 가로 밀림 ${td.sw}px`);
+    { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 아카데미 덱 상세: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
+    if (errs.length) fail('v3.12.0 모바일: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
+    await pg.close();
+
+    // PC 1280px (웹)
+    const pw = await b.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    const errsW = []; pw.on('pageerror', e => errsW.push(String(e)));
+    await route(pw);
+    await pw.goto('https://lolche.local/index.html'); await pw.waitForTimeout(1800);
+    await go(pw, 'meta'); await pw.waitForTimeout(600);
+    const pcN = await pw.evaluate(() => ({ web: document.body.classList.contains('web'), n: document.querySelectorAll('#mt-rows .pcdk .pcdk-chip.ch-pw').length }));
+    if (pcN.web && pcN.n < 5) fail(`v3.12.0 [WEB/1280] 메타 PC 줄: 완성·고점 칩 ${pcN.n}개뿐`);
+    await pw.evaluate(() => document.querySelector('#mt-rows .pcdk')?.click()); await pw.waitForTimeout(500);
+    await pw.evaluate(() => document.querySelector('#mt-detail .dk-pwdet > summary')?.click()); await pw.waitForTimeout(250);
+    const pcd = await pw.evaluate(() => {
+      const box = document.querySelector('#mt-detail .dk-pwbox');
+      const small = box ? [...box.querySelectorAll('*')].filter(e => e.offsetParent && e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => ({ t: e.textContent.trim().slice(0, 12), fs: parseFloat(getComputedStyle(e).fontSize) })).filter(x => x.fs < 12) : [];
+      return { box: !!box, small, sw: document.documentElement.scrollWidth };
+    });
+    if (!pcd.box) fail('v3.12.0 [WEB/1280] 메타 덱 펼침: 완성 덱파워 카드 누락');
+    if (pcd.small.length) fail('v3.12.0 [WEB/1280] 완성 덱파워 카드: 12px 미만 글자 ' + JSON.stringify(pcd.small.slice(0, 3)));
+    if (pcd.sw > 1280) fail(`v3.12.0 [WEB/1280] 가로 밀림 ${pcd.sw}px`);
+    { const w = await wrapOf(pw); if (w && w.length) fail('v3.12.0 [WEB/1280] 메타: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
+    if (errsW.length) fail('v3.12.0 [WEB/1280]: 페이지 오류 ' + errsW.slice(0, 2).join(' ; '));
+    await pw.close();
   });
   // 동시에 4개씩 (대부분 I/O·대기 시간이라 겹쳐 돌리면 빨라진다)
   { let next = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (next < tasks.length) { const fn = tasks[next++]; try { await fn(); } catch (e) { fail('검사 중 오류: ' + String(e.message || e).split('\n')[0].slice(0, 160)); } } })); }

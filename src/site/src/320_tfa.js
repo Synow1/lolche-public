@@ -158,6 +158,9 @@
         meta.appendChild(tb);
         var sb = el("span", "dk-sub", c.style); if (c.diff) { sb.appendChild(document.createTextNode(" · ")); sb.appendChild(el("span", "dd" + ({ "쉬움": 1, "보통": 2, "어려움": 4, "조건부": 3 })[c.diff], c.diff)); }
         if (sb.textContent) meta.appendChild(sb);
+        var tdp = typeof deckPwOf === "function" ? deckPwOf("tfa", c.slug) : null;
+        var tpc = tdp && typeof deckPwChip === "function" ? deckPwChip(tdp) : null;
+        if (tpc) meta.appendChild(tpc);
         mid.appendChild(meta);
         var nm = el("div", "mt-name", c.title);
         var tr = tfaTrend(c); if (tr) nm.appendChild(tr);
@@ -282,6 +285,9 @@
     box.appendChild(acts);
     var sgBox = typeof starGoalBox === "function" ? starGoalBox(c.board, mHit && mHit.d && mHit.d.stars) : null;
     if (sgBox) box.appendChild(sgBox);
+    var tdp = typeof deckPwOf === "function" ? (deckPwOf("tfa", c.slug) || (mHit && deckPwOf("meta", mHit.d.id))) : null;
+    var tpwBox = tdp && typeof dkPowerBox === "function" ? dkPowerBox(tdp) : null;
+    if (tpwBox) box.appendChild(tpwBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     // 배치: 메인 캐리 칸을 빛나게
     var hb = hexBoard(c.board);

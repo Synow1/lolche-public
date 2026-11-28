@@ -77,7 +77,8 @@ for mode in "$@"; do
       python3 scripts/build_guides.py || echo "롤체지지 가이드 못 받음 (2026-11-18부터 403) -> 지난 guides.json 유지"
       python3 scripts/build_tfa.py || echo "TFT 아카데미 못 받음"
       python3 scripts/fetch_icons.py
-      refresh_power patch ;;
+      refresh_power patch
+      python3 scripts/build_deck_power.py || echo "추천 덱 완성 덱파워 계산 생략" ;;
     full)
       fetch_raw all
       python3 scripts/tft_detail.py
@@ -88,7 +89,8 @@ for mode in "$@"; do
       python3 scripts/build_tfa.py || echo "TFT 아카데미 못 받음"
       python3 scripts/fetch_icons.py
       python3 scripts/build_rank.py
-      refresh_power patch ;;
+      refresh_power patch
+      python3 scripts/build_deck_power.py || echo "추천 덱 완성 덱파워 계산 생략" ;;
     decks)  # 저녁 점검 17:19 KST: MetaTFT 덱·템·도감·아카데미 + PBE/새패치 직후 덱파워 증분 최신화
       fetch_raw fetch
       python3 scripts/build_s19.py || echo "19시즌 도감 못 받음"
@@ -97,7 +99,8 @@ for mode in "$@"; do
       python3 scripts/build_items.py
       python3 scripts/build_tfa.py || echo "TFT 아카데미 못 받음"
       python3 scripts/fetch_icons.py
-      refresh_power evening ;;
+      refresh_power evening
+      python3 scripts/build_deck_power.py || echo "추천 덱 완성 덱파워 계산 생략" ;;
     newset)  # 새 세트 첫날 (check_patch.py): 방금 끝난 세트를 지난 시즌 표에 넣고 PBE 캐시를 비운 뒤 새 세트 초기 스냅샷·덱파워 초기화
       rm -rf raw/s19_comps raw/mt_units/pbe_*.json raw/items_*.json
       python3 scripts/build_oldsets.py
@@ -107,7 +110,8 @@ for mode in "$@"; do
       python3 scripts/build_friends.py || echo "새 시즌 친구 스냅샷 생략"
       python3 scripts/setinfo.py
       python3 scripts/crawl_boards.py 1500 250 || echo "새 시즌 초기 판 기록 못 모음"
-      python3 scripts/build_power.py || echo "새 시즌 덱파워 초기화 생략" ;;
+      python3 scripts/build_power.py || echo "새 시즌 덱파워 초기화 생략"
+      python3 scripts/build_deck_power.py || echo "새 시즌 추천 덱 덱파워 초기화 생략" ;;
     esports)
       python3 scripts/build_esports.py
       python3 scripts/build_rank.py ;;
@@ -123,7 +127,8 @@ for mode in "$@"; do
       python3 scripts/build_db.py   # 증강 티어·유닛 통계 (증강 탭이 3일 묵던 문제)
       python3 scripts/build_items.py
       python3 scripts/fetch_icons.py  # 새로 나온 템·증강 아이콘 (티어표에 새 템이 생기면 아이콘이 빠졌었다)
-      refresh_power daily ;;
+      refresh_power daily
+      python3 scripts/build_deck_power.py || echo "추천 덱 완성 덱파워 계산 생략" ;;
     *) echo "모르는 모드: $mode"; exit 1 ;;
   esac
 done

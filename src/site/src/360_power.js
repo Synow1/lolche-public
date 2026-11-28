@@ -450,6 +450,107 @@
     return box;
   }
 
+  /* ---- 추천 덱 일반 완성 덱파워 & 현실 고점 (site/deck_power.json · 4~7코 3성·찬템·프리즘 제외) ---- */
+  var DECK_PW = null;
+  function deckPwOf(kind, key) {
+    if (!DECK_PW || DECK_PW.off || !key) return null;
+    var map = DECK_PW[kind];
+    return (map && map[String(key)]) || null;
+  }
+  function deckPwChip(dp) {
+    if (!dp || !dp.std || dp.std.pw == null) return null;
+    var s = dp.std, c = dp.cap, e = dp.emp;
+    var sp = el("span", "dk-pwchip " + pwClsP(s.pred), "완성 " + s.pw);
+    var tip = "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
+    if (c && c.pw != null) tip += " · 현실 고점 " + c.pw + " (" + c.lv + "렙)";
+    if (e && e.n >= 10) tip += " · 실전 완성 " + e.med + "~" + e.p75 + " (" + e.n + "판)";
+    sp.title = tip;
+    return sp;
+  }
+  function dkPowerBox(dp) {
+    if (!dp || !dp.std || dp.std.pw == null) return null;
+    var s = dp.std, c = dp.cap, e = dp.emp;
+    var wrap = el("div", "dk-pwbox");
+    var hd = el("div", "dk-pwhd");
+    hd.appendChild(el("b", null, "일반 완성 덱파워"));
+    hd.appendChild(el("small", null, "4~7코 3성 · 찬템 · 프리즘 제외"));
+    wrap.appendChild(hd);
+
+    var grid = el("div", "dk-pwgrid" + (c ? "" : " one"));
+    function makeTile(title, sub, obj, extra) {
+      var card = el("div", "dk-pwcard");
+      card.appendChild(el("div", "dk-pwttl", title));
+      var main = el("div", "dk-pwmain");
+      main.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred), String(obj.pw)));
+      var info = el("div", "dk-pwinf");
+      info.appendChild(el("span", "dk-pwpr", obj.p1 != null ? ("1등 " + pctTxt(obj.p1) + " · 순방 " + pctTxt(obj.p4)) : ("예상 " + obj.pred.toFixed(1) + "등")));
+      info.appendChild(el("small", null, "예상 " + obj.pred.toFixed(1) + "등 · " + obj.val + "G"));
+      main.appendChild(info);
+      card.appendChild(main);
+      if (sub || extra) card.appendChild(el("div", "dk-pwsub", [sub, extra].filter(Boolean).join(" · ")));
+      return card;
+    }
+    var st3Txt = (s.stars3 && s.stars3.length) ? ("3성 " + s.stars3.length + "명") : "전원 2성";
+    grid.appendChild(makeTile("일반 완성", s.lv + "렙 · 일반 " + s.ni + "템", s, st3Txt));
+    if (c && c.pw != null) {
+      var addTxt = (c.add && c.add.length) ? ("+ " + c.add.join("·")) : "";
+      grid.appendChild(makeTile("현실 고점", c.lv + "렙 · 일반 " + c.ni + "템", c, addTxt));
+    }
+    wrap.appendChild(grid);
+
+    if (e && e.n >= 10) {
+      var emp = el("div", "dk-pwemp");
+      emp.appendChild(el("b", null, "실전 완성 (" + e.n + "판)"));
+      emp.appendChild(el("span", null, "중앙 " + e.med + " · 상위 25% " + e.p75 + " · 평균 " + e.pl.toFixed(1) + "등"));
+      wrap.appendChild(emp);
+    }
+
+    if ((s.parts && s.parts.length) || (s.holders && s.holders.length)) {
+      var det = el("details", "dk-pwdet");
+      det.appendChild(el("summary", null, "기준 보드 · 항목별 점수 보기"));
+      var body = el("div", "dk-pwdet-b");
+      if (s.parts && s.parts.length) {
+        var bd = el("div", "pw-bd dk-pwparts");
+        bd.appendChild(el("span", "pw-bdh", "일반 완성 평균 대비"));
+        s.parts.forEach(function (x) {
+          bd.appendChild(el("span", "pw-pt " + (x[1] > 0 ? "up" : x[1] < 0 ? "dn" : ""), x[0] + " " + (x[1] > 0 ? "+" : "") + x[1]));
+        });
+        body.appendChild(bd);
+      }
+      if (s.holders && s.holders.length) {
+        var hl = el("div", "dk-pwhs");
+        s.holders.forEach(function (h) {
+          var row = el("div", "dk-pwh");
+          var chip = el("button", "dk-pwh-u"); chip.type = "button"; chip.dataset.unit = h[0];
+          var ic = IDX && IDX.units && IDX.units[h[0]];
+          if (ic) { var im = img(ic.icon, h[0]); im.dataset.c = ic.cost || 1; chip.appendChild(im); }
+          chip.appendChild(el("span", null, h[0]));
+          chip.appendChild(el("b", "dk-pwh-st" + (h[1] >= 3 ? " s3" : ""), "★".repeat(Math.min(h[1] || 2, 3))));
+          chip.addEventListener("click", function () { openSheet("u", h[0]); });
+          row.appendChild(chip);
+          var its = el("div", "dk-pwh-its");
+          (h[2] || []).forEach(function (inm) {
+            var ii = IDX && IDX.items && IDX.items[inm];
+            if (ii) {
+              var iim = img(ii.icon, inm); iim.title = inm; iim.dataset.item = inm;
+              iim.addEventListener("click", function () { openSheet("i", inm); });
+              its.appendChild(iim);
+            } else {
+              its.appendChild(el("span", null, inm));
+            }
+          });
+          row.appendChild(its);
+          hl.appendChild(row);
+        });
+        body.appendChild(hl);
+      }
+      body.appendChild(el("p", "dk-pwnote", "핵심 3명 3템 + 보조 2템(일반 조합템) · 4~7코스트는 2성 고정 기준이에요"));
+      det.appendChild(body);
+      wrap.appendChild(det);
+    }
+    return wrap;
+  }
+
   /* ---- 판 보드가 무슨 덱인지: MetaTFT 덱 묶음(meta.json) 중 가장 비슷한 덱. 유닛마다 코스트 × (템 2개 이상이면 2) 가중치로 겹치는 비율,
      덱의 메인 캐리가 없으면 깎는다. 비슷한 덱이 없으면 제일 높은 시너지 + 메인 캐리로 이름을 짓는다 ---- */
   var DK_VEC = null;

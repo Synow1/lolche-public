@@ -214,9 +214,11 @@
     var trb = deckTrendBadge(d); if (trb) nm.appendChild(trb);
     if (deckMemoGet(v)) nm.appendChild(el("span", "dk-memo-mk", "메모"));
     if (v.tag === "hot") nm.appendChild(el("span", "hot", "HOT"));
+    var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
     var chips = (areq ? [[areq.n, "ch-hero"]] : []).concat(d ? [d.style ? [styleKo(d.style), styleCls(d.style)] : null,
       d.level ? [d.level + "렙 완성", "ch-lv"] : null, d.diff ? [DIFF[d.diff], "ch-d" + d.diff] : null] : [])
-      .concat([v.guide ? ["가이드", "gd-badge"] : null, v.subs && v.subs.length > 1 ? ["비슷한 덱 " + v.subs.length, "ch-var"] : null]).filter(Boolean);
+      .concat([dp && dp.std ? ["완성 " + dp.std.pw + (dp.cap ? " · 고점 " + dp.cap.pw : ""), "ch-pw " + pwClsP(dp.std.pred)] : null,
+        v.guide ? ["가이드", "gd-badge"] : null, v.subs && v.subs.length > 1 ? ["비슷한 덱 " + v.subs.length, "ch-var"] : null]).filter(Boolean);
     var units = starOrder(v.board, mc && mc.u).map(function (b) {
       var ic = IDX.units[b.u] || {};
       return { name: b.u, unit: b.u, lock: !!unlockOf(b.u), c: b.c || ic.cost, s: b.s, img: ic.icon, items: (b.i || []).map(function (n) { return [n, (IDX.items[n] || {}).icon]; }) };
@@ -235,6 +237,7 @@
     r.dataset.id = v.id;
     if (v.subs && v.subs.length) r.dataset.subs = v.subs.map(function (m) { return m.id; }).join(",");
     var bt = basisTier(d, basis), bs = basisSt(d, basis), mc = mainOf(v), areq = augReq(d);
+    var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
     r.classList.add("dk", "t-" + bt);
     r.appendChild(dkPortrait(mc, null));
     var mid = el("div", "mt-mid");
@@ -247,6 +250,8 @@
     var pl = perLobby(d, basis);
     if (pl != null) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
     if (mtxt.textContent) meta.appendChild(mtxt);
+    var pwc = dp && typeof deckPwChip === "function" ? deckPwChip(dp) : null;
+    if (pwc) meta.appendChild(pwc);
     var trb = deckTrendBadge(d); if (trb) meta.appendChild(trb);
     mid.appendChild(meta);
     var nm = el("div", "mt-name", deckName(v));
@@ -265,7 +270,10 @@
     mid.appendChild(rest.some(function (b) { return (b.s || 0) >= 3; }) ? tfaUnitIcons(rest) : strip(rest.map(function (b) { return b.u; })));
     r.appendChild(mid);
     var num = el("div", "mt-num dk-kpi2");
-    if (bs) {
+    if (mtSort === "pw" && dp && dp.std) {
+      num.appendChild(el("b", "dk-pwkpi " + pwClsP(dp.std.pred), String(dp.std.pw)));
+      num.appendChild(el("span", "dk-top4", dp.cap ? ("고점 " + dp.cap.pw) : (bs ? "평균 " + bs[0].toFixed(2) : "")));
+    } else if (bs) {
       if (mtSort === "win") {
         num.appendChild(dkGrad(el("b", "dk-avg", bs[2].toFixed(1) + "%"), dkWinT(bs[2])));
         num.appendChild(dkGrad(el("span", "dk-top4", "평균 " + bs[0].toFixed(2)), dkAvgT(bs[0])));
@@ -309,6 +317,14 @@
       if ((mtFilter === "8" || mtFilter === "9") && (!d || isReroll(d) || (mtFilter === "8" ? d.level !== 8 : d.level < 9))) return false;
       return matchQ(v);
     }).sort(function (a, b) {  // 그 기준에 판수가 모자란 덱은 맨 아래
+      if (mtSort === "pw") {
+        var pa = typeof deckPwOf === "function" ? deckPwOf("meta", (a.st && a.st.id) || a.id) : null;
+        var pb = typeof deckPwOf === "function" ? deckPwOf("meta", (b.st && b.st.id) || b.id) : null;
+        var va = pa && pa.std ? pa.std.pw : -1, vb = pb && pb.std ? pb.std.pw : -1;
+        if (va !== vb) return vb - va;
+        var ca = pa && pa.cap ? pa.cap.pw : -1, cb = pb && pb.cap ? pb.cap.pw : -1;
+        if (ca !== cb) return cb - ca;
+      }
       if (mtSort === "trend") {
         var tx = a.st && a.st.trd != null ? a.st.trd : 99, ty = b.st && b.st.trd != null ? b.st.trd : 99;
         if (tx !== ty) return tx - ty;
@@ -578,6 +594,9 @@
 
     var sgBox = starGoalBox(detailBoard, d && d.stars);
     if (sgBox) box.appendChild(sgBox);
+    var mdp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
+    var mpwBox = mdp && typeof dkPowerBox === "function" ? dkPowerBox(mdp) : null;
+    if (mpwBox) box.appendChild(mpwBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     A.appendChild(levelBoards(dv, d));
     A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));

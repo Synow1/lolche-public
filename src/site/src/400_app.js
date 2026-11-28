@@ -531,6 +531,12 @@
   })(0);
   fetch("power_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) powerReadyS19(d); }).catch(function () {});
   fetch("power_top_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { PW_TOP_S19 = d; if (current === "power") pwRender(); } }).catch(function () {});
+  fetch("deck_power.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d) return;
+    DECK_PW = d;
+    if (META && IDX) { metaList(); if (current === "meta" && mtCurId && !document.getElementById("mt-detail").hidden) metaShow(mtCurId, true); }
+    if (TFA && IDX) { tfaRender(); if (current === "tfa" && tfaCurSlug && !document.getElementById("tfa-detail").hidden) tfaShow(tfaCurSlug, true); }
+  }).catch(function () {});
   fetch("icons/index.json").then(function (r) { return r.json(); }).then(function (d) {
     IDX = d; decorate(); buildGrid(); buildCompList(); buildEmblems(); mark();
     fetch("esports.json").then(function (r) { return r.json(); }).then(buildEsports).catch(function () {

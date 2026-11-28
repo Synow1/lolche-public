@@ -152,6 +152,20 @@ def check_site():
         for ak in ("a4:1", "a4:2", "ap"):
             if any(pt[1] < -1e-6 for pt in (adj.get(ak) or [])):
                 bad.append(f"{lbl} 압도 보정 {ak}에 음수 페널티 존재")
+    dp = load("site/deck_power.json")
+    if dp and not dp.get("off"):
+        if n(dp.get("meta")) < 5:
+            bad.append(f"deck_power.json 메타 덱 {n(dp.get('meta'))}개")
+        for kind in ("meta", "tfa"):
+            for dk, dv in (dp.get(kind) or {}).items():
+                sp = (dv.get("std") or {}).get("pw")
+                cp = (dv.get("cap") or {}).get("pw")
+                if sp is None or not (60 <= sp < 220):
+                    bad.append(f"deck_power.json {kind}:{dk} 표준 덱파워 비정상 ({sp})")
+                    break
+                if cp is not None and (cp < sp or cp >= 220):
+                    bad.append(f"deck_power.json {kind}:{dk} 고점 덱파워 비정상 (std={sp}, cap={cp})")
+                    break
     return bad
 
 

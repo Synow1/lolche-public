@@ -33,6 +33,7 @@ WEB_JSONS = [
     "power_top.json",
     "power_s19.json",
     "power_top_s19.json",
+    "deck_power.json",
     "oldsets.json",
     "tfa.json",
     "changes.json",
