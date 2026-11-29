@@ -356,12 +356,21 @@ def main():
         if len(hits) < 10:
             return None
         pws = sorted(x[0] for x in hits)
-        return {
+        out = {
             "med": int(pws[len(pws) // 2]),
             "p75": int(pws[int(len(pws) * 0.75)]),
             "n": len(hits),
             "pl": round(sum(x[1] for x in hits) / len(hits), 2),
         }
+        # 순방 판 (2026-11-29 사용자: "좀 잘 풀린 판 기준으로 다시 표기". 리롤 덱이 7렙에서 끝난 판은 골드가 말라 망한 판이라
+        # 표준 7렙 보드는 덱을 낮게 보여 줬다) -> 이 덱으로 4등 안에 든 실제 판 덱파워 중앙값. 목록·정렬의 대표 숫자로 쓴다
+        good = sorted(x[0] for x in hits if x[1] <= 4)
+        if len(good) >= 8:
+            g = int(good[len(good) // 2])
+            sc = MU - (g - 100) * SD / SCALE
+            p1, p4 = prob_of(sc, CALW)
+            out.update({"g": g, "gn": len(good), "gpred": round(float(bp.expected_place(sc, CAL, CALP, MU, SD)), 2), "gp1": p1, "gp4": p4})
+        return out
 
     # 5코스트 범용 고밸류 후보 (추가 유닛 정보가 없는 덱의 +1렙 고점 슬롯 채움용)
     five_costs = sorted(

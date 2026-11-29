@@ -457,11 +457,20 @@
     var map = DECK_PW[kind];
     return (map && map[String(key)]) || null;
   }
-  function deckPwChip(dp) {
+  // 덱 대표 덱파워 (2026-11-29 사용자: "좀 잘 풀린 판 기준으로 다시 표기"): 이 덱으로 4등 안에 든 실제 판의 중앙값(순방 판).
+  // 실제 판이 모자라면 +1렙 현실 고점, 그것도 없으면 표준 완성. 목록 칩·정렬·상세 첫 칸이 이 숫자를 쓴다
+  function deckPwMain(dp) {
     if (!dp || !dp.std || dp.std.pw == null) return null;
+    var e = dp.emp, c = dp.cap;
+    if (e && e.g != null) return { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4, src: "g", n: e.gn, lab: "순방" }  // 폰 목록 칸이 좁아 두 글자 (상세·PC는 "순방 판");
+    if (c && c.pw != null) return { pw: c.pw, pred: c.pred, p1: c.p1, p4: c.p4, src: "cap", lab: "고점" };
+    return { pw: dp.std.pw, pred: dp.std.pred, p1: dp.std.p1, p4: dp.std.p4, src: "std", lab: "완성" };
+  }
+  function deckPwChip(dp) {
+    var mn = deckPwMain(dp); if (!mn) return null;
     var s = dp.std, c = dp.cap, e = dp.emp;
-    var sp = el("span", "dk-pwchip " + pwClsP(s.pred), "완성 " + s.pw);
-    var tip = "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
+    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred), mn.lab + " " + mn.pw);
+    var tip = (mn.src === "g" ? "순방 판 덱파워 " + mn.pw + " (이 덱으로 4등 안에 든 실제 " + mn.n + "판 중앙값) · " : "") + "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
     if (c && c.pw != null) tip += " · 현실 고점 " + c.pw + " (" + c.lv + "렙)";
     if (e && e.n >= 10) tip += " · 실전 완성 " + e.med + "~" + e.p75 + " (" + e.n + "판)";
     sp.title = tip;
@@ -472,7 +481,7 @@
     var s = dp.std, c = dp.cap, e = dp.emp;
     var wrap = el("div", "dk-pwbox");
     var hd = el("div", "dk-pwhd");
-    hd.appendChild(el("b", null, "일반 완성 덱파워"));
+    hd.appendChild(el("b", null, "덱파워"));
     hd.appendChild(el("small", null, "4~7코 3성 · 찬템 · 프리즘 제외"));
     wrap.appendChild(hd);
 
@@ -484,13 +493,17 @@
       main.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred), String(obj.pw)));
       var info = el("div", "dk-pwinf");
       info.appendChild(el("span", "dk-pwpr", obj.p1 != null ? ("1등 " + pctTxt(obj.p1) + " · 순방 " + pctTxt(obj.p4)) : ("예상 " + obj.pred.toFixed(1) + "등")));
-      info.appendChild(el("small", null, "예상 " + obj.pred.toFixed(1) + "등 · " + obj.val + "G"));
+      info.appendChild(el("small", null, "예상 " + obj.pred.toFixed(1) + "등" + (obj.val != null ? " · " + obj.val + "G" : "")));
       main.appendChild(info);
       card.appendChild(main);
       if (sub || extra) card.appendChild(el("div", "dk-pwsub", [sub, extra].filter(Boolean).join(" · ")));
       return card;
     }
     var st3Txt = (s.stars3 && s.stars3.length) ? ("3성 " + s.stars3.length + "명") : "전원 2성";
+    if (e && e.g != null) {
+      grid.classList.remove("one"); grid.classList.add("three");
+      grid.appendChild(makeTile("순방 판", "4등 안에 든 실제 " + e.gn + "판 중앙값", { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4 }, ""));
+    }
     grid.appendChild(makeTile("일반 완성", s.lv + "렙 · 일반 " + s.ni + "템", s, st3Txt));
     if (c && c.pw != null) {
       var addTxt = (c.add && c.add.length) ? ("+ " + c.add.join("·")) : "";

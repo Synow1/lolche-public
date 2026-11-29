@@ -217,7 +217,7 @@
     var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
     var chips = (areq ? [[areq.n, "ch-hero"]] : []).concat(d ? [d.style ? [styleKo(d.style), styleCls(d.style)] : null,
       d.level ? [d.level + "렙 완성", "ch-lv"] : null, d.diff ? [DIFF[d.diff], "ch-d" + d.diff] : null] : [])
-      .concat([dp && dp.std ? ["완성 " + dp.std.pw + (dp.cap ? " · 고점 " + dp.cap.pw : ""), "ch-pw " + pwClsP(dp.std.pred)] : null,
+      .concat([dp && dp.std ? (function (mn) { return [(mn.src === "g" ? "순방 판" : mn.lab) + " " + mn.pw + (mn.src !== "std" ? " · 완성 " + dp.std.pw : ""), "ch-pw " + pwClsP(mn.pred)]; })(deckPwMain(dp)) : null,
         v.guide ? ["가이드", "gd-badge"] : null, v.subs && v.subs.length > 1 ? ["비슷한 덱 " + v.subs.length, "ch-var"] : null]).filter(Boolean);
     var units = starOrder(v.board, mc && mc.u).map(function (b) {
       var ic = IDX.units[b.u] || {};
@@ -271,8 +271,9 @@
     r.appendChild(mid);
     var num = el("div", "mt-num dk-kpi2");
     if (mtSort === "pw" && dp && dp.std) {
-      num.appendChild(el("b", "dk-pwkpi " + pwClsP(dp.std.pred), String(dp.std.pw)));
-      num.appendChild(el("span", "dk-top4", dp.cap ? ("고점 " + dp.cap.pw) : (bs ? "평균 " + bs[0].toFixed(2) : "")));
+      var mnp = deckPwMain(dp);
+      num.appendChild(el("b", "dk-pwkpi " + pwClsP(mnp.pred), String(mnp.pw)));
+      num.appendChild(el("span", "dk-top4", mnp.src === "g" ? "순방 판" : mnp.src === "cap" ? "고점" : "완성"));
     } else if (bs) {
       if (mtSort === "win") {
         num.appendChild(dkGrad(el("b", "dk-avg", bs[2].toFixed(1) + "%"), dkWinT(bs[2])));
@@ -322,7 +323,8 @@
       if (mtSort === "pw") {
         var pa = typeof deckPwOf === "function" ? deckPwOf("meta", (a.st && a.st.id) || a.id) : null;
         var pb = typeof deckPwOf === "function" ? deckPwOf("meta", (b.st && b.st.id) || b.id) : null;
-        var va = pa && pa.std ? pa.std.pw : -1, vb = pb && pb.std ? pb.std.pw : -1;
+        var ma = pa ? deckPwMain(pa) : null, mb = pb ? deckPwMain(pb) : null;  // 대표 덱파워(순방 판) 순
+        var va = ma ? ma.pw : -1, vb = mb ? mb.pw : -1;
         if (va !== vb) return vb - va;
         var ca = pa && pa.cap ? pa.cap.pw : -1, cb = pb && pb.cap ? pb.cap.pw : -1;
         if (ca !== cb) return cb - ca;

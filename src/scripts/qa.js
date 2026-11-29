@@ -2142,6 +2142,9 @@ function fresh(file, key, hours) {
     await go(pg, 'meta'); await pg.waitForTimeout(600);
     const chipN = await pg.evaluate(() => document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwchip').length);
     if (chipN < 5) fail(`v3.12.0 메타 목록: 완성 덱파워 칩 ${chipN}개뿐`);
+    { const want = Object.values(DP.meta || {}).filter(v => v.emp && v.emp.g != null).length;
+      const chips = await pg.evaluate(() => [...document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwchip')].map(x => x.textContent.trim()));
+      if (want >= 5 && chips.filter(t => /^순방 \d+$/.test(t)).length < 5) fail(`덱 목록: 대표 덱파워가 순방 판 기준이 아님 (${chips.slice(0, 4).join(', ')})`); }
     const hasOpt = await pg.evaluate(() => { const s = document.getElementById('mt-sort'); if (!s || ![...s.options].some(o => o.value === 'pw')) return false; s.value = 'pw'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; });
     if (!hasOpt) fail('v3.12.0 메타 정렬: 완성 덱파워순 옵션 없음');
     await pg.waitForTimeout(400);
@@ -2152,7 +2155,10 @@ function fresh(file, key, hours) {
     { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 메타 목록: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
     await pg.evaluate(() => document.querySelector('#mt-rows .mt-row.dk')?.click()); await pg.waitForTimeout(500);
     const md = await pg.evaluate(() => ({ box: !!document.querySelector('#mt-detail .dk-pwbox'), ttl: [...document.querySelectorAll('#mt-detail .dk-pwcard .dk-pwttl')].map(x => x.textContent.trim()), sw: document.documentElement.scrollWidth }));
-    if (!md.box || md.ttl.join('|') !== '일반 완성|현실 고점') fail('v3.12.0 메타 덱 상세: 완성 덱파워 카드 누락 ' + JSON.stringify(md));
+    if (!md.box || !/^(순방 판\|)?일반 완성\|현실 고점$/.test(md.ttl.join('|'))) fail('v3.12.0 메타 덱 상세: 완성 덱파워 카드 누락 ' + JSON.stringify(md));
+    // 대표 덱파워 = 순방 판 (2026-11-29 사용자: "좀 잘 풀린 판 기준으로 다시 표기"): 실제 순방 판이 있는 덱은 상세 첫 칸이 '순방 판'
+    { const firstId = await pg.evaluate(() => (document.querySelector('#mt-rows .mt-row.dk') || {}).dataset?.id);
+      const fv = (DP.meta || {})[firstId]; if (fv && fv.emp && fv.emp.g != null && md.ttl[0] !== '순방 판') fail('덱 상세: 순방 판 칸이 첫 칸이 아님 ' + JSON.stringify(md.ttl)); }
     await pg.evaluate(() => document.querySelector('#mt-detail .dk-pwdet > summary')?.click()); await pg.waitForTimeout(250);
     const mdd = await pg.evaluate(() => ({ pt: document.querySelectorAll('#mt-detail .dk-pwdet[open] .pw-bd .pw-pt').length, h: document.querySelectorAll('#mt-detail .dk-pwdet[open] .dk-pwh').length, sw: document.documentElement.scrollWidth }));
     if (mdd.pt < 3 || mdd.h < 3) fail('v3.12.0 메타 덱 상세: 기준 보드·항목별 점수가 안 열림 ' + JSON.stringify(mdd));
