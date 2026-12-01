@@ -2055,7 +2055,10 @@ function fresh(file, key, hours) {
       const top19 = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top_s19.json'), 'utf8'));
       const rows19 = (top19.top && top19.top.all) || [];
       if (rows19.length < 10) fail(`v3.11.0 power_top_s19.json: 상위 보드 ${rows19.length}개뿐`);
-      if (rows19.some(r => r.pw > 450)) fail(`v3.11.0 power_top_s19.json: 덱파워 폭주 보드 존재 (max=${Math.max(...rows19.map(r => r.pw))})`);
+      // K/DA 21★면 K/DA 전원이 4성이 된다(set19.md). 4성 5명 이상인 실제 1등 보드는 450을 넘을 수 있어(2026-12-01 454·444) 520까지 허용
+      const asc = r => (r.u || []).filter(u => u[1] >= 4).length >= 5;
+      const over19 = rows19.filter(r => r.pw > (asc(r) ? 520 : 450));
+      if (over19.length) fail(`v3.11.0 power_top_s19.json: 덱파워 폭주 보드 존재 (${over19.map(r => r.pw + (asc(r) ? '·4성' : '')).join(', ')})`);
     }
     const top18 = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top.json'), 'utf8'));
     const all18 = (top18.top && top18.top.all) || [];

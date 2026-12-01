@@ -72,6 +72,11 @@ def check_site():
     esp = load("site/esports.json") or {}
     if n(esp.get("events_all")) < 10:
         bad.append(f"esports.json 전체 이벤트 {n(esp.get('events_all'))}개 (최소 10)")
+    # 끝난 대회 일정·우승자가 빈 채로 덮이면 안 됨 (2026-12-01: APAC 공식 사이트가 set19로 넘어가 S18 대회 8개가 날짜·우승자 없이 나옴)
+    for t in esp.get("tournaments") or []:
+        evs = t.get("events") or []
+        if evs and not any(e.get("start") or e.get("end") for e in evs):
+            bad.append(f"esports.json {t.get('name')}: 이벤트 {len(evs)}개 모두 날짜 없음 (출처 {t.get('source')})")
     cr = esp.get("crown") or {}
     if cr.get("pending"):
         import glob, json as _j, re as _r

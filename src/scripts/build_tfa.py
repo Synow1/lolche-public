@@ -36,6 +36,7 @@ STAGE_KO = {"Stage 2": "2스테이지", "Stage 3": "3스테이지", "Stage 4": "
 AUG_EXTRA = {
     "DA_18_RiftbeastTraitAugmentStampede": "정글 동선", "DA_18_FloraFatalisAugmentPlus": "흡수하는 꽃+",
     "DA_PandorasItemsII": "판도라의 아이템 II",
+    "DA_StrangeDuet": "기묘한 이중주", "DA_StrangeDuetII": "기묘한 이중주 II", "DA_StrangeDuetIII": "기묘한 이중주 III",
     "DA_KeepingTempo": "템포 유지", "DA_KnowledgeDownloadI": "지식 다운로드", "DA_KnowledgeDownloadII": "지식 다운로드 II",
     "DA_GainGold": "21골드 획득", "DA_GainGoldPlus": "28골드 획득",
     "DA_BundleOShroomsSilver": "버섯 한 다발", "DA_BundleOShroomsGold": "버섯 한 다발 II",

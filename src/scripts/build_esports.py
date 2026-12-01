@@ -193,6 +193,17 @@ def apac():
                              "players": players if not stages else []})
         print("APAC", slug, [(s["name"], len(s["table"])) for s in stages], "우승", champ)
     names = {"tpc": "TPC APAC", "trials": "시험 APAC", "finals": "FINALS APAC"}
+    # 공식 사이트가 다음 세트로 넘어가 지난 세트 페이지가 비면(2026-12-01: set18 -> set19 리다이렉트, 날짜·표 모두 빔)
+    # 지난번에 받아 둔 같은 대회 기록을 그대로 쓴다. 빈 표로 우승자·날짜를 지우지 않게.
+    if events and not any(e["start"] or e["stages"] for evs in events.values() for e in evs):
+        try:
+            prev = [t for t in json.loads(OUT.read_text()).get("tournaments", [])
+                    if t.get("source") == "apactft" and t.get("set") == APAC_SET]
+        except Exception:
+            prev = []
+        if prev:
+            print("APAC 공식 사이트가 비어 지난 기록 유지", [t["name"] for t in prev])
+            return prev
     out = []
     for kind, evs in events.items():
         dates = [e for e in evs if e["start"]]
@@ -829,6 +840,9 @@ def apply_liquipedia(tours):
             return known.get(k) or next((v for kk, v in known.items() if kk.endswith(k) and len(k) >= 3), o)
 
         for e in t["events"]:
+            if not (e.get("start") or e.get("end")):  # 날짜 없는 일정(새 세트 대회가 막 등록될 때) — 2026-12-01 여기서 멈춤
+                print("날짜 없는 이벤트 건너뜀", t.get("name"), e.get("name"))
+                continue
             pg = next((p for p in pages if p["region"] == t["region"] and p["set"] == t["set"]
                        and p["start"] <= (e["end"] or e["start"]) and (e["start"] or e["end"]) <= p["end"]
                        and (t["kind"] != "finals" or e is t["events"][-1])), None)
