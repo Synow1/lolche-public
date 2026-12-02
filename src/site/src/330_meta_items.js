@@ -245,10 +245,12 @@
     meta.appendChild(el("span", "dk-tbadge t-" + bt, bt === "X" ? "-" : bt));
     var mtxt = el("span", "dk-sub");
     if (d && d.style) mtxt.appendChild(styleTag(d.style));
-    if (areq) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(el("span", "aug-sub", areq.n)); }
-    if (d && d.diff) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(el("span", "dd" + d.diff, DIFF[d.diff])); }
+    // 운영 칩은 배경이 있어 '·' 없이 좁은 틈만 (2026-12-02: 360px 폰에서 '9렙 운영 · 어려움 · 선택률 0.34'가 칸을 넘어 잘림)
+    var sep = function () { if (!mtxt.textContent) return; if (mtxt.lastChild && mtxt.lastChild.classList && mtxt.lastChild.classList.contains("stc")) mtxt.appendChild(el("i", "stc-gap")); else mtxt.appendChild(document.createTextNode(" · ")); };
+    if (areq) { sep(); mtxt.appendChild(el("span", "aug-sub", areq.n)); }
+    if (d && d.diff) { sep(); mtxt.appendChild(el("span", "dd" + d.diff, DIFF[d.diff])); }
     var pl = perLobby(d, basis);
-    if (pl != null) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
+    if (pl != null) { sep(); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
     if (mtxt.textContent) meta.appendChild(mtxt);
     // 완성 덱파워 칩은 오른쪽 숫자 칸 맨 아래로 (2026-11-29 사용자: "저기다 놓으니까 다른 게 잘려, 오른쪽으로". 운영·난이도·선택률이 '...'로 잘렸음)
     var pwc = dp && mtSort !== "pw" && typeof deckPwChip === "function" ? deckPwChip(dp) : null;

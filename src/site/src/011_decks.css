@@ -394,6 +394,7 @@
 .tbar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 110px; background: linear-gradient(90deg, var(--tc) -70%, transparent); opacity: .16; pointer-events: none; z-index: -1; }
 .tbar::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
 .mt-row.dk { grid-template-columns: 54px minmax(0, 1fr) auto; gap: 11px; padding: 12px 14px 12px 12px; position: relative; overflow: hidden; --tc: var(--c1); }
+@media (max-width: 380px) { .mt-row.dk { gap: 8px; } } /* 360px 폰: 윗줄(운영·난이도·선택률)이 잘리지 않게 칸 사이를 좁힘 (2026-12-02) */
 .mt-row.dk::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 140px; background: linear-gradient(90deg, var(--tc) -75%, transparent); opacity: .18; pointer-events: none; z-index: -1; }
 .mt-row.dk::after { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
 .dk.t-S, .dk-hero.t-S, .dk-tbadge.t-S { --tc: #ff5a5f; } .dk.t-A, .dk-hero.t-A, .dk-tbadge.t-A { --tc: #ff9f1a; } .dk.t-B, .dk-hero.t-B, .dk-tbadge.t-B { --tc: #2fbf7f; } .dk.t-C, .dk-hero.t-C, .dk-tbadge.t-C { --tc: #4b9dff; } .dk-tbadge.t-X { --tc: var(--c1); }
@@ -412,7 +413,8 @@
 .dk-sub .dd1 { color: #2fbf7f; } .dk-sub .dd2 { color: var(--c3); } .dk-sub .dd3 { color: #ff9f1a; } .dk-sub .dd4 { color: #ff5a5f; }
 /* 운영 방식 색 (styleTag, 폰·PC 공통): 리롤 5렙 분홍·6렙 보라·7렙 남색, 8렙 운영 하늘·9렙 운영 금색, 기본 회색 */
 :root { --st-r5: #e0529f; --st-r6: #9d6bff; --st-r7: #5a76f0; --st-f8: #1fa8c9; --st-f9: #d49a1c; --st-std: #7f8ca3; }
-.stc { --chc: var(--st-std); display: inline-block; font-weight: 700; padding: 0 6px; border-radius: 5px; line-height: 1.5; white-space: nowrap;
+.stc-gap { display: inline-block; width: 5px; }
+.stc { --chc: var(--st-std); display: inline-block; font-weight: 700; padding: 0 5px; border-radius: 5px; line-height: 1.5; white-space: nowrap;
   color: color-mix(in srgb, var(--chc) 80%, var(--ink)); background: color-mix(in srgb, var(--chc) 18%, transparent); }
 .stc.st-r5 { --chc: var(--st-r5); } .stc.st-r6 { --chc: var(--st-r6); } .stc.st-r7 { --chc: var(--st-r7); }
 .stc.st-f8 { --chc: var(--st-f8); } .stc.st-f9 { --chc: var(--st-f9); }

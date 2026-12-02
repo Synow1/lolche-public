@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612010831">
+<meta name="lolche-web" content="202612020111">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -629,6 +629,7 @@ html { overflow-x: hidden; }
 .tbar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 110px; background: linear-gradient(90deg, var(--tc) -70%, transparent); opacity: .16; pointer-events: none; z-index: -1; }
 .tbar::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
 .mt-row.dk { grid-template-columns: 54px minmax(0, 1fr) auto; gap: 11px; padding: 12px 14px 12px 12px; position: relative; overflow: hidden; --tc: var(--c1); }
+@media (max-width: 380px) { .mt-row.dk { gap: 8px; } } /* 360px 폰: 윗줄(운영·난이도·선택률)이 잘리지 않게 칸 사이를 좁힘 (2026-12-02) */
 .mt-row.dk::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 140px; background: linear-gradient(90deg, var(--tc) -75%, transparent); opacity: .18; pointer-events: none; z-index: -1; }
 .mt-row.dk::after { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
 .dk.t-S, .dk-hero.t-S, .dk-tbadge.t-S { --tc: #ff5a5f; } .dk.t-A, .dk-hero.t-A, .dk-tbadge.t-A { --tc: #ff9f1a; } .dk.t-B, .dk-hero.t-B, .dk-tbadge.t-B { --tc: #2fbf7f; } .dk.t-C, .dk-hero.t-C, .dk-tbadge.t-C { --tc: #4b9dff; } .dk-tbadge.t-X { --tc: var(--c1); }
@@ -647,7 +648,8 @@ html { overflow-x: hidden; }
 .dk-sub .dd1 { color: #2fbf7f; } .dk-sub .dd2 { color: var(--c3); } .dk-sub .dd3 { color: #ff9f1a; } .dk-sub .dd4 { color: #ff5a5f; }
 /* 운영 방식 색 (styleTag, 폰·PC 공통): 리롤 5렙 분홍·6렙 보라·7렙 남색, 8렙 운영 하늘·9렙 운영 금색, 기본 회색 */
 :root { --st-r5: #e0529f; --st-r6: #9d6bff; --st-r7: #5a76f0; --st-f8: #1fa8c9; --st-f9: #d49a1c; --st-std: #7f8ca3; }
-.stc { --chc: var(--st-std); display: inline-block; font-weight: 700; padding: 0 6px; border-radius: 5px; line-height: 1.5; white-space: nowrap;
+.stc-gap { display: inline-block; width: 5px; }
+.stc { --chc: var(--st-std); display: inline-block; font-weight: 700; padding: 0 5px; border-radius: 5px; line-height: 1.5; white-space: nowrap;
   color: color-mix(in srgb, var(--chc) 80%, var(--ink)); background: color-mix(in srgb, var(--chc) 18%, transparent); }
 .stc.st-r5 { --chc: var(--st-r5); } .stc.st-r6 { --chc: var(--st-r6); } .stc.st-r7 { --chc: var(--st-r7); }
 .stc.st-f8 { --chc: var(--st-f8); } .stc.st-f9 { --chc: var(--st-f9); }
@@ -1225,7 +1227,8 @@ img[data-r="프리즘"] { filter: saturate(1.3) brightness(1.1) hue-rotate(-25de
 .rk-name b { font-size: 15px; }
 .rk-l3 { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-s); }
 .rk-l3 .mt-strip img { width: 22px; height: 22px; border-radius: 6px; }
-.rk-num { font-size: 17px; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.rk-num { font-size: 17px; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-num.n3 { font-size: 14px; } /* 100% (판 적은 랭커, 2026-12-02 2판 2승) 세 자리가 칸을 넘어 꺾이지 않게 */
 .rk-num.w { --nc: var(--pl1); } .rk-num.t { --nc: var(--pl4); }
 .rk-num.l3 { color: var(--nc); } .rk-num.l2 { color: color-mix(in srgb, var(--nc) 78%, var(--ink)); }
 .rk-num.l1 { color: color-mix(in srgb, var(--nc) 55%, var(--ink)); } .rk-num.l0 { color: var(--muted); }
@@ -5787,10 +5790,12 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     meta.appendChild(el("span", "dk-tbadge t-" + bt, bt === "X" ? "-" : bt));
     var mtxt = el("span", "dk-sub");
     if (d && d.style) mtxt.appendChild(styleTag(d.style));
-    if (areq) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(el("span", "aug-sub", areq.n)); }
-    if (d && d.diff) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(el("span", "dd" + d.diff, DIFF[d.diff])); }
+    // 운영 칩은 배경이 있어 '·' 없이 좁은 틈만 (2026-12-02: 360px 폰에서 '9렙 운영 · 어려움 · 선택률 0.34'가 칸을 넘어 잘림)
+    var sep = function () { if (!mtxt.textContent) return; if (mtxt.lastChild && mtxt.lastChild.classList && mtxt.lastChild.classList.contains("stc")) mtxt.appendChild(el("i", "stc-gap")); else mtxt.appendChild(document.createTextNode(" · ")); };
+    if (areq) { sep(); mtxt.appendChild(el("span", "aug-sub", areq.n)); }
+    if (d && d.diff) { sep(); mtxt.appendChild(el("span", "dd" + d.diff, DIFF[d.diff])); }
     var pl = perLobby(d, basis);
-    if (pl != null) { if (mtxt.textContent) mtxt.appendChild(document.createTextNode(" · ")); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
+    if (pl != null) { sep(); mtxt.appendChild(dkPickGrad(el("span", "dk-pl", "선택률 " + pl), +pl)); }
     if (mtxt.textContent) meta.appendChild(mtxt);
     // 완성 덱파워 칩은 오른쪽 숫자 칸 맨 아래로 (2026-11-29 사용자: "저기다 놓으니까 다른 게 잘려, 오른쪽으로". 운영·난이도·선택률이 '...'로 잘렸음)
     var pwc = dp && mtSort !== "pw" && typeof deckPwChip === "function" ? deckPwChip(dp) : null;
@@ -8467,8 +8472,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     // 색: 승률은 1등 색, 순방률은 4등 색. 기준(승률 12.5%, 순방률 50%)보다 높을수록 진하게
     var wr = st.num_played ? st.wins / st.num_played * 100 : null, tr = tops && tops[1] ? tops[0] / tops[1] * 100 : null;
     var wl = wr == null ? 0 : wr >= 25 ? 3 : wr >= 18 ? 2 : wr >= 13 ? 1 : 0, tl = tr == null ? 0 : tr >= 65 ? 3 : tr >= 58 ? 2 : tr >= 52 ? 1 : 0;
-    r.appendChild(el("div", "rk-num w l" + wl, wr != null ? Math.round(wr) + "%" : "-"));
-    r.appendChild(el("div", "rk-num t l" + tl, tr != null ? Math.round(tr) + "%" : "-"));
+    r.appendChild(el("div", "rk-num w l" + wl + (wr != null && Math.round(wr) >= 100 ? " n3" : ""), wr != null ? Math.round(wr) + "%" : "-"));
+    r.appendChild(el("div", "rk-num t l" + tl + (tr != null && Math.round(tr) >= 100 ? " n3" : ""), tr != null ? Math.round(tr) + "%" : "-"));
     r.addEventListener("click", function () { rkProfile(p.riot_id, null, "kr"); window.scrollTo(0, 0); });  // rkProfile이 목록 위치를 기억하게 rkView보다 먼저
     return r;
   }

@@ -447,12 +447,11 @@ def main():
 
     # 2) 롤체지지 19시즌 추천 가이드 덱 (육각 보드 배치 + 추천 증강)
     try:
-        if setinfo.PBE:
+        # 세트 번호로 먼저 받는다. 'new-set'은 출시일(2026-12-02)부터 19시즌이 아닌 덱(모르가나·마스터 이)을 줘서
+        # 가이드가 37 -> 12개로 줄고 MetaTFT 짝이 0이 됐다. 세트 번호로 비어 있을 때(출시 전)만 new-set.
+        gd_raw = get(f"https://tft.dakgg.io/api/v1/guide-decks?hl=ko&season=set{setinfo.NUM}")
+        if not (gd_raw.get("guideDecks") or []):
             gd_raw = get("https://tft.dakgg.io/api/v1/guide-decks?hl=ko&q=new-set")
-        else:
-            gd_raw = get("https://tft.dakgg.io/api/v1/guide-decks?hl=ko&season=set19")
-            if not (gd_raw.get("guideDecks") or []):
-                gd_raw = get("https://tft.dakgg.io/api/v1/guide-decks?hl=ko&q=new-set")
         dk_it = {i["key"]: i["name"] for i in get(DAK.format("items")).get("items", [])}
         dk_au = {a["key"]: a["name"] for a in dk.get("augments", [])}
         dk_ch = {}

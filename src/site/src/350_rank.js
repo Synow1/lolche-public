@@ -129,8 +129,8 @@
     // 색: 승률은 1등 색, 순방률은 4등 색. 기준(승률 12.5%, 순방률 50%)보다 높을수록 진하게
     var wr = st.num_played ? st.wins / st.num_played * 100 : null, tr = tops && tops[1] ? tops[0] / tops[1] * 100 : null;
     var wl = wr == null ? 0 : wr >= 25 ? 3 : wr >= 18 ? 2 : wr >= 13 ? 1 : 0, tl = tr == null ? 0 : tr >= 65 ? 3 : tr >= 58 ? 2 : tr >= 52 ? 1 : 0;
-    r.appendChild(el("div", "rk-num w l" + wl, wr != null ? Math.round(wr) + "%" : "-"));
-    r.appendChild(el("div", "rk-num t l" + tl, tr != null ? Math.round(tr) + "%" : "-"));
+    r.appendChild(el("div", "rk-num w l" + wl + (wr != null && Math.round(wr) >= 100 ? " n3" : ""), wr != null ? Math.round(wr) + "%" : "-"));
+    r.appendChild(el("div", "rk-num t l" + tl + (tr != null && Math.round(tr) >= 100 ? " n3" : ""), tr != null ? Math.round(tr) + "%" : "-"));
     r.addEventListener("click", function () { rkProfile(p.riot_id, null, "kr"); window.scrollTo(0, 0); });  // rkProfile이 목록 위치를 기억하게 rkView보다 먼저
     return r;
   }

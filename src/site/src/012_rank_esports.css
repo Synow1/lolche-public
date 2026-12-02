@@ -16,7 +16,8 @@
 .rk-name b { font-size: 15px; }
 .rk-l3 { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-s); }
 .rk-l3 .mt-strip img { width: 22px; height: 22px; border-radius: 6px; }
-.rk-num { font-size: 17px; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.rk-num { font-size: 17px; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-num.n3 { font-size: 14px; } /* 100% (판 적은 랭커, 2026-12-02 2판 2승) 세 자리가 칸을 넘어 꺾이지 않게 */
 .rk-num.w { --nc: var(--pl1); } .rk-num.t { --nc: var(--pl4); }
 .rk-num.l3 { color: var(--nc); } .rk-num.l2 { color: color-mix(in srgb, var(--nc) 78%, var(--ink)); }
 .rk-num.l1 { color: color-mix(in srgb, var(--nc) 55%, var(--ink)); } .rk-num.l0 { color: var(--muted); }
