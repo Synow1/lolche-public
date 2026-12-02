@@ -386,7 +386,7 @@ def basis_stats(decks):
                 for k in ("all", "emer"):
                     d.setdefault("st", {}).setdefault(k, st_row)
                     d.setdefault("tiers", {}).setdefault(k, t_lbl)
-            totals.setdefault("all", tot); totals.setdefault("emer", tot)
+            totals["all"] = totals["emer"] = tot  # 에메+·플래+ 몇 판짜리 숫자 대신 이 원문(전체 티어) 판 수
             src_at = max(src_at, js.get("updated") or 0)
         except Exception:
             pass
@@ -505,7 +505,7 @@ def main():
     totals, src_at = basis_stats(decks)
     totals.setdefault("all", total)
     _ps = json.loads((ROOT / "data" / "patch_state.json").read_text()) if (ROOT / "data" / "patch_state.json").exists() else {}
-    meta = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE,
+    meta = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE, "early": bool(getattr(T, "EARLY", False)),
             "pbe_build": {"release": _ps.get("pbe_release", ""), "since": _ps.get("pbe_since", "")} if setinfo.PBE else None,
             "cluster_id": str(cid), "src_at": src_at or T.load("comps_stats").get("updated") or 0, "totals": totals,
             "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 에메+ (티어별 평균은 같은 기간 전 티어)", "decks": decks}

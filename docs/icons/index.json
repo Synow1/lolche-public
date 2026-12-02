@@ -1099,6 +1099,10 @@
    "icon": "icons/i/da_choreographer19_emblem.webp",
    "recipe": []
   },
+  "하이퍼팝 상징": {
+   "icon": "icons/i/da_glitterbomb19_emblem.webp",
+   "recipe": []
+  },
   "야수의 두루마리": {
    "icon": "icons/i/da_heavenscale19_dangerousitem.webp",
    "recipe": []
@@ -1539,6 +1543,12 @@
   "행운의 기운": "icons/s19/a/t_augmenticon_feelinglucky.webp",
   "21골드 획득": "icons/s19/a/t_augmenticon_gaingold.webp",
   "28골드 획득": "icons/s19/a/t_augmenticon_gaingold.webp",
-  "무대를 장악할 확률 100%": "icons/a/t_augmenticon_100percent_chance_of_slay.webp"
+  "피라미드 사기, 2레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp",
+  "피라미드 사기, 3레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp",
+  "피라미드 사기, 4레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp",
+  "피라미드 사기, 5레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp",
+  "피라미드 사기, 6레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp",
+  "피라미드 사기, 7레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp",
+  "피라미드 사기, 8레벨": "icons/s19/a/t_augmenticon_pyramid_scheme.webp"
  }
 }

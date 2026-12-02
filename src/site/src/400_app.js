@@ -454,6 +454,7 @@
     if (id === "esports") setTimeout(function () { apacLiveIfDue(false); lvIfDue(false); }, 0);
     if (id === "dc") setTimeout(dcStart, 0);
     if (id === "rank") setTimeout(function () { rkRefresh(false); }, 0);
+    if (id === "meta" || id === "home") setTimeout(metaAutoRefresh, 0);
     if (id === "friends") setTimeout(function () { frSyncAll(false); }, 0);
     if (id === "power") setTimeout(pwRender, 0);
     if (id === "parts") setTimeout(ptRender, 0);

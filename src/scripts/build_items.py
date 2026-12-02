@@ -37,7 +37,8 @@ def fetch(key, ranks):
     path = RAW / f"items_{key}.json"
     if "--offline" in sys.argv or (path.exists() and time.time() - path.stat().st_mtime < 6 * 3600):
         return json.loads(path.read_text()) if path.exists() else None
-    url = f"{T.API}/tft-stat-api/items_matches?queue=1100&patch=current&days=3&rank={ranks}&permit_filter_adjustment=true"
+    rq = "" if getattr(T, "EARLY", False) and key in ("all", "emer") else f"&rank={ranks}&permit_filter_adjustment=true"  # 새 시즌 초기: 전체 티어
+    url = f"{T.API}/tft-stat-api/items_matches?queue=1100&patch=current&days=3{rq}"
     with urllib.request.urlopen(urllib.request.Request(url, headers=T.HEADERS), timeout=120) as r:
         data = json.loads(r.read())
     path.write_text(json.dumps(data))

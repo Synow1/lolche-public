@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612020838">
+<meta name="lolche-web" content="202612020948">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -6440,7 +6440,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
         })
       : (function () {
           var keys = Object.keys(IT_RANK_Q);
-          return Promise.all(keys.map(function (k) { return viaApp("https://api-hc.metatft.com/tft-stat-api/items_matches?queue=1100&patch=current&days=3&rank=" + IT_RANK_Q[k] + "&permit_filter_adjustment=true"); })).then(function (rs) {
+          return Promise.all(keys.map(function (k) { return viaApp("https://api-hc.metatft.com/tft-stat-api/items_matches?queue=1100&patch=current&days=3" + (META && META.early && (k === "all" || k === "emer") ? "" : "&rank=" + IT_RANK_Q[k] + "&permit_filter_adjustment=true")); })).then(function (rs) {  // 새 시즌 초기는 기본 기준을 전체 티어로
             var L = { at: Date.now(), pbe: false, t: {} };
             keys.forEach(function (k, i) {
               var d = rs[i] || {}, g = (d.games || []).reduce(function (a, x) { return a + (x.count || 0); }, 0) || 1;
@@ -6492,6 +6492,11 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var basis = document.getElementById("mt-basis");
     if (saved.b) basis.value = saved.b;
     if (META.pbe) basis.value = "emer";
+    if (META.early) {  // 새 시즌 초기: 에메+·플래+ 대신 전체 티어 (MetaTFT에 아직 에메+ 판이 거의 없음)
+      BASIS_LABEL.emer = BASIS_LABEL.all = "전체 티어";
+      [].forEach.call(basis.options, function (o) { if (o.value === "emer") o.textContent = "전체 티어"; else if (o.value === "all") o.hidden = true; });
+      if (basis.value === "all") basis.value = "emer";
+    }
     if (saved.f && saved.f !== "mine") mtFilter = saved.f;
     metaPending = saved.id || null;
     function chips(sel, attr, get, set) {
@@ -6541,7 +6546,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   // 통계 기간 (2026-11-22 사용자: "MetaTFT처럼 최근 3일 등등 선택 가능하게"): MetaTFT 화면과 같은 최근 1~7일, 기본 3일.
   // 앱·PC 웹만 (comps_stats를 바로 받음). 기본 묶음(meta.json)은 3일이라 다른 기간은 고를 때 받는다
   var MT_DAYS = "tft-guide-meta-days";
-  var mtDays = (function () { try { var v = +localStorage.getItem(MT_DAYS); return v >= 1 && v <= 7 ? v : 3; } catch (e) { return 3; } })();
+  // 기본 3일 (2026-12-02 사용자: "이제 3일치 데이터 기본값으로"): 전에 고른 기간은 한 번 비우고 3일부터
+  var mtDays = (function () { try { if (!localStorage.getItem(MT_DAYS + "-v2")) { localStorage.removeItem(MT_DAYS); localStorage.setItem(MT_DAYS + "-v2", "1"); } var v = +localStorage.getItem(MT_DAYS); return v >= 1 && v <= 7 ? v : 3; } catch (e) { return 3; } })();
   function metaDaysSave() { try { localStorage.setItem(MT_DAYS, String(mtDays)); } catch (e) {} }
   function metaShownDays() { return META && META.liveDays || 3; }
   var RANK_Q = { all: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", emer: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER", low: "IRON,BRONZE,SILVER,GOLD", dia: "DIAMOND", top: "MASTER,GRANDMASTER,CHALLENGER", gmc: "GRANDMASTER,CHALLENGER" };
@@ -6602,6 +6608,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
           var keys = Object.keys(RANK_Q);
           return Promise.all(keys.map(function (k) {
             var pfa = (k === "all" || k === "emer") ? "true" : "false";
+            // 새 시즌 초기(META.early, 에메+ 판이 거의 없음): 기본 기준은 랭크 필터 없이 전체 티어로
+            if (META.early && (k === "all" || k === "emer")) return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days);
             return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days + "&permit_filter_adjustment=" + pfa + "&rank=" + RANK_Q[k]);
           })).then(function (rs) {
             var cid = String(rs[0].cluster_id);
@@ -6627,9 +6635,21 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       metaUpdLabel("불러오지 못했어요. 다시 시도해 주세요");
     }).then(function () { btn.disabled = false; btn.textContent = "새로고침"; if (daysSel && daysSel.parentNode.classList.contains("dd")) daysSel.parentNode.classList.remove("busy"); });
   }
+  // 자동 새로고침 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨"): 덱·홈을 볼 때
+  // 보이는 숫자가 15분보다 오래됐으면 MetaTFT 최신 숫자를 바로 받는다. 실패하면 5분 뒤에 다시
+  var MT_AUTO_AGE = 15 * 60000, mtAutoAt = 0;
+  function metaShownAt() { return Math.max(META && META.liveAt || 0, metaAt()); }
+  function metaAutoRefresh() {
+    if (!LIVE || !META || !metaReady || document.hidden || (current !== "meta" && current !== "home")) return;
+    var btn = document.getElementById("mt-upd-btn"); if (!btn || btn.disabled) return;
+    if (Date.now() - metaShownAt() < MT_AUTO_AGE || Date.now() - mtAutoAt < 5 * 60000) return;
+    mtAutoAt = Date.now(); metaRefresh(btn);
+  }
+  setInterval(metaAutoRefresh, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(metaAutoRefresh, 300); });
   function setupMetaRefresh() {
     var btn = document.getElementById("mt-upd-btn");
-    if (LIVE) { btn.hidden = false; btn.addEventListener("click", function () { metaRefresh(btn); }); return; }
+    if (LIVE) { btn.hidden = false; btn.addEventListener("click", function () { metaRefresh(btn); }); setTimeout(metaAutoRefresh, 1500); return; }
     if (!window.claude || !window.claude.use) return;
     window.claude.use("mcp").then(function (mcp) {
       if (!mcp) return;
@@ -9824,6 +9844,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     if (!isPbe && !rkCut) getMT("public/promotion_thresholds/latest").then(function (d) { rkCut = d.filter(function (c) { return c.region.toLowerCase() === "kr"; })[0] || null; }).catch(function () {});
     dakProfile(riotId, { history: !isPbe, season: sea, reg: targetReg }).then(function (d) {
       if (rkCur !== riotId || RK_SEASON !== sea || rkCurReg !== targetReg) return;
+      // 지난 세트 판이 섞여 있으면 그 세트 이름·시너지 사전(oldsets.json)을 먼저 받는다
+      // (2026-12-02: 본섭과 공략 세트가 같아지자 선로딩이 꺼져 18시즌 판의 시너지가 비어 나왔다)
+      if (!OLD && (d.matches || []).some(function (m) { return m.summary && !isGuideSet(detectMatchSet(m)); })) { loadOld().then(function () { if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg); }); return; }
       out.innerHTML = "";
       if (sea) {  // 지난 시즌 보는 중: 맨 위 띠
         var sb = el("div", "rk-sea"); sb.appendChild(el("b", null, "S" + sea.replace("set", "") + " 기록"));
@@ -13047,7 +13070,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     var dbox = document.getElementById("hm-decks");
     if (dbox && META && IDX) {
       var msub = document.getElementById("hm-meta-sub");
-      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : "에메+") + " · " + (META.patch || "");
+      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : BASIS_LABEL.emer) + " · " + (META.patch || "");
       var list = allViews().filter(function (v) { return v && basisSt(v.st, "emer") && !augReq(v.st); })
         .sort(function (a, b) { return basisSt(a.st, "emer")[0] - basisSt(b.st, "emer")[0]; })
         .slice(0, 4);
@@ -13298,7 +13321,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     box.innerHTML = "";
     if (!q) {
       spotGroup(box, "빠른 이동", [
-        { badge: "덱", title: "19시즌 메타 덱", sub: (META && META.pbe ? "MetaTFT PBE 통계" : "MetaTFT 에메+ 통계") + " · 추천 배치 · 평균 등수", tag: "덱", tagCls: "gold", go: function () { goTab("meta"); } },
+        { badge: "덱", title: "19시즌 메타 덱", sub: (META && META.pbe ? "MetaTFT PBE 통계" : "MetaTFT " + BASIS_LABEL.emer + " 통계") + " · 추천 배치 · 평균 등수", tag: "덱", tagCls: "gold", go: function () { goTab("meta"); } },
         { badge: "통", title: "챔피언 통계 · 삼신기", sub: "평균 등수 · 승률 · 추천 아이템 · 삼신기", tag: "통계", tagCls: "gold", go: function () { goTab("units"); } },
         { badge: "아", title: "TFT 아카데미", sub: "19시즌 프로 티어표 · 단계별 운영", tag: "프로", tagCls: "cyan", go: function () { goTab("tfa"); } },
         { badge: "해", title: "해금 조건 체크리스트", sub: "조건별 검색 · 외운 챔피언 표시", tag: "도감", tagCls: "cyan", go: function () { s19Jump("unlock"); } },
@@ -13319,7 +13342,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
         return v && (matches(deckName(v), q) || (ar && (matches(ar.n, q) || (ar.hero && matches("영웅 증강", q)))) || v.board.some(function (b) { return matches(b.u, q); }));
       }).slice(0, 6).map(function (v) {
         var bs = basisSt(v.st, "emer"), mc = mainOf(v), ic = mc && IDX.units[mc.u] && IDX.units[mc.u].icon, ar = augReq(v.st);
-        var sub = (ar ? (ar.hero ? "영웅 증강: " : "필수 증강: ") + ar.n + " · " : "") + (bs ? ((META.pbe ? "PBE 평균 " : "에메+ 평균 ") + bs[0].toFixed(2) + " · 승률 " + bs[2].toFixed(1) + "%") : "추천 덱");
+        var sub = (ar ? (ar.hero ? "영웅 증강: " : "필수 증강: ") + ar.n + " · " : "") + (bs ? ((META.pbe ? "PBE 평균 " : BASIS_LABEL.emer + " 평균 ") + bs[0].toFixed(2) + " · 승률 " + bs[2].toFixed(1) + "%") : "추천 덱");
         return {
           icon: ic, title: deckName(v),
           sub: sub,
@@ -13772,7 +13795,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     } else sessionStorage.removeItem("lolche-stale");
   } catch (e) {}
   var SET_ID = "TFTSet19";  // scripts/setinfo.py 공략·도감 기준 세트 (TFTSet19)
-  var LIVE_SET_ID = "TFTSet18";  // 본섭 랭크·전적 기준 세트 (12/2 KST 전까지 TFTSet18, 출시 후 TFTSet19)
+  var LIVE_SET_ID = "TFTSet19";  // 본섭 랭크·전적 기준 세트 (12/2 KST 전까지 TFTSet18, 출시 후 TFTSet19)
   // 손으로 쓴 세트 전용 글(data-set="18": 수호령·패치 노트·덱별 추천템 등)은 세트가 바뀌면 숨긴다. 탭 전체면 안내 한 줄 (세트 19 대비, 2026-11-16)
   document.querySelectorAll("[data-set]").forEach(function (e) {
     if ("TFTSet" + e.dataset.set === SET_ID) return;
@@ -13918,6 +13941,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     if (id === "esports") setTimeout(function () { apacLiveIfDue(false); lvIfDue(false); }, 0);
     if (id === "dc") setTimeout(dcStart, 0);
     if (id === "rank") setTimeout(function () { rkRefresh(false); }, 0);
+    if (id === "meta" || id === "home") setTimeout(metaAutoRefresh, 0);
     if (id === "friends") setTimeout(function () { frSyncAll(false); }, 0);
     if (id === "power") setTimeout(pwRender, 0);
     if (id === "parts") setTimeout(ptRender, 0);

@@ -264,6 +264,9 @@
     if (!isPbe && !rkCut) getMT("public/promotion_thresholds/latest").then(function (d) { rkCut = d.filter(function (c) { return c.region.toLowerCase() === "kr"; })[0] || null; }).catch(function () {});
     dakProfile(riotId, { history: !isPbe, season: sea, reg: targetReg }).then(function (d) {
       if (rkCur !== riotId || RK_SEASON !== sea || rkCurReg !== targetReg) return;
+      // 지난 세트 판이 섞여 있으면 그 세트 이름·시너지 사전(oldsets.json)을 먼저 받는다
+      // (2026-12-02: 본섭과 공략 세트가 같아지자 선로딩이 꺼져 18시즌 판의 시너지가 비어 나왔다)
+      if (!OLD && (d.matches || []).some(function (m) { return m.summary && !isGuideSet(detectMatchSet(m)); })) { loadOld().then(function () { if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg); }); return; }
       out.innerHTML = "";
       if (sea) {  // 지난 시즌 보는 중: 맨 위 띠
         var sb = el("div", "rk-sea"); sb.appendChild(el("b", null, "S" + sea.replace("set", "") + " 기록"));

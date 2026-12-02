@@ -51,7 +51,14 @@ def check_site():
         if n(t.get("items")) < 50:
             bad.append(f"items.json {k} 템 {n(t.get('items'))}개")
     if n(it.get("units")) < 30:
-        bad.append(f"items.json 템별 유닛 성적 {n(it.get('units'))}개")
+        # 새 세트 첫 2주는 tactics.tools(다이아+)에 새 세트 판이 적어 유닛별 템 성적이 비어 있을 수 있다 (2026-12-02 출시일 18개)
+        try:
+            from datetime import date as _d
+            _ss = (load("data/patch_state.json") or {}).get("set_started")
+            _fresh = bool(_ss) and (_d.today() - _d.fromisoformat(_ss[:10])).days < 14
+        except Exception:
+            _fresh = False
+        (print if _fresh else bad.append)(f"{'참고(새 시즌 초기): ' if _fresh else ''}items.json 템별 유닛 성적 {n(it.get('units'))}개")
 
     meta = load("site/meta.json") or {}
     decks = meta.get("decks") or []

@@ -156,7 +156,7 @@ def pbe_decks(mk, units, traits):
         cs = get(PBE_API + "comps_stats?queue=PBE&patch=current&days=3")  # MetaTFT 화면 기본값: 최신 PBE 빌드 + 최근 3일
         cd = get(PBE_API + "comps_data?queue=PBE")
     else:
-        cs = get(PBE_API + f"comps_stats?queue=1100&patch=current&days=3&rank={T.RANKS}&permit_filter_adjustment=true")
+        cs = get(PBE_API + f"comps_stats?{T.Q}")  # 새 시즌 초기(에메+ 판이 거의 없을 때)는 T.Q가 전체 티어
         cd = get(PBE_API + "comps_data?queue=1100")
     if cd.get("tft_set") != "TFTSet19":
         raise RuntimeError(f"MetaTFT가 19시즌이 아님 ({cd.get('tft_set')})")

@@ -23,8 +23,40 @@ RAW = ROOT / "raw"
 OUT = ROOT / "guide" / "data"
 
 RANKS = "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER"  # 기본 기준 에메+ (2026-11-07 사용자: 플래+ 말고 에메+)
-Q = "queue=PBE&patch=current&days=3" if setinfo.PBE else f"queue=1100&patch=current&days=3&rank={RANKS}&permit_filter_adjustment=true"
 API = "https://api-hc.metatft.com"
+EARLY_MIN = 2000  # 에메+ 3일 판이 이보다 적으면 '새 시즌 초기'로 보고 전체 티어 통계를 쓴다
+
+
+def _early():
+    """새 시즌 첫 며칠은 랭크가 초기화돼 에메+ 판이 거의 없다 (2026-12-02 19.1 출시일 에메+ 19판, 전체 41,000판).
+    그동안은 랭크 필터 없이(전체 티어) 받는다. 하루에 한 번만 확인 (raw/early.json)."""
+    if setinfo.PBE:
+        return False
+    import datetime as _dt
+    f = RAW / "early.json"
+    today = _dt.date.today().isoformat()
+    try:
+        c = json.loads(f.read_text())
+        if c.get("date") == today and c.get("set") == setinfo.NUM:
+            return bool(c["early"])
+    except Exception:
+        pass
+    try:
+        u = f"{API}/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank={RANKS}&permit_filter_adjustment=true"
+        d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Origin": "https://www.metatft.com", "Referer": "https://www.metatft.com/"}), timeout=60).read())
+        games = next((x["places"][0] for x in d.get("results") or [] if not x.get("cluster")), 0) // 8
+        early = games < EARLY_MIN
+    except Exception:
+        return False
+    RAW.mkdir(exist_ok=True)
+    f.write_text(json.dumps({"date": today, "set": setinfo.NUM, "early": early, "emer_games": games}))
+    return early
+
+
+EARLY = _early()
+Q = ("queue=PBE&patch=current&days=3" if setinfo.PBE
+     else "queue=1100&patch=current&days=3" if EARLY
+     else f"queue=1100&patch=current&days=3&rank={RANKS}&permit_filter_adjustment=true")
 SOURCES = {
     "lookup_ko": f"https://data.metatft.com/lookups/{SET}_{'pbe' if setinfo.PBE else 'latest'}_ko_kr.json",
     "patch": f"{API}/tft-stat-api/patch",
@@ -42,8 +74,8 @@ TIERS = {
     "gm": "GRANDMASTER,CHALLENGER",
     "ch": "CHALLENGER",
 }
-TIER_LABEL = {"base": "PBE" if setinfo.PBE else "에메+", "ma": "마스터+", "gm": "그마+", "ch": "챌린저"}
-TIER_MIN = {"base": 1000 if setinfo.PBE else 3000, "ma": 1500, "gm": 350, "ch": 120}
+TIER_LABEL = {"base": "PBE" if setinfo.PBE else "전체 티어" if EARLY else "에메+", "ma": "마스터+", "gm": "그마+", "ch": "챌린저"}
+TIER_MIN = {"base": 1000 if setinfo.PBE or EARLY else 3000, "ma": 1500, "gm": 350, "ch": 120}
 if not setinfo.PBE:
     for _t, _r in TIERS.items():
         _q = f"queue=1100&patch=current&days=3&rank={_r}&permit_filter_adjustment=true"
@@ -142,6 +174,19 @@ def fetch():
                 raise
         if name == "lookup_ko" and setinfo.PBE:
             lk = _enrich_pbe_lookup(body)
+            (RAW / f"{name}.json").write_text(json.dumps(lk, ensure_ascii=False), encoding="utf-8")
+        elif name == "lookup_ko":
+            # 본섭 원문은 두 아칼리(K/DA·True Damage)를 둘 다 '아칼리'로 줘서 팀 코드·이름이 섞였다 (2026-12-02 출시일).
+            # 도감(s19.json)이 '아칼리 (K/DA)'처럼 구분한 이름만 덮어쓴다
+            lk = json.loads(body)
+            try:
+                s19 = json.loads((ROOT / "site" / "s19.json").read_text(encoding="utf-8"))
+                u_ko = {u["k"]: u["n"] for u in s19.get("units") or [] if u.get("k") and " (" in (u.get("n") or "")}
+                for u in lk.get("units") or []:
+                    if u.get("apiName") in u_ko:
+                        u["name"] = u_ko[u["apiName"]]
+            except Exception:
+                pass
             (RAW / f"{name}.json").write_text(json.dumps(lk, ensure_ascii=False), encoding="utf-8")
         else:
             (RAW / f"{name}.json").write_bytes(body)

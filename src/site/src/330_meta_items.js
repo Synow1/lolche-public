@@ -893,7 +893,7 @@
         })
       : (function () {
           var keys = Object.keys(IT_RANK_Q);
-          return Promise.all(keys.map(function (k) { return viaApp("https://api-hc.metatft.com/tft-stat-api/items_matches?queue=1100&patch=current&days=3&rank=" + IT_RANK_Q[k] + "&permit_filter_adjustment=true"); })).then(function (rs) {
+          return Promise.all(keys.map(function (k) { return viaApp("https://api-hc.metatft.com/tft-stat-api/items_matches?queue=1100&patch=current&days=3" + (META && META.early && (k === "all" || k === "emer") ? "" : "&rank=" + IT_RANK_Q[k] + "&permit_filter_adjustment=true")); })).then(function (rs) {  // 새 시즌 초기는 기본 기준을 전체 티어로
             var L = { at: Date.now(), pbe: false, t: {} };
             keys.forEach(function (k, i) {
               var d = rs[i] || {}, g = (d.games || []).reduce(function (a, x) { return a + (x.count || 0); }, 0) || 1;
@@ -945,6 +945,11 @@
     var basis = document.getElementById("mt-basis");
     if (saved.b) basis.value = saved.b;
     if (META.pbe) basis.value = "emer";
+    if (META.early) {  // 새 시즌 초기: 에메+·플래+ 대신 전체 티어 (MetaTFT에 아직 에메+ 판이 거의 없음)
+      BASIS_LABEL.emer = BASIS_LABEL.all = "전체 티어";
+      [].forEach.call(basis.options, function (o) { if (o.value === "emer") o.textContent = "전체 티어"; else if (o.value === "all") o.hidden = true; });
+      if (basis.value === "all") basis.value = "emer";
+    }
     if (saved.f && saved.f !== "mine") mtFilter = saved.f;
     metaPending = saved.id || null;
     function chips(sel, attr, get, set) {
@@ -994,7 +999,8 @@
   // 통계 기간 (2026-11-22 사용자: "MetaTFT처럼 최근 3일 등등 선택 가능하게"): MetaTFT 화면과 같은 최근 1~7일, 기본 3일.
   // 앱·PC 웹만 (comps_stats를 바로 받음). 기본 묶음(meta.json)은 3일이라 다른 기간은 고를 때 받는다
   var MT_DAYS = "tft-guide-meta-days";
-  var mtDays = (function () { try { var v = +localStorage.getItem(MT_DAYS); return v >= 1 && v <= 7 ? v : 3; } catch (e) { return 3; } })();
+  // 기본 3일 (2026-12-02 사용자: "이제 3일치 데이터 기본값으로"): 전에 고른 기간은 한 번 비우고 3일부터
+  var mtDays = (function () { try { if (!localStorage.getItem(MT_DAYS + "-v2")) { localStorage.removeItem(MT_DAYS); localStorage.setItem(MT_DAYS + "-v2", "1"); } var v = +localStorage.getItem(MT_DAYS); return v >= 1 && v <= 7 ? v : 3; } catch (e) { return 3; } })();
   function metaDaysSave() { try { localStorage.setItem(MT_DAYS, String(mtDays)); } catch (e) {} }
   function metaShownDays() { return META && META.liveDays || 3; }
   var RANK_Q = { all: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", emer: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER", low: "IRON,BRONZE,SILVER,GOLD", dia: "DIAMOND", top: "MASTER,GRANDMASTER,CHALLENGER", gmc: "GRANDMASTER,CHALLENGER" };
@@ -1055,6 +1061,8 @@
           var keys = Object.keys(RANK_Q);
           return Promise.all(keys.map(function (k) {
             var pfa = (k === "all" || k === "emer") ? "true" : "false";
+            // 새 시즌 초기(META.early, 에메+ 판이 거의 없음): 기본 기준은 랭크 필터 없이 전체 티어로
+            if (META.early && (k === "all" || k === "emer")) return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days);
             return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days + "&permit_filter_adjustment=" + pfa + "&rank=" + RANK_Q[k]);
           })).then(function (rs) {
             var cid = String(rs[0].cluster_id);
@@ -1080,9 +1088,21 @@
       metaUpdLabel("불러오지 못했어요. 다시 시도해 주세요");
     }).then(function () { btn.disabled = false; btn.textContent = "새로고침"; if (daysSel && daysSel.parentNode.classList.contains("dd")) daysSel.parentNode.classList.remove("busy"); });
   }
+  // 자동 새로고침 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨"): 덱·홈을 볼 때
+  // 보이는 숫자가 15분보다 오래됐으면 MetaTFT 최신 숫자를 바로 받는다. 실패하면 5분 뒤에 다시
+  var MT_AUTO_AGE = 15 * 60000, mtAutoAt = 0;
+  function metaShownAt() { return Math.max(META && META.liveAt || 0, metaAt()); }
+  function metaAutoRefresh() {
+    if (!LIVE || !META || !metaReady || document.hidden || (current !== "meta" && current !== "home")) return;
+    var btn = document.getElementById("mt-upd-btn"); if (!btn || btn.disabled) return;
+    if (Date.now() - metaShownAt() < MT_AUTO_AGE || Date.now() - mtAutoAt < 5 * 60000) return;
+    mtAutoAt = Date.now(); metaRefresh(btn);
+  }
+  setInterval(metaAutoRefresh, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(metaAutoRefresh, 300); });
   function setupMetaRefresh() {
     var btn = document.getElementById("mt-upd-btn");
-    if (LIVE) { btn.hidden = false; btn.addEventListener("click", function () { metaRefresh(btn); }); return; }
+    if (LIVE) { btn.hidden = false; btn.addEventListener("click", function () { metaRefresh(btn); }); setTimeout(metaAutoRefresh, 1500); return; }
     if (!window.claude || !window.claude.use) return;
     window.claude.use("mcp").then(function (mcp) {
       if (!mcp) return;

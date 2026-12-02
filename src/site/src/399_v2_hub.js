@@ -68,7 +68,7 @@
     var dbox = document.getElementById("hm-decks");
     if (dbox && META && IDX) {
       var msub = document.getElementById("hm-meta-sub");
-      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : "에메+") + " · " + (META.patch || "");
+      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : BASIS_LABEL.emer) + " · " + (META.patch || "");
       var list = allViews().filter(function (v) { return v && basisSt(v.st, "emer") && !augReq(v.st); })
         .sort(function (a, b) { return basisSt(a.st, "emer")[0] - basisSt(b.st, "emer")[0]; })
         .slice(0, 4);
@@ -319,7 +319,7 @@
     box.innerHTML = "";
     if (!q) {
       spotGroup(box, "빠른 이동", [
-        { badge: "덱", title: "19시즌 메타 덱", sub: (META && META.pbe ? "MetaTFT PBE 통계" : "MetaTFT 에메+ 통계") + " · 추천 배치 · 평균 등수", tag: "덱", tagCls: "gold", go: function () { goTab("meta"); } },
+        { badge: "덱", title: "19시즌 메타 덱", sub: (META && META.pbe ? "MetaTFT PBE 통계" : "MetaTFT " + BASIS_LABEL.emer + " 통계") + " · 추천 배치 · 평균 등수", tag: "덱", tagCls: "gold", go: function () { goTab("meta"); } },
         { badge: "통", title: "챔피언 통계 · 삼신기", sub: "평균 등수 · 승률 · 추천 아이템 · 삼신기", tag: "통계", tagCls: "gold", go: function () { goTab("units"); } },
         { badge: "아", title: "TFT 아카데미", sub: "19시즌 프로 티어표 · 단계별 운영", tag: "프로", tagCls: "cyan", go: function () { goTab("tfa"); } },
         { badge: "해", title: "해금 조건 체크리스트", sub: "조건별 검색 · 외운 챔피언 표시", tag: "도감", tagCls: "cyan", go: function () { s19Jump("unlock"); } },
@@ -340,7 +340,7 @@
         return v && (matches(deckName(v), q) || (ar && (matches(ar.n, q) || (ar.hero && matches("영웅 증강", q)))) || v.board.some(function (b) { return matches(b.u, q); }));
       }).slice(0, 6).map(function (v) {
         var bs = basisSt(v.st, "emer"), mc = mainOf(v), ic = mc && IDX.units[mc.u] && IDX.units[mc.u].icon, ar = augReq(v.st);
-        var sub = (ar ? (ar.hero ? "영웅 증강: " : "필수 증강: ") + ar.n + " · " : "") + (bs ? ((META.pbe ? "PBE 평균 " : "에메+ 평균 ") + bs[0].toFixed(2) + " · 승률 " + bs[2].toFixed(1) + "%") : "추천 덱");
+        var sub = (ar ? (ar.hero ? "영웅 증강: " : "필수 증강: ") + ar.n + " · " : "") + (bs ? ((META.pbe ? "PBE 평균 " : BASIS_LABEL.emer + " 평균 ") + bs[0].toFixed(2) + " · 승률 " + bs[2].toFixed(1) + "%") : "추천 덱");
         return {
           icon: ic, title: deckName(v),
           sub: sub,

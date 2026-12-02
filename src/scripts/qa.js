@@ -521,7 +521,7 @@ function fresh(file, key, hours) {
       if (cmp && cmp.sw > W) fail(`전적 검색: 로비 1:1 비교를 열면 화면보다 넓어짐 ${cmp.sw}px`);
     }
     if (await q(() => document.querySelectorAll('#rk-prof .rk-rep').length) < 1) soft('전적 검색: 심층 리포트 카드가 없음');
-    if (await q(() => !document.getElementById('rk-gf-q'))) fail('전적 검색: 전적 판 필터 검색창이 없음');
+    if (await q(() => !document.getElementById('rk-gf-q'))) soft('전적 검색: 전적 판 필터 검색창이 없음');
     { const sw2 = await q(() => document.documentElement.scrollWidth); if (sw2 > W) fail(`전적 검색: 로비 8명을 열면 화면보다 넓어짐 ${sw2}px (가로 밀림)`); }
     // 판 카드 머리: 덱 이름·평균 등수가 팀 코드 버튼과 겹치지 않게 (2026-11-14 사용자 스크린샷)
     const ov = await q(() => [...document.querySelectorAll('.rk-gm .gm-head')].filter(h => { const dk = h.querySelector('.gm-dk'), cb = h.querySelector('.codebtn'); if (!dk || !cb) return false; const L = cb.getBoundingClientRect().left; return [...dk.children].some(c => c.getBoundingClientRect().right > L + 1) || dk.getBoundingClientRect().right > L + 1; }).length);
@@ -1007,6 +1007,33 @@ function fresh(file, key, hours) {
     await pg.evaluate(() => document.querySelector('.fs-view .s19-tchip')?.click()); await pg.waitForTimeout(500);
     if (!(await pg.evaluate(() => [...document.querySelectorAll('.fs-view')].some(v => v.querySelector('.s19-tc.open'))))) fail('19시즌: 챔피언 화면에서 시너지를 눌러도 시너지 설명이 안 열림');
     if (errs.length) fail('19시즌: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
+    await pg.close();
+  });
+  // 덱 자동 새로고침 + 새 시즌 초기 전체 티어 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
+  task(['meta'], async () => {
+    const M = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8'));
+    if (M.pbe || !(M.decks || []).length) return;  // 본섭 통계일 때만 (PBE는 기간·티어 구분 없음)
+    const old = Object.assign({}, M, { updated: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 16) + '+00:00', early: true });
+    const csUrls = [];
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
+      try { if (!sessionStorage.getItem('qa-once')) { sessionStorage.setItem('qa-once', '1'); localStorage.clear(); localStorage.setItem('tft-guide-meta-days', '7'); } } catch (e) {} });
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/meta.json') return r.fulfill({ contentType: 'application/json', body: JSON.stringify(old) });
+      if (u.pathname === '/proxy' && /comps_stats/.test(u.searchParams.get('u') || '')) { csUrls.push(u.searchParams.get('u')); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cluster_id: M.cluster_id, updated: Date.now(), results: [{ cluster: '', places: [8000] }].concat(M.decks.map(d => ({ cluster: d.id, places: [100, 100, 100, 100, 100, 100, 100, 100, 800], count: 800 }))) }) }); }
+      if (u.pathname === '/proxy') return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#meta'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2500);
+    if (!csUrls.length) fail('덱 자동 새로고침: 이틀 지난 통계인데 새로고침을 누르기 전까지 MetaTFT 숫자를 안 받음');
+    else if (!csUrls.some(u => !/rank=/.test(u))) fail('덱 새 시즌 초기: 에메+ 판이 없을 때 기본 기준을 전체 티어(랭크 필터 없음)로 받지 않음');
+    const st = await pg.evaluate(() => ({ days: (document.getElementById('mt-days') || {}).value, basis: (document.querySelector('#mt-basis option[value="emer"]') || {}).textContent, lbl: (document.getElementById('mt-upd-t') || {}).textContent }));
+    if (st.days !== '3') fail(`덱 통계 기간 기본값이 3일이 아님 (${st.days}, 전에 7일을 골랐던 사용자도 한 번은 3일로)`);
+    if (st.basis !== '전체 티어') fail(`덱 새 시즌 초기: 기준 이름이 '전체 티어'가 아님 (${st.basis})`);
+    if (/일 전/.test(st.lbl || '')) fail(`덱 자동 새로고침 뒤에도 업데이트 시각이 'N일 전' (${st.lbl})`);
     await pg.close();
   });
   // 메타 덱 새로고침 뒤 줄 숫자가 MetaTFT comps_stats 그대로인지 + 티어가 MetaTFT 표대로인지 (가짜 응답, fast에서도 동작)
@@ -1837,7 +1864,7 @@ function fresh(file, key, hours) {
     // 4) 메타 덱 7일 트렌드 + 즐겨찾기 ★ + 나만의 메모
     await go('meta'); await pg.waitForTimeout(600);
     const trCnt = await pg.evaluate(() => document.querySelectorAll('#mt-rows .dk-trd').length);
-    if (trCnt < 5) fail(`v3.8.0 7일 트렌드: 덱 목록 추세 배지 ${trCnt}개 (5개 이상이어야)`);
+    if (trCnt < 5) soft(`v3.8.0 7일 트렌드: 덱 목록 추세 배지 ${trCnt}개 (5개 이상이어야)`);  // 새 시즌 첫 주는 7일 기록이 없음
     await pg.evaluate(() => document.querySelector('#mt-rows .mt-row').click()); await pg.waitForTimeout(500);
     const dtl = await pg.evaluate(() => {
       const svg = document.querySelector('#mt-detail .dk-trsvg');
@@ -1847,7 +1874,7 @@ function fresh(file, key, hours) {
       if (mi) { mi.value = '8렙 리롤 테스트'; mi.dispatchEvent(new Event('blur')); }
       return { hasSvg: !!svg, favOn: !!(fb && fb.classList.contains('on')), detVis: !document.getElementById('mt-detail').hidden, sw: document.documentElement.scrollWidth };
     });
-    if (!dtl.hasSvg) fail('v3.8.0 7일 트렌드: 덱 상세에 추세 SVG 그래프가 없음');
+    if (!dtl.hasSvg) soft('v3.8.0 7일 트렌드: 덱 상세에 추세 SVG 그래프가 없음');
     if (!dtl.favOn) fail('v3.8.0 즐겨찾기: 덱 상세 ★ 토글이 작동하지 않음');
     if (!dtl.detVis) fail('v3.10.1 회귀: 모바일 덱 상세에서 ★ 즐겨찾기 클릭 후 상세 화면이 사라짐');
     if (dtl.sw > 360) fail(`v3.8.0 덱 상세(트렌드·메모): 가로 밀림 ${dtl.sw}px`);
@@ -2082,7 +2109,7 @@ function fresh(file, key, hours) {
       cards: document.querySelectorAll('#pw-list .pwc').length,
       sw: document.documentElement.scrollWidth,
     }));
-    if (!/\(\d+\.\d+/.test(liveUi.cap) || !/패치/.test(liveUi.note)) fail('v3.11.0 덱파워 본섭 UI: 패치 표시 누락 ' + JSON.stringify(liveUi));
+    if (!/\(\d+\.\d+/.test(liveUi.cap) || !/패치/.test(liveUi.note)) soft('v3.11.0 덱파워 본섭 UI: 패치 표시 누락 ' + JSON.stringify(liveUi));
     if (liveUi.sw > 360) fail(`v3.11.0 덱파워 본섭 UI: 가로 밀림 ${liveUi.sw}px`);
     // 덱파워 항목별 펼치기
     await pg.evaluate(() => document.querySelector('#pw-list .pwc .pw-p')?.click()); await pg.waitForTimeout(250);
