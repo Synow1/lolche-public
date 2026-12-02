@@ -478,49 +478,26 @@
   }
   function dkPowerBox(dp) {
     if (!dp || !dp.std || dp.std.pw == null) return null;
-    var s = dp.std, c = dp.cap, e = dp.emp;
-    var wrap = el("div", "dk-pwbox");
-    var hd = el("div", "dk-pwhd");
-    hd.appendChild(el("b", null, "덱파워"));
-    hd.appendChild(el("small", null, "4~7코 3성 · 찬템 · 프리즘 제외"));
-    wrap.appendChild(hd);
-
-    var grid = el("div", "dk-pwgrid" + (c ? "" : " one"));
-    function makeTile(title, sub, obj, extra) {
-      var card = el("div", "dk-pwcard");
-      card.appendChild(el("div", "dk-pwttl", title));
-      var main = el("div", "dk-pwmain");
-      main.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred), String(obj.pw)));
-      var info = el("div", "dk-pwinf");
-      info.appendChild(el("span", "dk-pwpr", obj.p1 != null ? ("1등 " + pctTxt(obj.p1) + " · 순방 " + pctTxt(obj.p4)) : ("예상 " + obj.pred.toFixed(1) + "등")));
-      info.appendChild(el("small", null, "예상 " + obj.pred.toFixed(1) + "등" + (obj.val != null ? " · " + obj.val + "G" : "")));
-      main.appendChild(info);
-      card.appendChild(main);
-      if (sub || extra) card.appendChild(el("div", "dk-pwsub", [sub, extra].filter(Boolean).join(" · ")));
-      return card;
+    var s = dp.std;
+    // 한 줄에 숫자 두 개만 (2026-12-02 사용자: "덱 눌러서 들어가면 너무 화면 차지를 많이 해, 2개 정도로 작게"):
+    // 대표 숫자(순방 판, 없으면 현실 고점) + 일반 완성. 기준 보드·항목별 점수는 접어 둔다
+    var mn = deckPwMain(dp);
+    var wrap = el("div", "dk-pwbox mini");
+    var row = el("div", "dk-pwrow");
+    row.appendChild(el("span", "dk-pwlbl", "덱파워"));
+    function val(k, title, obj, big) {
+      var v = el("span", "dk-pwv" + (big ? " main" : "")); v.dataset.k = k;
+      v.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred), String(obj.pw)));
+      v.appendChild(el("span", "dk-pwt", title + (big && obj.p1 != null ? " · 1등 " + pctTxt(obj.p1) : "")));  // 순방 판은 순방률이 늘 95% 넘어서 1등만
+      return v;
     }
-    var st3Txt = (s.stars3 && s.stars3.length) ? ("3성 " + s.stars3.length + "명") : "전원 2성";
-    if (e && e.g != null) {
-      grid.classList.remove("one"); grid.classList.add("three");
-      grid.appendChild(makeTile("순방 판", "4등 안에 든 실제 " + e.gn + "판 중앙값", { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4 }, ""));
-    }
-    grid.appendChild(makeTile("일반 완성", s.lv + "렙 · 일반 " + s.ni + "템", s, st3Txt));
-    if (c && c.pw != null) {
-      var addTxt = (c.add && c.add.length) ? ("+ " + c.add.join("·")) : "";
-      grid.appendChild(makeTile("현실 고점", c.lv + "렙 · 일반 " + c.ni + "템", c, addTxt));
-    }
-    wrap.appendChild(grid);
-
-    if (e && e.n >= 10) {
-      var emp = el("div", "dk-pwemp");
-      emp.appendChild(el("b", null, "실전 완성 (" + e.n + "판)"));
-      emp.appendChild(el("span", null, "중앙 " + e.med + " · 상위 25% " + e.p75 + " · 평균 " + e.pl.toFixed(1) + "등"));
-      wrap.appendChild(emp);
-    }
+    row.appendChild(val(mn.src, mn.src === "g" ? "순방 판" : mn.src === "cap" ? "현실 고점" : "일반 완성", mn, true));
+    if (mn.src !== "std") row.appendChild(val("std", "완성", s, false));
+    if (mn.src === "g") wrap.title = "순방 판: 이 덱으로 4등 안에 든 실제 " + mn.n + "판의 덱파워 중앙값 · 완성: " + s.lv + "렙 일반 조합템 " + s.ni + "개 기준";
 
     if ((s.parts && s.parts.length) || (s.holders && s.holders.length)) {
       var det = el("details", "dk-pwdet");
-      det.appendChild(el("summary", null, "기준 보드 · 항목별 점수 보기"));
+      var smy = el("summary", "dk-pwsum"); smy.appendChild(row); det.appendChild(smy);  // 줄 전체를 누르면 기준 보드·항목별 점수
       var body = el("div", "dk-pwdet-b");
       if (s.parts && s.parts.length) {
         var bd = el("div", "pw-bd dk-pwparts");
@@ -560,7 +537,7 @@
       body.appendChild(el("p", "dk-pwnote", "핵심 3명 3템 + 보조 2템(일반 조합템) · 4~7코스트는 2성 고정 기준이에요"));
       det.appendChild(body);
       wrap.appendChild(det);
-    }
+    } else wrap.appendChild(row);
     return wrap;
   }
 

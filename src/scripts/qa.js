@@ -2184,11 +2184,13 @@ function fresh(file, key, hours) {
     if (srt.sw > 360) fail(`v3.12.0 완성 덱파워순: 가로 밀림 ${srt.sw}px`);
     { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 메타 목록: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
     await pg.evaluate(() => document.querySelector('#mt-rows .mt-row.dk')?.click()); await pg.waitForTimeout(500);
-    const md = await pg.evaluate(() => ({ box: !!document.querySelector('#mt-detail .dk-pwbox'), ttl: [...document.querySelectorAll('#mt-detail .dk-pwcard .dk-pwttl')].map(x => x.textContent.trim()), sw: document.documentElement.scrollWidth }));
-    if (!md.box || !/^(순방 판\|)?일반 완성\|현실 고점$/.test(md.ttl.join('|'))) fail('v3.12.0 메타 덱 상세: 완성 덱파워 카드 누락 ' + JSON.stringify(md));
+    // 상세 덱파워는 한 줄에 숫자 두 개 (2026-12-02 사용자: "화면 차지를 너무 많이 해, 2개 정도로 작게")
+    const md = await pg.evaluate(() => { const bx = document.querySelector('#mt-detail .dk-pwbox'); return { box: !!bx, h: bx ? Math.round(bx.getBoundingClientRect().height) : 0, k: [...document.querySelectorAll('#mt-detail .dk-pwbox .dk-pwv')].map(x => x.dataset.k), sw: document.documentElement.scrollWidth }; });
+    if (!md.box || !md.k.length || md.k.length > 2) fail('v3.12.0 메타 덱 상세: 덱파워 한 줄(숫자 1~2개)이 아님 ' + JSON.stringify(md));
+    if (md.h > 60) fail(`덱 상세: 덱파워 칸이 너무 큼 (${md.h}px, 접힌 상태 한 줄이어야)`);
     // 대표 덱파워 = 순방 판 (2026-11-29 사용자: "좀 잘 풀린 판 기준으로 다시 표기"): 실제 순방 판이 있는 덱은 상세 첫 칸이 '순방 판'
     { const firstId = await pg.evaluate(() => (document.querySelector('#mt-rows .mt-row.dk') || {}).dataset?.id);
-      const fv = (DP.meta || {})[firstId]; if (fv && fv.emp && fv.emp.g != null && md.ttl[0] !== '순방 판') fail('덱 상세: 순방 판 칸이 첫 칸이 아님 ' + JSON.stringify(md.ttl)); }
+      const fv = (DP.meta || {})[firstId]; if (fv && fv.emp && fv.emp.g != null && md.k[0] !== 'g') fail('덱 상세: 순방 판이 첫 숫자가 아님 ' + JSON.stringify(md.k)); }
     await pg.evaluate(() => document.querySelector('#mt-detail .dk-pwdet > summary')?.click()); await pg.waitForTimeout(250);
     const mdd = await pg.evaluate(() => ({ pt: document.querySelectorAll('#mt-detail .dk-pwdet[open] .pw-bd .pw-pt').length, h: document.querySelectorAll('#mt-detail .dk-pwdet[open] .dk-pwh').length, sw: document.documentElement.scrollWidth }));
     if (mdd.pt < 3 || mdd.h < 3) fail('v3.12.0 메타 덱 상세: 기준 보드·항목별 점수가 안 열림 ' + JSON.stringify(mdd));
@@ -2204,8 +2206,8 @@ function fresh(file, key, hours) {
     const tChip = await pg.evaluate(() => document.querySelectorAll('#tfa-out .mt-row .dk-pwchip').length);
     if (tChip < 5) fail(`v3.12.0 아카데미 목록: 완성 덱파워 칩 ${tChip}개뿐`);
     await pg.evaluate(() => document.querySelector('#tfa-out .mt-row')?.click()); await pg.waitForTimeout(500);
-    const td = await pg.evaluate(() => ({ box: !!document.querySelector('#tfa-detail .dk-pwbox'), cards: document.querySelectorAll('#tfa-detail .dk-pwcard').length, sw: document.documentElement.scrollWidth }));
-    if (!td.box || td.cards < 2) fail('v3.12.0 아카데미 덱 상세: 완성 덱파워 카드 누락 ' + JSON.stringify(td));
+    const td = await pg.evaluate(() => ({ box: !!document.querySelector('#tfa-detail .dk-pwbox'), cards: document.querySelectorAll('#tfa-detail .dk-pwbox .dk-pwv').length, sw: document.documentElement.scrollWidth }));
+    if (!td.box || td.cards < 1 || td.cards > 2) fail('v3.12.0 아카데미 덱 상세: 덱파워 한 줄 누락 ' + JSON.stringify(td));
     if (td.sw > 360) fail(`v3.12.0 아카데미 덱 상세: 가로 밀림 ${td.sw}px`);
     { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 아카데미 덱 상세: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
     if (errs.length) fail('v3.12.0 모바일: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
