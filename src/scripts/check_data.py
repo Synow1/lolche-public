@@ -57,6 +57,13 @@ def check_site():
     decks = meta.get("decks") or []
     if len(decks) < 5:  # 새 빌드 첫날은 덱이 적어도 MetaTFT 그대로 (2026-11-24 사용자). 받기 실패 수준만 막는다
         bad.append(f"meta.json 덱 {len(decks)}개")
+    # 덱 유닛이 이번 세트 도감(s19.json)에 없으면 다른 세트 덱이다 (2026-12-02: MetaTFT 패치가 19.1로 먼저 바뀌었는데
+    # 본섭 덱 통계는 아직 TFTSet18이라 덱 32개 전부 '알룬 + Diana·Ivern·Sentinel18' 같은 18시즌 덱으로 나왔다)
+    _s19u = {u.get("n") for u in (load("site/s19.json") or {}).get("units") or []}
+    if _s19u and decks:
+        _odd = [d for d in decks if sum(1 for b in d.get("board") or [] if b.get("u") not in _s19u) >= 2]
+        if len(_odd) > len(decks) * 0.2:
+            bad.append(f"meta.json 덱 {len(_odd)}/{len(decks)}개에 이번 세트에 없는 유닛 (예: {', '.join(b['u'] for b in _odd[0]['board'] if b.get('u') not in _s19u)[:60]}) — 다른 세트 통계")
     # 덱 탭은 MetaTFT 지금 묶음 그대로여야 한다 (2026-11-24 사용자: "표본 적어도 MetaTFT 데이터 바로 가져와". 지난 목록을 붙잡고 있으면 안 됨)
     rc = ((load("raw/comps_data.json") or {}).get("results") or {}).get("data") or {}
     if rc.get("cluster_id") and str(meta.get("cluster_id")) != str(rc["cluster_id"]):

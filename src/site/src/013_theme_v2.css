@@ -185,6 +185,7 @@ body.dc-open { overflow: hidden; }
 
 .tfa-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 4px -16px 12px; padding: 2px 16px 4px; scrollbar-width: none; }
 .tfa-tabs::-webkit-scrollbar { display: none; }
+body.overlay .tfa-tabs { margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; } /* 게임 위 창은 .wrap 여백이 10px이라 -16px이면 6px 밀림 (2026-12-02, 탭 3개 카드) */
 .tfa-tab { flex: none; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px 6px 6px; background: var(--surface); color: var(--muted); font: inherit; font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
 .tfa-tab .tierb { width: 20px; height: 20px; font-size: var(--fs-2xs); border-radius: 6px; }
 .tfa-tab.on { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }

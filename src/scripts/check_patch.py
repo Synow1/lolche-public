@@ -26,6 +26,16 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "data" / "patch_state.json"
 
 
+def live_set_ready(n):
+    """MetaTFT 본섭 덱 통계(comps_stats)의 tft_set이 TFTSet<n>인지. 못 받으면 False (보류)."""
+    try:
+        q = "queue=1100&patch=current&days=3&rank=CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER&permit_filter_adjustment=true"
+        d = json.loads(urllib.request.urlopen(urllib.request.Request(T.API + "/tft-comps-api/comps_stats?" + q, headers=T.HEADERS), timeout=60).read())
+        return str(d.get("tft_set") or "") == f"TFTSet{n}"
+    except Exception:
+        return False
+
+
 def live_patch():
     p = json.loads(urllib.request.urlopen(urllib.request.Request(T.API + "/tft-stat-api/patch", headers=T.HEADERS), timeout=30).read())
     metatft = f"{p['patch']}{p.get('b_patch_version') or ''}"
@@ -180,6 +190,15 @@ def main():
         STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1))
         return
     metatft, lolchess = live_patch()
+    # 새 세트 패치 번호가 먼저 떠도 MetaTFT 본섭 덱 통계가 아직 지난 세트(tft_set)면 넘어가지 않는다.
+    # 2026-12-02: 패치 목록은 19.1인데 본섭 comps_stats가 TFTSet18 -> 덱 32개 전부 18시즌 덱(DA_18_ 이름)으로 바뀔 뻔했다.
+    old_major = str(st.get("metatft") or "").split(".")[0]
+    new_major = metatft.split(".")[0]
+    if old_major.isdigit() and new_major.isdigit() and int(new_major) > int(old_major):
+        ready = live_set_ready(int(new_major))
+        if not ready:
+            print(f"참고: MetaTFT 패치 {metatft}이지만 본섭 덱 통계가 아직 세트 {old_major} -> 세트 전환 보류", file=sys.stderr)
+            metatft = st.get("metatft") or metatft
     live = max([metatft, lolchess], key=lambda v: (v.rstrip("abcdefgh"), v)) if lolchess else metatft
     actions = []
     old_set = str(st.get("metatft") or st.get("patch") or "").split(".")[0]
