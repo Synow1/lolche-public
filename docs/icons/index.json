@@ -807,24 +807,8 @@
    "icon": "icons/i/da_chaliceofpower.webp",
    "recipe": []
   },
-  "란두인의 예언": {
-   "icon": "icons/i/da_randuinsomen.webp",
-   "recipe": []
-  },
-  "지크의 전령": {
-   "icon": "icons/i/da_zekesherald.webp",
-   "recipe": []
-  },
-  "즈롯 차원문": {
-   "icon": "icons/i/da_zzrotportal.webp",
-   "recipe": []
-  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
-   "recipe": []
-  },
-  "찬란한 대천사의 지팡이": {
-   "icon": "icons/i/da_archangelsstaffradiant.webp",
    "recipe": []
   },
   "새벽의 방패": {
@@ -873,10 +857,6 @@
   },
   "지옥불 손도끼": {
    "icon": "icons/i/da_artifact_hellfirehatchet.webp",
-   "recipe": []
-  },
-  "지평선의 초점": {
-   "icon": "icons/i/da_artifact_horizonfocus.webp",
    "recipe": []
   },
   "선체분쇄자": {
@@ -955,36 +935,12 @@
    "icon": "icons/i/da_artifact_zhonyasparadox.webp",
    "recipe": []
   },
-  "찬란한 피바라기": {
-   "icon": "icons/i/da_bloodthirsterradiant.webp",
-   "recipe": []
-  },
   "찬란한 푸른 파수꾼": {
    "icon": "icons/i/da_bluebuffradiant.webp",
    "recipe": []
   },
-  "찬란한 덤불 조끼": {
-   "icon": "icons/i/da_bramblevestradiant.webp",
-   "recipe": []
-  },
-  "프리즘 크라운가드": {
-   "icon": "icons/i/da_crownguardradiant.webp",
-   "recipe": []
-  },
   "찬란한 죽음의 검": {
    "icon": "icons/i/da_deathbladeradiant.webp",
-   "recipe": []
-  },
-  "찬란한 용의 발톱": {
-   "icon": "icons/i/da_dragonsclawradiant.webp",
-   "recipe": []
-  },
-  "찬란한 밤의 끝자락": {
-   "icon": "icons/i/da_edgeofnightradiant.webp",
-   "recipe": []
-  },
-  "찬란한 저녁갑주": {
-   "icon": "icons/i/da_evenshroudradiant.webp",
    "recipe": []
   },
   "찬란한 가고일 돌갑옷": {
@@ -1003,16 +959,8 @@
    "icon": "icons/i/da_handofjusticeradiant.webp",
    "recipe": []
   },
-  "찬란한 마법공학 총검": {
-   "icon": "icons/i/da_hextechgunbladeradiant.webp",
-   "recipe": []
-  },
   "찬란한 무한의 대검": {
    "icon": "icons/i/da_infinityedgeradiant.webp",
-   "recipe": []
-  },
-  "찬란한 이온 충격기": {
-   "icon": "icons/i/da_ionicsparkradiant.webp",
    "recipe": []
   },
   "찬란한 보석 건틀릿": {
@@ -1025,22 +973,6 @@
   },
   "찬란한 최후의 속삭임": {
    "icon": "icons/i/da_lastwhisperradiant.webp",
-   "recipe": []
-  },
-  "찬란한 모렐로노미콘": {
-   "icon": "icons/i/da_morellonomiconradiant.webp",
-   "recipe": []
-  },
-  "찬란한 내셔의 이빨": {
-   "icon": "icons/i/da_nashorstoothradiant.webp",
-   "recipe": []
-  },
-  "찬란한 수호자의 맹세": {
-   "icon": "icons/i/da_protectorsvowradiant.webp",
-   "recipe": []
-  },
-  "찬란한 수은": {
-   "icon": "icons/i/da_quicksilverradiant.webp",
    "recipe": []
   },
   "찬란한 라바돈의 죽음모자": {
@@ -1059,10 +991,6 @@
    "icon": "icons/i/da_spiritvisage_radiant.webp",
    "recipe": []
   },
-  "찬란한 굳건한 심장": {
-   "icon": "icons/i/da_steadfastheartradiant.webp",
-   "recipe": []
-  },
   "찬란한 스테락의 도전": {
    "icon": "icons/i/da_steraksgageradiant.webp",
    "recipe": []
@@ -1071,20 +999,8 @@
    "icon": "icons/i/da_strikersflailradiant.webp",
    "recipe": []
   },
-  "찬란한 태양불꽃 망토": {
-   "icon": "icons/i/da_sunfirecape_radiant.webp",
-   "recipe": []
-  },
   "찬란한 도적의 장갑": {
    "icon": "icons/i/da_thiefsglovesradiant.webp",
-   "recipe": []
-  },
-  "찬란한 거인의 결의": {
-   "icon": "icons/i/da_titansresolve_radiant.webp",
-   "recipe": []
-  },
-  "찬란한 공허의 지팡이": {
-   "icon": "icons/i/da_voidstaffradiant.webp",
    "recipe": []
   },
   "찬란한 워모그의 갑옷": {
@@ -1183,7 +1099,6 @@
   "서사적 새로고침": "icons/s19/a/t_augmenticon_epicrolldown.webp",
   "마법 주사위": "icons/s19/a/t_augmenticon_magicalroll.webp",
   "뻗어가는 뿌리": "icons/s19/a/t_augmenticon_spreadingroots.webp",
-  "뻗어가는 뿌리+": "icons/s19/a/t_augmenticon_spreadingroots.webp",
   "절정 II": "icons/s19/a/t_augmenticon_the_drop.webp",
   "별의 힘": "icons/s19/a/t_augmenticon_star_power.webp",
   "남작의 소굴": "icons/s19/a/t_augmenticon_thebaronslair.webp",
@@ -1260,6 +1175,7 @@
   "나 혼자 레벨업": "icons/s19/a/t_augmenticon_sololeveling.webp",
   "고독한 방패": "icons/s19/a/t_augmenticon_soloplate.webp",
   "지팡이 제작자 II": "icons/s19/a/t_augmenticon_staffsmith.webp",
+  "뻗어가는 뿌리+": "icons/s19/a/t_augmenticon_spreadingroots.webp",
   "구원의 영혼": "icons/a/t_augmenticon_spirit-of-redemption.webp",
   "재활용 쓰레기통": "icons/s19/a/t_augmenticon_salvage1.webp",
   "재활용 쓰레기통+": "icons/s19/a/t_augmenticon_salvage1.webp",
@@ -1303,6 +1219,7 @@
   "행운의 기운+": "icons/s19/a/t_augmenticon_feelinglucky.webp",
   "치명타 룬+": "icons/s19/a/t_augmenticon_crit_quintessence.webp",
   "미친 과학": "icons/s19/a/t_augmenticon_mad_science.webp",
+  "즈롯 차원문": "icons/s19/a/t_augmenticon_zzrot_portal.webp",
   "증강된 힘": "icons/s19/a/t_augmenticon_augmentedpower.webp",
   "예비 활": "icons/s19/a/t_augmenticon_backupbows.webp",
   "4/4박자": "icons/s19/a/t_augmenticon_4_4_time.webp",
@@ -1384,7 +1301,6 @@
   "악의적 수익 창출": "icons/a/t_augmenticon_maliciousmonetization.webp",
   "돈독": "icons/a/t_augmenticon_money-hungry-1.webp",
   "돈독+": "icons/a/t_augmenticon_money-hungry-2.webp",
-  "즈롯 차원문": "icons/s19/a/t_augmenticon_zzrot_portal.webp",
   "단일 조합 사수": "icons/s19/a/t_augmenticon_noscoutnopivot_ii_tft_set13.webp",
   "하나된 마음으로": "icons/s19/a/t_augmenticon_our_hearts_aligned_.webp",
   "주인공 버프": "icons/s19/a/t_augmenticon_plotarmor.webp",
@@ -1474,6 +1390,7 @@
   "도둑 무리": "icons/s19/a/t_augmenticon_bandofthieves.webp",
   "기묘한 이중주 II": "icons/s19/a/t_augmenticon_duet.webp",
   "펀치라인": "icons/s19/a/t_augmenticon_punch_line.webp",
+  "티버! 무대가 안 보여": "icons/s19/a/t_augmenticon_annie_augment.webp",
   "결과 예측": "icons/s19/a/t_augmenticon_calledshot.webp",
   "부식": "icons/s19/a/t_augmenticon_corrosion.webp",
   "하나, 둘, 셋": "icons/s19/a/t_augmenticon_onetwosthree.webp",
@@ -1487,7 +1404,6 @@
   "투자 전략": "icons/s19/a/t_augmenticon_investmentstrategy.webp",
   "슬쩍하기": "icons/s19/a/t_augmenticon_pilfer.webp",
   "피냐타": "icons/s19/a/t_augmenticon_pin_ata.webp",
-  "티버! 무대가 안 보여": "icons/s19/a/t_augmenticon_annie_augment.webp",
   "능력치 더하기 능력치 II": "icons/s19/a/t_augmenticon_stats_on_stats.webp",
   "도둑 무리 II": "icons/s19/a/t_augmenticon_bandofthieves.webp",
   "친구 만들기": "icons/s19/a/t_augmenticon_buildabud.webp",
