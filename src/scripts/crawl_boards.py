@@ -124,6 +124,15 @@ def main():
             seen.add(rid)
             queue[bk].append(rid)
     if not pbe:
+        # 그마·챌 최근 1등 판 사람들도 씨앗으로 (2026-12-03: 새 시즌 둘째 날 친구들 판 0·순위표 비어 요청 3번에 0판으로 끝남)
+        rw = get("recent-win-matches?shard=kr") or {}
+        if all((m.get("season") == SEASON) for m in rw.get("matches") or []):
+            for x in rw.get("summoners") or []:
+                if x.get("gameName") and x.get("tagLine"):
+                    rid = x["gameName"] + "#" + x["tagLine"]
+                    if rid not in seen:
+                        queue[7].append(rid)
+                        seen.add(rid)
         # 랭커 몇 명도 씨앗으로 (마스터+)
         lbd = get(f"leaderboards/summoners/kr?page=1&queueId=1100&season={SEASON}") or {}
         sm = {x["puuid"]: x for x in lbd.get("summoners", [])}

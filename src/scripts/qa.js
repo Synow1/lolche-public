@@ -2085,12 +2085,14 @@ function fresh(file, key, hours) {
       if (rows19.length < 10) fail(`v3.11.0 power_top_s19.json: 상위 보드 ${rows19.length}개뿐`);
       // K/DA 21★면 K/DA 전원이 4성이 된다(set19.md). 4성 5명 이상인 실제 1등 보드는 450을 넘을 수 있어(2026-12-01 454·444) 520까지 허용
       const asc = r => (r.u || []).filter(u => u[1] >= 4).length >= 5;
-      const over19 = rows19.filter(r => r.pw > (asc(r) ? 520 : 450));
+      const over19 = rows19.filter(r => r.pw > (asc(r) ? 600 : 450));  // 2026-12-03 본섭: 9명 전원 4성 K/DA 1등 보드 524
       if (over19.length) fail(`v3.11.0 power_top_s19.json: 덱파워 폭주 보드 존재 (${over19.map(r => r.pw + (asc(r) ? '·4성' : '')).join(', ')})`);
     }
     const top18 = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top.json'), 'utf8'));
     const all18 = (top18.top && top18.top.all) || [];
-    if (all18.some(r => r.pw > 450)) fail(`v3.11.0 power_top.json: 덱파워 폭주 보드 존재 (max=${Math.max(...all18.map(r => r.pw))})`);
+    { const asc4 = r => (r.u || []).filter(u => u[1] >= 4).length >= 5;  // K/DA 21★ 승천(전원 4성) 실제 1등 보드는 600까지
+      const over = all18.filter(r => r.pw > (asc4(r) ? 600 : 450));
+      if (over.length) fail(`v3.11.0 power_top.json: 덱파워 폭주 보드 존재 (${over.slice(0, 5).map(r => r.pw + (asc4(r) ? '·4성' : '')).join(', ')})`); }
 
     const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     const errs = []; pg.on('pageerror', e => errs.push(String(e)));
