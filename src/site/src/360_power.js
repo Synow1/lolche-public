@@ -92,8 +92,8 @@
       var j = 0; while (j < M.qf.length && M.qf[j] <= s) j++;
       top = j === 0 ? 0.005 : Math.min(1, j / 100);
     }
-    var big = [];  // 4코·5코·7코 3성 (극고점)
-    units.forEach(function (u) { var id = pwKey(u.character_id), c = C[id] != null ? C[id] : ((apiUnit(u.character_id, setNum) || {}).cost || 1); if (c >= 4 && (u.tier || 1) >= 3) big.push({ name: (apiUnit(u.character_id, setNum) || {}).name || id, cost: c }); });
+    var big = [];  // 4코·5코·7코 3성+ (극고점)
+    units.forEach(function (u) { var id = pwKey(u.character_id), c = C[id] != null ? C[id] : ((apiUnit(u.character_id, setNum) || {}).cost || 1); if (c >= 4 && (u.tier || 1) >= 3) big.push({ name: (apiUnit(u.character_id, setNum) || {}).name || id, cost: c, star: u.tier || 3 }); });
     var pred = pwPredOf(s, M);
     var power = Math.round(Math.round((100 + (M.scale || 24) * (M.mu - s) / M.sd) * 1e6) / 1e6);  // build_power.py와 같게 (소수 6자리에서 자르고 반올림)
     if (M.f5 != null) power = big.some(function (b) { return b.cost >= 5; }) ? Math.max(power, M.f5) : pwCap5(power, M.f5, M);  // 5코+ 3성 덱은 항상 위
@@ -202,8 +202,8 @@
       var sm = el("small"); if (!small) sm.appendChild(el("span", "pw-lbl", "덱파워 · "));
       sm.appendChild(document.createTextNode(pwProbTxt(r))); p.appendChild(sm);
       w.appendChild(p);
-      var bg = {}; (r.big || []).forEach(function (b) { var k = b.cost + "|" + b.name; bg[k] = (bg[k] || 0) + 1; });
-      Object.keys(bg).sort().reverse().forEach(function (k) { var x = k.split("|"); w.appendChild(el("span", "pw-hi c" + (+x[0] >= 7 ? 7 : Math.min(+x[0], 5)), "★★★ " + x[0] + "코 " + x[1] + (bg[k] > 1 ? " ×" + bg[k] : ""))); });
+      var bg = {}; (r.big || []).forEach(function (b) { var k = b.cost + "|" + (b.star || 3) + "|" + b.name; bg[k] = (bg[k] || 0) + 1; });
+      Object.keys(bg).sort().reverse().forEach(function (k) { var x = k.split("|"); w.appendChild(el("span", "pw-hi c" + (+x[0] >= 7 ? 7 : Math.min(+x[0], 5)), "★".repeat(Math.min(+x[1] || 3, 4)) + " " + x[0] + "코 " + x[2] + (bg[k] > 1 ? " ×" + bg[k] : ""))); });
       var TA = (M && M.ta) || {};
       synOfMatch(traits, mtBoard(units, mSet), mSet).forEach(function (x) {
         if (x.style === "unique") return;
@@ -322,7 +322,7 @@
         var x = el("button", b[0] === pwBand ? "on" : null, b[1]); x.type = "button";
         x.addEventListener("click", function () { pwBand = b[0]; pwRender(); }); bandBox.appendChild(x);
       });
-      var topSet = (POWER && POWER.set) || liveSetNum();
+      var topSet = parseSetNum(POWER && POWER.set) || liveSetNum();
       var list = (PW_TOP.top[pwBand] || []).map(function (g) { return { pw: g.pw, who: g.who, tier: g.tier, reg: "kr", pl: g.pl, level: g.lv, t: g.t, set: topSet, units: pwRawUnits(g.u), traits: pwRawTraits(g.tr) }; });
       var pTag = POWER && POWER.patch && POWER.patch.length ? (POWER.patch[0] + " 패치 ") : "";
       note.textContent = pTag + "최근 7일 · " + updAt(PW_TOP.updated) + " · 출처 롤체지지";

@@ -60,10 +60,28 @@ def get(path, tries=3):
     return None
 
 
+def _units_ok(boards, set_num):
+    """보드의 유닛 ID에 다른 세트 번호가 섞여 있으면 False (출시 전환기 dak.gg 오태깅 차단)."""
+    import re
+    want = str(set_num)
+    seen_set = []
+    for b in boards or []:
+        us = b[3] if isinstance(b, list) and len(b) > 3 else (b.get("units") if isinstance(b, dict) else [])
+        for u in us or []:
+            cid = u[0] if isinstance(u, list) else (u.get("character_id") or "")
+            m = re.match(r"^(?:TFT|Set|DA_)(\d+)b?_", cid, re.I) or re.match(r"^DA_[A-Za-z]+?(\d+)(?:_|$)", cid)
+            if m:
+                seen_set.append(m.group(1))
+    if not seen_set:
+        return True
+    return sum(1 for x in seen_set if x == want) >= len(seen_set) * 0.6
+
+
 def load(keep_days=KEEP_DAYS):
     """있는 판 읽기. 다른 세트 판·keep_days보다 오래된 판은 빼고, 뺀 게 있으면 파일을 다시 쓴다."""
     have, dropped = {}, 0
     cut = (time.time() - keep_days * 86400) * 1000
+    set_num = SEASON.replace("set", "")
     if OUT.exists():
         try:
             with gzip.open(OUT, "rt", encoding="utf-8") as f:
@@ -72,7 +90,7 @@ def load(keep_days=KEEP_DAYS):
                         m = json.loads(line)
                     except ValueError:
                         break
-                    if (m.get("s") or "set" + str(m.get("p", "0")).split(".")[0]) != SEASON or m["t"] < cut:
+                    if (m.get("s") or "set" + str(m.get("p", "0")).split(".")[0]) != SEASON or m["t"] < cut or not _units_ok(m.get("b"), set_num):
                         dropped += 1
                         continue
                     have[m["id"]] = m
@@ -207,6 +225,8 @@ def main():
                         continue
                     lt = round(sum(known) / len(known), 2)
                 if m["gameCreatedAt"] < (time.time() - keep_days * 86400) * 1000:
+                    continue
+                if not _units_ok(m.get("participants"), SEASON.replace("set", "")):
                     continue
                 rec = {"id": m["matchId"], "s": SEASON, "p": m.get("patchVersion") or (SEASON.replace("set", "") + ".1"), "t": m["gameCreatedAt"], "lt": lt,
                        "b": [[p["placement"], p["level"], tiers[i],

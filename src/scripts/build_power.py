@@ -387,13 +387,28 @@ GROUP = {"sk3": "유닛", "usum": "유닛", "umax": "유닛", "isum": "템", "lv
          "ui": "캐리 템", "k": "캐리 템", "kc": "캐리 템", "t": "시너지", "tn": "시너지", "nt": "시너지", "tsum": "시너지", "tmax": "시너지"}
 
 
+def _match_set_ok(m, want_set):
+    seen = []
+    for b in m.get("b") or []:
+        for u in (b[3] if len(b) > 3 else []):
+            cid = u[0]
+            mm = re.match(r"^(?:TFT|Set|DA_)(\d+)b?_", cid, re.I) or re.match(r"^DA_[A-Za-z]+?(\d+)(?:_|$)", cid)
+            if mm:
+                seen.append(mm.group(1))
+    return not seen or sum(1 for x in seen if x == want_set) >= len(seen) * 0.6
+
+
 def load():
     out = []
+    want = str(SET_NUM) if "SET_NUM" in globals() and SET_NUM else None
     try:
         with gzip.open(SRC, "rt", encoding="utf-8") as fh:
             for line in fh:
                 try:
-                    out.append(json.loads(line))
+                    m = json.loads(line)
+                    if want and not _match_set_ok(m, want):
+                        continue
+                    out.append(m)
                 except ValueError:
                     break
     except EOFError:

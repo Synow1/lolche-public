@@ -2291,6 +2291,29 @@ function fresh(file, key, hours) {
     await go('patch'); await pg.waitForTimeout(300);
     const pTxt = await pg.evaluate(() => (document.getElementById('patch') || {}).innerText || '');
     if (!/19\.1b/.test(pTxt)) fail('v3.14.2 패치 탭: 19.1b 추가 패치 내용 누락');
+    // 5) 덱파워 탭: 모든 상위 보드 카드에 초상화·시너지·한글 이름이 나와야 함 (v3.14.4 isGuideSet 문자열/숫자 불일치 + 구시즌 판 혼입 방지)
+    const ptAll = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top.json'), 'utf8'));
+    const ptSet = String(ptAll.set || '');
+    if (ptSet) {
+      for (const [bk, rows] of Object.entries(ptAll.top || {})) {
+        const bad = (rows || []).filter(r => (r.u || []).some(u => /(?:^|_)18(?:_|$)|18$/.test(u[0]) && ptSet !== '18'));
+        if (bad.length) fail(`v3.14.4 power_top.json[${bk}]: 구시즌(18) 유닛 보드 ${bad.length}개 혼입`);
+      }
+    }
+    await go('power'); await pg.waitForTimeout(600);
+    const pwChk = await pg.evaluate(() => {
+      const cards = [...document.querySelectorAll('#pw-list .pwc')].slice(0, 8);
+      return cards.map(c => ({
+        imgs: [...c.querySelectorAll('.mini img')].filter(i => i.complete && i.naturalWidth > 0).length,
+        units: c.querySelectorAll('.mini .mu').length,
+        syns: c.querySelectorAll('.synrow > *').length,
+        raw: (c.innerText || '').match(/(?:AkaliKDA|19_Ahri|Seraphine19|MissFortune|TwistedFate|DA_18_|Neeko|Lillia)/),
+      }));
+    });
+    if (!pwChk.length) fail('v3.14.4 덱파워 탭: 상위 보드 카드 없음');
+    if (pwChk.some(x => x.units > 0 && x.imgs === 0)) fail('v3.14.4 덱파워 탭: 챔피언 초상화 깨짐/빈칸 ' + JSON.stringify(pwChk.slice(0, 2)));
+    if (pwChk.some(x => x.raw)) fail('v3.14.4 덱파워 탭: 원문 영어 API 이름 노출 ' + JSON.stringify(pwChk.find(x => x.raw)));
+    if (pwChk.filter(x => x.syns > 0).length < Math.min(3, pwChk.length)) fail('v3.14.4 덱파워 탭: 시너지 칩 누락 ' + JSON.stringify(pwChk.slice(0, 3)));
     if (errs.length) fail('v3.14.2 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
   });

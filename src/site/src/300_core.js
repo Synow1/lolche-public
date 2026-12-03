@@ -546,7 +546,7 @@
   }
   function guideSetNum() { return parseSetNum(typeof SET_ID !== "undefined" ? SET_ID : 0); }
   function liveSetNum() { return parseSetNum(typeof LIVE_SET_ID !== "undefined" ? LIVE_SET_ID : 0) || guideSetNum(); }
-  function isGuideSet(sn) { var g = guideSetNum(); return !!(sn && g && sn === g); }
+  function isGuideSet(sn) { var n = parseSetNum(sn), g = guideSetNum(); return !!(n && g && n === g); }
   function detectMatchSet(obj) {
     if (typeof obj === "number") return obj;
     if (typeof obj === "string") return parseSetNum(obj);
