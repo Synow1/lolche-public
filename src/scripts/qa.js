@@ -2182,9 +2182,21 @@ function fresh(file, key, hours) {
     const hasOpt = await pg.evaluate(() => { const s = document.getElementById('mt-sort'); if (!s || ![...s.options].some(o => o.value === 'pw')) return false; s.value = 'pw'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; });
     if (!hasOpt) fail('v3.12.0 메타 정렬: 완성 덱파워순 옵션 없음');
     await pg.waitForTimeout(400);
-    const srt = await pg.evaluate(() => ({ kpi: [...document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwkpi')].map(x => +x.textContent), sw: document.documentElement.scrollWidth }));
-    if (srt.kpi.length < 5) fail(`v3.12.0 완성 덱파워순: 숫자 표시 ${srt.kpi.length}개뿐`);
-    if (srt.kpi.some((v, i) => i && v > srt.kpi[i - 1])) fail('v3.12.0 완성 덱파워순: 내림차순 아님 ' + srt.kpi.slice(0, 8).join(','));
+    const srt = await pg.evaluate(() => ({
+      rows: [...document.querySelectorAll('#mt-rows .mt-row.dk')].map(r => ({
+        pw: +(r.querySelector('.dk-pwkpi') || {}).textContent || 0,
+        lbl: ((r.querySelector('.dk-top4') || {}).textContent || '').trim(),
+      })).filter(x => x.pw > 0),
+      sw: document.documentElement.scrollWidth,
+    }));
+    if (srt.rows.length < 5) fail(`v3.12.0 덱파워순: 숫자 표시 ${srt.rows.length}개뿐`);
+    if (srt.rows.some(r => r.lbl === '고점')) fail('v3.14.3 덱파워순: +1렙 고점(cap) 덱이 순방 판에 섞여 있음');
+    const seenStd = srt.rows.findIndex(r => r.lbl !== '순방 판');
+    if (seenStd >= 0 && srt.rows.slice(seenStd).some(r => r.lbl === '순방 판')) fail('v3.14.3 덱파워순: 순방 판과 완성 기준이 뒤섞여 있음');
+    const gRows = seenStd < 0 ? srt.rows : srt.rows.slice(0, seenStd);
+    const sRows = seenStd < 0 ? [] : srt.rows.slice(seenStd);
+    if (gRows.some((r, i) => i && r.pw > gRows[i - 1].pw)) fail('v3.14.3 덱파워순(순방 판): 내림차순 아님 ' + gRows.slice(0, 8).map(r => r.pw).join(','));
+    if (sRows.some((r, i) => i && r.pw > sRows[i - 1].pw)) fail('v3.14.3 덱파워순(완성): 내림차순 아님 ' + sRows.slice(0, 8).map(r => r.pw).join(','));
     if (srt.sw > 360) fail(`v3.12.0 완성 덱파워순: 가로 밀림 ${srt.sw}px`);
     { const w = await wrapOf(pg); if (w && w.length) fail('v3.12.0 메타 목록: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
     await pg.evaluate(() => document.querySelector('#mt-rows .mt-row.dk')?.click()); await pg.waitForTimeout(500);

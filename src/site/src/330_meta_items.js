@@ -325,11 +325,13 @@
       if (mtSort === "pw") {
         var pa = typeof deckPwOf === "function" ? deckPwOf("meta", (a.st && a.st.id) || a.id) : null;
         var pb = typeof deckPwOf === "function" ? deckPwOf("meta", (b.st && b.st.id) || b.id) : null;
-        var ma = pa ? deckPwMain(pa) : null, mb = pb ? deckPwMain(pb) : null;  // 대표 덱파워(순방 판) 순
+        var ma = pa ? deckPwMain(pa) : null, mb = pb ? deckPwMain(pb) : null;  // 실제 순방 판 있는 덱 먼저 내림차순, 표본 부족(완성)은 아래로 분리
+        var ga = ma ? (ma.src === "g" ? 2 : 1) : 0, gb = mb ? (mb.src === "g" ? 2 : 1) : 0;
+        if (ga !== gb) return gb - ga;
         var va = ma ? ma.pw : -1, vb = mb ? mb.pw : -1;
         if (va !== vb) return vb - va;
-        var ca = pa && pa.cap ? pa.cap.pw : -1, cb = pb && pb.cap ? pb.cap.pw : -1;
-        if (ca !== cb) return cb - ca;
+        var sa = pa && pa.std ? pa.std.pw : -1, sb = pb && pb.std ? pb.std.pw : -1;
+        if (sa !== sb) return sb - sa;
       }
       if (mtSort === "trend") {
         var tx = a.st && a.st.trd != null ? a.st.trd : 99, ty = b.st && b.st.trd != null ? b.st.trd : 99;

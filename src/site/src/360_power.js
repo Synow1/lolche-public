@@ -458,12 +458,11 @@
     return (map && map[String(key)]) || null;
   }
   // 덱 대표 덱파워 (2026-11-29 사용자: "좀 잘 풀린 판 기준으로 다시 표기"): 이 덱으로 4등 안에 든 실제 판의 중앙값(순방 판).
-  // 실제 판이 모자라면 +1렙 현실 고점, 그것도 없으면 표준 완성. 목록 칩·정렬·상세 첫 칸이 이 숫자를 쓴다
+  // 실제 판이 모자라면 일반 완성(std)으로 표시 (+1렙 고점 cap을 쓰면 판수 0인 D티어 덱이 순방 판 위로 역전하던 문제 수정)
   function deckPwMain(dp) {
     if (!dp || !dp.std || dp.std.pw == null) return null;
-    var e = dp.emp, c = dp.cap;
+    var e = dp.emp;
     if (e && e.g != null) return { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4, src: "g", n: e.gn, lab: "순방" };  // 폰 목록 칸이 좁아 두 글자 (상세·PC는 "순방 판")
-    if (c && c.pw != null) return { pw: c.pw, pred: c.pred, p1: c.p1, p4: c.p4, src: "cap", lab: "고점" };
     return { pw: dp.std.pw, pred: dp.std.pred, p1: dp.std.p1, p4: dp.std.p4, src: "std", lab: "완성" };
   }
   function deckPwChip(dp) {
