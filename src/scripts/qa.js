@@ -701,7 +701,8 @@ function fresh(file, key, hours) {
       const u = new URL(r.request().url());
       if (u.pathname === '/proxy') {
         const t = u.searchParams.get('u');
-        if (/competetft\.com/.test(t)) return r.fulfill({ status: 200, contentType: 'text/html', body: sheetOn ? curl('https://competetft.com/en-US/tournament/116912912421782425/overview') : '<html></html>' });  // 시트 검사 땐 지난 AMER 지역 결승 페이지(시트 링크 있음)
+        // 시트 검사 땐 대회 페이지에 구글 시트 링크가 걸린 상황을 흉내 (지난 월즈 공식 시트). 2026-12-02 competetft가 지난 AMER 지역 결승 페이지에서 시트 링크를 빼서 실제 페이지로는 시험할 수 없게 됨
+        if (/competetft\.com/.test(t)) { const sh0 = ((JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')).schedule || [])[0] || {}).sheet || '2PACX-1vRjPKpos2s15MKQaq3XFvlOAgMsmB1yaqd5UNaRCguwNZdoF71LNMfmGFOAD1sFNgUPEj-_g2uAiqMf'; return r.fulfill({ status: 200, contentType: 'text/html', body: sheetOn ? '<html><a href="https://docs.google.com/spreadsheets/d/e/' + sh0 + '/pubhtml">결과</a></html>' : '<html></html>' }); }
         if (/docs\.google\.com/.test(t)) { let b2 = ''; try { b2 = (await execA('curl -s -L ' + JSON.stringify(t), { maxBuffer: 1 << 26, timeout: 60000 })).toString(); } catch (e) {} return r.fulfill({ status: 200, contentType: 'text/plain', body: b2 }); }
         if (/esports\/tournaments$/.test(t)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ competition_name: 'TCROWN S' + set, stages: [], date_start: today, date_end: today }] }) });
         if (/esports\/tournaments\/.*matches/.test(t)) return r.fulfill({ status: 200, contentType: 'application/json', body: oldMatches || '{"data":[]}' });

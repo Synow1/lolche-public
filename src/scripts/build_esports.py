@@ -820,7 +820,7 @@ def lq_fetch_missing():
             return
 
 
-CUPS = {18: ["Elderwood", "Blossom", "Riftbeast"], 17: ["Dark Star", "Stargazer", "Anima"]}
+CUPS = {19: ["K/DA", "True Damage", "Ionic Spark"], 18: ["Elderwood", "Blossom", "Riftbeast"], 17: ["Dark Star", "Stargazer", "Anima"]}
 
 
 def apply_liquipedia(tours):
