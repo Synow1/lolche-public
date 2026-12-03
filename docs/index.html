@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612031111">
+<meta name="lolche-web" content="202612032336">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -5774,6 +5774,10 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     return box;
   }
 
+  function deckPwMeta(d, vid) {
+    if (typeof deckPwOf !== "function") return null;
+    return deckPwOf("meta", (d && d.id) || vid) || (d && d._dpId ? deckPwOf("meta", d._dpId) : null);
+  }
   function pcMetaRow(v, basis) {
     var d = v.st, bs = basisSt(d, basis), mc = mainOf(v), pl = perLobby(d, basis), areq = augReq(d);
     var nm = el("div", "mt-name", deckName(v));
@@ -5789,7 +5793,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var trb = deckTrendBadge(d); if (trb) nm.appendChild(trb);
     if (deckMemoGet(v)) nm.appendChild(el("span", "dk-memo-mk", "메모"));
     if (v.tag === "hot") nm.appendChild(el("span", "hot", "HOT"));
-    var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
+    var dp = deckPwMeta(d, v.id);
     var chips = (areq ? [[areq.n, "ch-hero"]] : []).concat(d ? [d.style ? [styleKo(d.style), styleCls(d.style)] : null,
       d.level ? [d.level + "렙 완성", "ch-lv"] : null, d.diff ? [DIFF[d.diff], "ch-d" + d.diff] : null] : [])
       .concat([dp && dp.std ? (function (mn) { return [(mn.src === "g" ? "순방 판" : mn.lab) + " " + mn.pw + (mn.src !== "std" ? " · 완성 " + dp.std.pw : ""), "ch-pw " + pwClsP(mn.pred)]; })(deckPwMain(dp)) : null,
@@ -5812,7 +5816,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     r.dataset.id = v.id;
     if (v.subs && v.subs.length) r.dataset.subs = v.subs.map(function (m) { return m.id; }).join(",");
     var bt = basisTier(d, basis), bs = basisSt(d, basis), mc = mainOf(v), areq = augReq(d);
-    var dp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
+    var dp = deckPwMeta(d, v.id);
     r.classList.add("dk", "t-" + bt);
     r.appendChild(dkPortrait(mc, null));
     var mid = el("div", "mt-mid");
@@ -5898,8 +5902,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       return matchQ(v);
     }).sort(function (a, b) {  // 그 기준에 판수가 모자란 덱은 맨 아래
       if (mtSort === "pw") {
-        var pa = typeof deckPwOf === "function" ? deckPwOf("meta", (a.st && a.st.id) || a.id) : null;
-        var pb = typeof deckPwOf === "function" ? deckPwOf("meta", (b.st && b.st.id) || b.id) : null;
+        var pa = deckPwMeta(a.st, a.id);
+        var pb = deckPwMeta(b.st, b.id);
         var ma = pa ? deckPwMain(pa) : null, mb = pb ? deckPwMain(pb) : null;  // 실제 순방 판 있는 덱 먼저 내림차순, 표본 부족(완성)은 아래로 분리
         var ga = ma ? (ma.src === "g" ? 2 : 1) : 0, gb = mb ? (mb.src === "g" ? 2 : 1) : 0;
         if (ga !== gb) return gb - ga;
@@ -6177,7 +6181,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
     var sgBox = starGoalBox(detailBoard, d && d.stars);
     if (sgBox) box.appendChild(sgBox);
-    var mdp = typeof deckPwOf === "function" ? deckPwOf("meta", (d && d.id) || v.id) : null;
+    var mdp = deckPwMeta(d, v.id);
     var mpwBox = mdp && typeof dkPowerBox === "function" ? dkPowerBox(mdp) : null;
     if (mpwBox) box.appendChild(mpwBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
@@ -6583,7 +6587,85 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   var RANK_Q = { all: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", emer: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER", low: "IRON,BRONZE,SILVER,GOLD", dia: "DIAMOND", top: "MASTER,GRANDMASTER,CHALLENGER", gmc: "GRANDMASTER,CHALLENGER" };
   var RANK_MIN = { gmc: 60, top: 200, dia: 250 };
   function plAvg(a) { var n = a[8] || 1, s = 0; for (var i = 0; i < 8; i++) s += a[i] * (i + 1); return Math.round(s / n * 100) / 100; }
+  function metaDecksFromCD(cdData, sAll, prevDecks) {
+    if (!cdData || !cdData.cluster_details || !DB || !DB.names) return null;
+    if (cdData.tft_set && String(cdData.tft_set) !== String(SET_ID)) return "NEW_SET";
+    var nu = DB.names.u || {}, nt = DB.names.t || {}, ni = DB.names.i || {}, na = (DB.info && DB.info.a) || {};
+    var prev = (prevDecks || []).map(function (d) {
+      var umap = {}; (d.board || []).forEach(function (b) { umap[b.u] = b; });
+      return { d: d, umap: umap, n: Object.keys(umap).length || 1 };
+    });
+    var decks = [];
+    Object.keys(cdData.cluster_details).forEach(function (id) {
+      var c = cdData.cluster_details[id]; if (!c) return;
+      var st = sAll && sAll[id]; if (st && st[8] < 100) return;
+      var rawU = String(c.units_string || "").split(/\s*,\s*/).filter(Boolean);
+      var starSet = {}; (c.stars || []).forEach(function (k) { starSet[k] = 1; });
+      var isRr = /lvl\s*[567]/i.test(c.levelling || "");
+      var bmap = {}, builds = {};
+      (c.builds || []).forEach(function (b) {
+        var ui = nu[b.unit]; if (!ui) return;
+        var its = (b.buildName || []).map(function (k) { return ni[k]; }).filter(Boolean);
+        if (!its.length) return;
+        builds[ui[0]] = builds[ui[0]] || [];
+        if (builds[ui[0]].length < 4) builds[ui[0]].push([its, Math.round((b.avg || 4.5) * 100) / 100, b.count || 0]);
+        if (!bmap[ui[0]]) bmap[ui[0]] = its;
+      });
+      var board = [], seen = {};
+      rawU.forEach(function (k) {
+        var ui = nu[k]; if (!ui || !ui[0] || seen[ui[0]]) return;
+        seen[ui[0]] = 1;
+        var cost = ui[1] || 1;
+        var stv = (cost <= 3 && starSet[k] && (isRr || bmap[ui[0]])) ? 3 : 2;
+        board.push({ u: ui[0], c: cost, s: stv, i: bmap[ui[0]] || [] });
+      });
+      if (!board.length) return;
+      // 기존 meta.json 덱 중 유닛이 가장 많이 겹치는 덱에서 배치(pos)·레벨별 보드·추천 증강·덱파워 ID를 이어받는다
+      var best = null, bestSc = 0;
+      prev.forEach(function (p) {
+        var hit = 0; board.forEach(function (b) { if (p.umap[b.u]) hit++; });
+        var sc = hit / Math.max(board.length, p.n);
+        if (sc > bestSc) { bestSc = sc; best = p; }
+      });
+      var old = bestSc >= 0.55 ? best.d : null;
+      if (old) board.forEach(function (b) { var ob = best.umap[b.u]; if (ob && ob.pos) b.pos = ob.pos; });
+      var nameParts = [];
+      (c.name || []).forEach(function (x) {
+        if (!x || !x.name) return;
+        if (x.type === "trait" && nt[x.name]) nameParts.push(nt[x.name][0]);
+        else if (x.type === "unit" && nu[x.name]) nameParts.push(nu[x.name][0]);
+      });
+      var dname = nameParts.length ? nameParts.slice(0, 2).join(" ") : (old ? old.name : board[0].u);
+      var reqAug = old && old.req_aug ? old.req_aug : null;
+      if (!reqAug && c.name_string) {
+        var ns = String(c.name_string);
+        Object.keys(na).some(function (an) {
+          if (an.length >= 3 && ns.indexOf(an) >= 0) { reqAug = { n: an, r: na[an].r || "골드", hero: /영웅|가장 강한/.test(na[an].d || "") }; return true; }
+          return false;
+        });
+      }
+      var lv = Math.max(7, Math.min(10, board.length));
+      var stars = (c.stars || []).map(function (k) { var ui = nu[k]; return ui && ui[1] <= 3 ? [ui[0], 3, 50, 0] : null; }).filter(Boolean).slice(0, 4);
+      decks.push({
+        id: String(id), name: dname, style: c.levelling || "Standard", level: lv,
+        diff: old && old.diff ? old.diff : (c.difficulty > 0.08 ? 3 : c.difficulty < -0.05 ? 1 : 2),
+        avg: 4.5, top4: 50, win: 10, pick: 0, n: st ? st[8] : 0,
+        board: board, builds: builds, stars: stars.length ? stars : (old && old.stars || null),
+        code: typeof codeOfNames === "function" ? codeOfNames(board.map(function (b) { return b.u; })) : null,
+        req_aug: reqAug, tier: "B", st: {}, tiers: {},
+        lvb: old && old.lvb || null, early: old && old.early || null, levels: old && old.levels || null,
+        augs: old && old.augs || null, augsrc: old && old.augsrc || null, emb: old && old.emb || null,
+        counters: old && old.counters || null, mine: old && old.mine || null, trends: old && old.trends || null,
+        _dpId: old ? (old._dpId || old.id) : null
+      });
+    });
+    return decks.length >= 5 ? decks : null;
+  }
   function metaApply(L) {
+    if (L.decks && L.decks.length && L.cid && String(L.cid) !== String(META.cluster_id)) {
+      META.decks = L.decks; META.cluster_id = String(L.cid);
+      PT_NEED = null; DK_VEC = null;
+    }
     META.decks.forEach(function (d) {
       var a = L.s.all[d.id]; if (!a) { d.n = 0; return; }
       var n = a[8];
@@ -6609,7 +6691,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   function metaLoadLive() {
     try {
       var L = JSON.parse(localStorage.getItem(META_LIVE) || "null");
-      if (L && L.pbe === !!META.pbe && L.cid === String(META.cluster_id || L.cid) && (L.days || 3) === mtDays && (L.at > metaAt() || mtDays !== 3)) metaApply(L);
+      var sameCid = L && L.cid === String(META.cluster_id || L.cid);
+      var liveCluster = L && L.decks && L.decks.length && L.set === SET_ID && L.at > metaAt();
+      if (L && L.pbe === !!META.pbe && (sameCid || liveCluster) && (L.days || 3) === mtDays && (L.at > metaAt() || mtDays !== 3)) metaApply(L);
     } catch (e) {}
   }
   function metaUpdLabel(msg) {
@@ -6622,6 +6706,19 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var srcLbl = META.pbe ? "MetaTFT 19시즌 " + pbeLabel(shown ? 0 : metaShownDays()) : "MetaTFT" + (shown ? "" : " 최근 " + metaShownDays() + "일");
     t.textContent = msg || ((tot ? "분석된 덱 " + tot.toLocaleString() + " · " + srcLbl + "\n" : "") + updAt(at) + (ats ? " · " + ago(ats) : "") + (tot ? "" : " · " + srcLbl));
   }
+  function metaSyncCluster(L) {
+    if (!META.cluster_id || L.cid === String(META.cluster_id)) return Promise.resolve(L);
+    // MetaTFT가 덱 묶음 번호(cluster_id)를 새로 매겼을 때 앱 업데이트를 기다리지 않고 comps_data까지 바로 받아 반영한다
+    var q = META.pbe ? "PBE" : "1100";
+    return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_data?queue=" + q).then(function (cd) {
+      var data = (cd && cd.results && cd.results.data) || null;
+      var rebuilt = metaDecksFromCD(data, L.s.all, META.decks);
+      if (rebuilt === "NEW_SET") { metaUpdLabel("새 시즌으로 바뀌어서 다음 앱 업데이트 때 반영돼요"); return null; }
+      if (!rebuilt) { metaUpdLabel("덱 구성이 바뀌어서 잠시 후 다시 시도해 주세요"); return null; }
+      L.decks = rebuilt; L.set = SET_ID;
+      return L;
+    });
+  }
   function metaRefresh(btn) {
     btn.disabled = true; btn.textContent = "불러오는 중";
     var days = mtDays, daysSel = document.getElementById("mt-days");
@@ -6629,10 +6726,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var req = META && META.pbe
       ? viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=PBE&patch=current&days=" + days).then(function (r) {
           var cid = String(r.cluster_id);
-          if (META.cluster_id && cid !== String(META.cluster_id)) { metaUpdLabel("덱 구성이 바뀌어 다음 업데이트 때 반영돼요"); return null; }
           var m = {}, tot = 1;
           (r.results || []).forEach(function (x) { if (x.cluster) m[x.cluster] = x.places; else tot = x.places[0]; });
-          return { at: Date.now(), pbe: true, cid: cid, days: days, s: { all: m, emer: m }, total: tot, totals: { all: tot, emer: tot }, src: r.updated || 0 };
+          return metaSyncCluster({ at: Date.now(), pbe: true, cid: cid, days: days, s: { all: m, emer: m }, total: tot, totals: { all: tot, emer: tot }, src: r.updated || 0 });
         })
       : (function () {
           var keys = Object.keys(RANK_Q);
@@ -6643,13 +6739,12 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
             return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days + "&permit_filter_adjustment=" + pfa + "&rank=" + RANK_Q[k]);
           })).then(function (rs) {
             var cid = String(rs[0].cluster_id);
-            if (META.cluster_id && cid !== String(META.cluster_id)) { metaUpdLabel(WEB ? "덱 구성이 바뀌어 다음 업데이트 때 반영돼요" : "덱 구성이 바뀌어서 다음 앱 업데이트 때 반영돼요"); return null; }
             var L = { at: Date.now(), pbe: false, cid: cid, days: days, s: {}, total: 1, totals: {}, src: 0 };
             keys.forEach(function (k, i) {
               L.s[k] = {}; L.src = Math.max(L.src, rs[i].updated || 0);
               (rs[i].results || []).forEach(function (r) { if (r.cluster) L.s[k][r.cluster] = r.places; else { L.totals[k] = r.places[0]; if (k === "all") L.total = r.places[0]; } });
             });
-            return L;
+            return metaSyncCluster(L);
           });
         })();
     req.then(function (L) {
@@ -6657,7 +6752,10 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       try { localStorage.setItem(META_LIVE, JSON.stringify(L)); } catch (e) {}
       var detOpen = !isWide() && mtCurId && !document.getElementById("mt-detail").hidden;
       metaApply(L); metaUpdLabel(); metaList();
-      if (detOpen) metaShow(mtCurId, true);
+      if (detOpen) {
+        if (statOf(mtCurId)) metaShow(mtCurId, true);
+        else { document.getElementById("mt-detail").hidden = true; document.getElementById("mt-list-view").hidden = false; mtCurId = null; }
+      }
       if (typeof homeRender === "function") homeRender();
     }).catch(function (e) {
       // 기간을 바꾸다 실패하면 지금 보이는 숫자의 기간으로 되돌린다

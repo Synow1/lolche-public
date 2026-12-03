@@ -1578,20 +1578,26 @@ function fresh(file, key, hours) {
     if (bldCh.badSt5.length) fail('회귀 검사 ②: 도감 빌더에서 비프리즘·고유 시너지에 st5(프리즘)가 붙음 ' + JSON.stringify(bldCh.badSt5));
     if (bldCh.badUniq.length) fail('회귀 검사 ②: 도감 빌더에서 고유 시너지가 st6이 아님 ' + JSON.stringify(bldCh.badUniq));
 
-    // ④ 챔피언 통계(#units) 및 스미치 삼신기·아이템 통계 검사 (2026-11-26)
+    // ④ 챔피언 통계(#units) 및 삼신기·아이템 통계 검사 (2026-11-26)
+    const dbNow = JSON.parse(fs.readFileSync(path.join(SITE, 'db.json'), 'utf8'));
+    const s19Names = new Set((S.units || []).map(u => u.n));
+    const qualU = Object.entries(dbNow.units || {})
+      .filter(([n, v]) => s19Names.has(n) && (v.trios || []).length >= 3 && (v.items || []).length >= 5)
+      .sort((a, b) => (b[1].trios || []).length - (a[1].trios || []).length);
+    const testUnit = (qualU.find(([n]) => n === '스미치') || qualU[0] || ['스미치'])[0];
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#units'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(500);
-    const unStat = await pg.evaluate(() => {
+    const unStat = await pg.evaluate((tu) => {
       const rows = [...document.querySelectorAll('#un-rows .un-row')];
-      const smeech = rows.find(r => (r.querySelector('.un-nm b') || {}).textContent === '스미치');
-      return { total: rows.length, hasSmeech: !!smeech, sw: document.documentElement.scrollWidth };
-    });
-    if (unStat.total < 60 || !unStat.hasSmeech) fail(`챔피언 통계(#units): 목록 이상 (rows=${unStat.total}, smeech=${unStat.hasSmeech})`);
+      const hasU = rows.some(r => (r.querySelector('.un-nm b') || {}).textContent === tu);
+      return { total: rows.length, hasU, sw: document.documentElement.scrollWidth };
+    }, testUnit);
+    if (unStat.total < 60 || !unStat.hasU) fail(`챔피언 통계(#units): 목록 이상 (rows=${unStat.total}, ${testUnit}=${unStat.hasU})`);
     if (unStat.sw > 360) fail(`챔피언 통계(#units): 화면보다 넓음 ${unStat.sw}px`);
-    // 스미치 클릭 -> 시트에 KPI 4칸 + 삼신기 3개 이상 + 추천 아이템 5개 이상 + 인기순/평균순 전환
-    await pg.evaluate(() => {
-      const r = [...document.querySelectorAll('#un-rows .un-row')].find(x => (x.querySelector('.un-nm b') || {}).textContent === '스미치');
+    // 대표 챔피언 클릭 -> 시트에 KPI 4칸 + 삼신기 3개 이상 + 추천 아이템 5개 이상 + 인기순/평균순 전환
+    await pg.evaluate((tu) => {
+      const r = [...document.querySelectorAll('#un-rows .un-row')].find(x => (x.querySelector('.un-nm b') || {}).textContent === tu);
       if (r) r.click();
-    }); await pg.waitForTimeout(400);
+    }, testUnit); await pg.waitForTimeout(400);
     const shRes = await pg.evaluate(() => {
       const sh = document.getElementById('sheet');
       if (!sh || sh.hidden) return null;
@@ -1604,17 +1610,17 @@ function fresh(file, key, hours) {
       const afterSort = (sh.querySelector('.ust-gt.ust-row .ust-tnm') || {}).textContent || '';
       return { kpi, trios, items, firstTrio, afterSort, sw: sh.scrollWidth, cw: sh.clientWidth };
     });
-    if (!shRes || shRes.kpi !== 4 || shRes.trios < 3 || shRes.items < 5) fail('챔피언 시트(스미치): 통계·삼신기 누락 ' + JSON.stringify(shRes));
-    if (shRes && shRes.sw > shRes.cw + 2) fail(`챔피언 시트(스미치): 가로 밀림 ${shRes.sw}>${shRes.cw}`);
+    if (!shRes || shRes.kpi !== 4 || shRes.trios < 3 || shRes.items < 5) fail(`챔피언 시트(${testUnit}): 통계·삼신기 누락 ` + JSON.stringify(shRes));
+    if (shRes && shRes.sw > shRes.cw + 2) fail(`챔피언 시트(${testUnit}): 가로 밀림 ${shRes.sw}>${shRes.cw}`);
     await pg.evaluate(() => { document.querySelector('#sheet .sh-btn[aria-label="닫기"]')?.click(); }); await pg.waitForTimeout(250);
 
-    // ⑤ 도감(#s19)에서 스미치 클릭 -> s19OpenUnit 안에도 삼신기·아이템 통계 노출 + 아이템 탭 시 시트가 위에 열림
+    // ⑤ 도감(#s19)에서 대표 챔피언 클릭 -> s19OpenUnit 안에도 삼신기·아이템 통계 노출 + 아이템 탭 시 시트가 위에 열림
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#s19'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(400);
     await pg.evaluate(() => { document.querySelector('#s19-view [data-v=units]')?.click(); }); await pg.waitForTimeout(350);
-    await pg.evaluate(() => {
-      const c = [...document.querySelectorAll('#s19-out .s19-uc')].find(x => (x.querySelector('.s19-ucn b') || {}).textContent === '스미치');
+    await pg.evaluate((tu) => {
+      const c = [...document.querySelectorAll('#s19-out .s19-uc')].find(x => (x.querySelector('.s19-ucn b') || {}).textContent === tu);
       if (c) c.click();
-    }); await pg.waitForTimeout(400);
+    }, testUnit); await pg.waitForTimeout(400);
     const fsRes = await pg.evaluate(() => {
       const fv = document.querySelector('.fs-view');
       if (!fv) return null;
@@ -1628,7 +1634,7 @@ function fresh(file, key, hours) {
       const fvZ = +getComputedStyle(fv).zIndex;
       return { kpi, trios, items, shOpen: !!(sh && !sh.hidden), above: shZ > fvZ };
     });
-    if (!fsRes || fsRes.kpi !== 4 || fsRes.trios < 3 || fsRes.items < 5) fail('도감 챔피언 상세(스미치): 통계·삼신기 누락 ' + JSON.stringify(fsRes));
+    if (!fsRes || fsRes.kpi !== 4 || fsRes.trios < 3 || fsRes.items < 5) fail(`도감 챔피언 상세(${testUnit}): 통계·삼신기 누락 ` + JSON.stringify(fsRes));
     if (fsRes && (!fsRes.shOpen || !fsRes.above)) fail('도감 챔피언 상세: 삼신기 아이템 클릭 시 아이템 시트가 위에 안 열림 ' + JSON.stringify(fsRes));
 
     // ⑥ 영웅 증강 덱 구분 검사 (2026-11-26): 비치 팝 레넥톤 등 req_aug 덱은 .aug-req 배지 + 상세 안내 + 영웅 증강 필터, 홈 TOP 4에서 제외
@@ -2314,6 +2320,44 @@ function fresh(file, key, hours) {
     if (pwChk.some(x => x.units > 0 && x.imgs === 0)) fail('v3.14.4 덱파워 탭: 챔피언 초상화 깨짐/빈칸 ' + JSON.stringify(pwChk.slice(0, 2)));
     if (pwChk.some(x => x.raw)) fail('v3.14.4 덱파워 탭: 원문 영어 API 이름 노출 ' + JSON.stringify(pwChk.find(x => x.raw)));
     if (pwChk.filter(x => x.syns > 0).length < Math.min(3, pwChk.length)) fail('v3.14.4 덱파워 탭: 시너지 칩 누락 ' + JSON.stringify(pwChk.slice(0, 3)));
+    // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
+    const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');
+    const cdRaw = fs.existsSync(cdPath) ? JSON.parse(fs.readFileSync(cdPath, 'utf8')) : null;
+    if (cdRaw && cdRaw.results && cdRaw.results.data && cdRaw.results.data.cluster_details) {
+      const cdMock = JSON.parse(JSON.stringify(cdRaw));
+      cdMock.results.data.cluster_id = 999;
+      const newDet = {}, statRows = [{ cluster: null, places: [80000, 0, 0, 0, 0, 0, 0, 0, 80000] }];
+      let idx = 0;
+      for (const [k, v] of Object.entries(cdMock.results.data.cluster_details)) {
+        const nk = '999' + String(idx++).padStart(3, '0');
+        v.Cluster = nk; newDet[nk] = v;
+        statRows.push({ cluster: nk, places: [150, 140, 130, 120, 110, 100, 90, 80, 920] });
+        if (idx >= 12) break;
+      }
+      cdMock.results.data.cluster_details = newDet;
+      const statsMock = { cluster_id: 999, updated: Date.now(), results: statRows };
+      await pg.unroute('https://lolche.local/**');
+      await pg.route('https://lolche.local/**', async (r) => {
+        const u = new URL(r.request().url());
+        if (u.pathname === '/proxy') {
+          const tgt = u.searchParams.get('u') || u.searchParams.get('url') || '';
+          if (tgt.includes('comps_data')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cdMock) });
+          if (tgt.includes('comps_stats')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(statsMock) });
+          return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        }
+        const f = path.join(SITE, decodeURIComponent(u.pathname));
+        return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+      });
+      await go('meta'); await pg.waitForTimeout(300);
+      await pg.evaluate(() => document.getElementById('mt-upd-btn')?.click());
+      await pg.waitForTimeout(700);
+      const rot = await pg.evaluate(() => ({
+        lbl: (document.getElementById('mt-upd-t') || {}).textContent || '',
+        rows: document.querySelectorAll('#mt-rows .mt-row.dk').length,
+        has999: [...document.querySelectorAll('#mt-rows .mt-row.dk')].some(r => String(r.dataset.id || '').startsWith('999')),
+      }));
+      if (/다음 .*업데이트 때 반영/.test(rot.lbl) || rot.rows < 5 || !rot.has999) fail('v3.14.5 실시간 묶음 교체 실패: ' + JSON.stringify(rot));
+    }
     if (errs.length) fail('v3.14.2 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
   });

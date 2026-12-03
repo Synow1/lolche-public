@@ -369,13 +369,16 @@ def basis_stats(decks):
         for d in ok:
             d.setdefault("tiers", {})[k] = T.mt_tier(d["st"][k][0])
         time.sleep(1)
-    # 새 시즌 첫날(아직 에메+·플래+가 비었을 때): permit_filter_adjustment=true 원문으로 all·emer 보강
-    if not any("emer" in d.get("st", {}) for d in decks):
+    # 새 시즌·새 묶음 초기에 에메+(pfa=false) 표본이 부족해 절반 넘게 비어 있으면 permit_filter_adjustment=true 원문으로 보강
+    emer_n = sum(1 for d in decks if "emer" in d.get("st", {}))
+    all_n = sum(1 for d in decks if "all" in d.get("st", {}))
+    if emer_n < max(5, len(decks) * 0.5):
         try:
             js = T.load("comps_stats")
             res = js["results"]
             tot = next((x["places"][0] for x in res if not x.get("cluster")), 0)
             by = {str(x["cluster"]): x["places"] for x in res if x.get("cluster")}
+            fill_keys = ("all", "emer") if all_n < max(5, len(decks) * 0.5) else ("emer",)
             for d in decks:
                 p = by.get(str(d["id"]))
                 if not p or p[8] < 50:
@@ -383,10 +386,11 @@ def basis_stats(decks):
                 n = p[8]
                 st_row = [round(sum(p[i] * (i + 1) for i in range(8)) / n, 2), round(sum(p[:4]) / n * 100), round(p[0] / n * 100, 1), n]
                 t_lbl = T.mt_tier(st_row[0])
-                for k in ("all", "emer"):
-                    d.setdefault("st", {}).setdefault(k, st_row)
-                    d.setdefault("tiers", {}).setdefault(k, t_lbl)
-            totals["all"] = totals["emer"] = tot  # 에메+·플래+ 몇 판짜리 숫자 대신 이 원문(전체 티어) 판 수
+                for k in fill_keys:
+                    d.setdefault("st", {})[k] = st_row
+                    d.setdefault("tiers", {})[k] = t_lbl
+            for k in fill_keys:
+                totals[k] = tot
             src_at = max(src_at, js.get("updated") or 0)
         except Exception:
             pass

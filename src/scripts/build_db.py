@@ -43,7 +43,7 @@ def tt_patch():
     for p in range(last - 10, last + 110, 10):
         try:
             req = urllib.request.Request(f"https://d3.tft.tools/stats2/general/1100/{p}/1", headers={"User-Agent": "Mozilla/5.0"})
-            g = json.loads(urllib.request.urlopen(req, timeout=30).read())
+            g = json.loads(urllib.request.urlopen(req, timeout=8).read())
         except Exception:
             continue
         units = g.get("units") or {}
@@ -56,7 +56,17 @@ def tt_patch():
     return best
 
 
-_TTP = json.loads(TT_STATE.read_text())["patch"] if "--offline" in sys.argv and TT_STATE.exists() else tt_patch()
+def _tt_offline():
+    import setinfo
+    if not TT_STATE.exists(): return None
+    try:
+        d = json.loads(TT_STATE.read_text())
+        return d.get("patch") if d.get("set") == setinfo.NUM else None
+    except Exception:
+        return None
+
+
+_TTP = _tt_offline() if "--offline" in sys.argv else tt_patch()
 TT = ("https://d3.tft.tools/stats2/unit/1100/{}/%d/1" % _TTP) if _TTP else None  # 1100 = 다이아+
 
 

@@ -803,18 +803,6 @@
     "곡궁"
    ]
   },
-  "힘의 성배": {
-   "icon": "icons/i/da_chaliceofpower.webp",
-   "recipe": []
-  },
-  "란두인의 예언": {
-   "icon": "icons/i/da_randuinsomen.webp",
-   "recipe": []
-  },
-  "즈롯 차원문": {
-   "icon": "icons/i/da_zzrotportal.webp",
-   "recipe": []
-  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
    "recipe": []
@@ -971,6 +959,10 @@
    "icon": "icons/i/da_deathbladeradiant.webp",
    "recipe": []
   },
+  "찬란한 용의 발톱": {
+   "icon": "icons/i/da_dragonsclawradiant.webp",
+   "recipe": []
+  },
   "찬란한 밤의 끝자락": {
    "icon": "icons/i/da_edgeofnightradiant.webp",
    "recipe": []
@@ -1039,12 +1031,20 @@
    "icon": "icons/i/da_spiritvisage_radiant.webp",
    "recipe": []
   },
+  "찬란한 굳건한 심장": {
+   "icon": "icons/i/da_steadfastheartradiant.webp",
+   "recipe": []
+  },
   "찬란한 스테락의 도전": {
    "icon": "icons/i/da_steraksgageradiant.webp",
    "recipe": []
   },
   "찬란한 타격대의 철퇴": {
    "icon": "icons/i/da_strikersflailradiant.webp",
+   "recipe": []
+  },
+  "찬란한 태양불꽃 망토": {
+   "icon": "icons/i/da_sunfirecape_radiant.webp",
    "recipe": []
   },
   "찬란한 도적의 장갑": {
@@ -1069,14 +1069,6 @@
   },
   "안무가 상징": {
    "icon": "icons/i/da_choreographer19_emblem.webp",
-   "recipe": []
-  },
-  "야수의 두루마리": {
-   "icon": "icons/i/da_heavenscale19_dangerousitem.webp",
-   "recipe": []
-  },
-  "천상의 기도 두루마리": {
-   "icon": "icons/i/da_heavenscale19_heavenlyprayer.webp",
    "recipe": []
   },
   "재즈 상징": {
@@ -1164,6 +1156,8 @@
   "새로고침의 날": "icons/s19/a/t_augmenticon_rollingfordays_gold_big.webp",
   "진형 유지": "icons/s19/a/t_augmenticon_holdtheline.webp",
   "안전 요원 근무 중": "icons/s19/a/t_augmenticon_lifeguard_on_duty.webp",
+  "쌍둥이 수호자": "icons/s19/a/t_augmenticon_twinguardians.webp",
+  "가지 뻗기": "icons/s19/a/t_augmenticon_branchingout.webp",
   "가지 뻗기+": "icons/s19/a/t_augmenticon_branchingout.webp",
   "허리띠 제작자": "icons/s19/a/t_augmenticon_beltsmith.webp",
   "일상물": "icons/s19/a/t_augmenticon_sliceoflife.webp",
@@ -1174,7 +1168,6 @@
   "챔피언 배달+": "icons/s19/a/t_augmenticon_champdelivery.webp",
   "챔피언 배달++": "icons/s19/a/t_augmenticon_champdelivery.webp",
   "입맛대로 고르는 부품": "icons/s19/a/t_augmenticon_componentbuffet_silver_big.webp",
-  "탐사": "icons/s19/a/t_augmenticon_expedition.webp",
   "흐르는 눈물": "icons/s19/a/t_augmenticon_flowingtears_i.webp",
   "화력 집중": "icons/s19/a/t_augmenticon_focusedfire.webp",
   "유리 대포": "icons/s19/a/t_augmenticon_glasscannon.webp",
@@ -1192,7 +1185,6 @@
   "작은 꾸러미": "icons/s19/a/t_augmenticon_smallgrabbag.webp",
   "검 제작자": "icons/s19/a/t_augmenticon_swordsmith1.webp",
   "참는 자에게 복을": "icons/s19/a/t_augmenticon_patienceisavirtue.webp",
-  "쌍둥이 수호자": "icons/s19/a/t_augmenticon_twinguardians.webp",
   "월드 투어": "icons/s19/a/t_augmenticon_worldtour.webp",
   "경호대 훈련": "icons/s19/a/t_augmenticon_bodyguardtraining.webp",
   "반짝이는 것들": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
@@ -1254,7 +1246,7 @@
   "기다림의 미학 II": "icons/s19/a/t_augmenticon_worththewait.webp",
   "특성 사다리": "icons/s19/a/t_augmenticon_trait_ladder.webp",
   "3/4박자": "icons/s19/a/t_augmenticon_3_4_time.webp",
-  "가지 뻗기": "icons/s19/a/t_augmenticon_branchingout.webp",
+  "탐사": "icons/s19/a/t_augmenticon_expedition.webp",
   "치트 코드": "icons/s19/a/t_augmenticon_cheatcode.webp",
   "큰 꾸러미": "icons/s19/a/t_augmenticon_biggrabbag_gold_big.webp",
   "불멸로 남을 무대": "icons/s19/a/t_augmenticon_forever_immortalized_in_theater.webp",
@@ -1270,12 +1262,13 @@
   "마트료시카 모루": "icons/s19/a/t_augmenticon_nestinganvils.webp",
   "비치 팝 왕관": "icons/s19/a/t_augmenticon_beachpop_crown.webp",
   "재즈 왕관": "icons/s19/a/t_augmenticon_jazz_crown.webp",
-  "짜릿한 사나이": "icons/s19/a/t_augmenticon_forever_hes_electric.webp",
   "시동 걸기": "icons/s19/a/t_augmenticon_kickstart.webp",
   "행운의 기운+": "icons/s19/a/t_augmenticon_feelinglucky.webp",
   "치명타 룬+": "icons/s19/a/t_augmenticon_crit_quintessence.webp",
   "미친 과학": "icons/s19/a/t_augmenticon_mad_science.webp",
   "즈롯 차원문": "icons/s19/a/t_augmenticon_zzrot_portal.webp",
+  "탱커 수습생": "icons/s19/a/t_augmenticon_tank_apprentice.webp",
+  "난도질": "icons/s19/a/t_augmenticon_death_by_a_thousand_cuts.webp",
   "증강된 힘": "icons/s19/a/t_augmenticon_augmentedpower.webp",
   "예비 활": "icons/s19/a/t_augmenticon_backupbows.webp",
   "4/4박자": "icons/s19/a/t_augmenticon_4_4_time.webp",
@@ -1310,7 +1303,6 @@
   "재결합 공연": "icons/s19/a/t_augmenticon_reunion_show_i_ii.webp",
   "은수저": "icons/s19/a/t_augmenticon_silverspoon_gold_big.webp",
   "기묘한 이중주": "icons/s19/a/t_augmenticon_duet.webp",
-  "탱커 수습생": "icons/s19/a/t_augmenticon_tank_apprentice.webp",
   "원거리 딜러 수습생": "icons/s19/a/t_augmenticon_marksman_apprentice.webp",
   "젊음, 광란, 자유": "icons/s19/a/t_augmenticon_youngandwildandfree.webp",
   "탑": "icons/s19/a/t_augmenticon_thetower.webp",
@@ -1331,7 +1323,6 @@
   "도전자의 은총": "icons/s19/a/t_augmenticon_challengersgrace.webp",
   "인지 과부하": "icons/s19/a/t_augmenticon_cognitiveoverload.webp",
   "동료 제작": "icons/s19/a/t_augmenticon_constructacompanion.webp",
-  "난도질": "icons/s19/a/t_augmenticon_death_by_a_thousand_cuts.webp",
   "사신": "icons/s19/a/t_augmenticon_deathbringer.webp",
   "이거나 들어봐": "icons/s19/a/t_augmenticon_dig_on_this.webp",
   "전기 충전 II": "icons/a/t_augmenticon_electrocharge-i.webp",
@@ -1402,7 +1393,6 @@
   "레벨 업!": "icons/s19/a/t_augmenticon_levelup_gold_big.webp",
   "하나로 뭉치는 거지": "icons/s19/a/t_augmenticon_westicktogeter.webp",
   "무작위 상자": "icons/s19/a/t_augmenticon_blindbox.webp",
-  "물린 자국": "icons/s19/a/t_augmenticon_bite_marks.webp",
   "판도라의 아이템 II": "icons/s19/a/t_augmenticon_pandorasitems.webp",
   "판도라의 아이템 II++": "icons/s19/a/t_augmenticon_pandorasitems.webp",
   "판도라의 아이템 II+": "icons/s19/a/t_augmenticon_pandorasitems.webp",
@@ -1447,6 +1437,7 @@
   "기묘한 이중주 II": "icons/s19/a/t_augmenticon_duet.webp",
   "펀치라인": "icons/s19/a/t_augmenticon_punch_line.webp",
   "티버! 무대가 안 보여": "icons/s19/a/t_augmenticon_annie_augment.webp",
+  "짜릿한 사나이": "icons/s19/a/t_augmenticon_forever_hes_electric.webp",
   "결과 예측": "icons/s19/a/t_augmenticon_calledshot.webp",
   "부식": "icons/s19/a/t_augmenticon_corrosion.webp",
   "하나, 둘, 셋": "icons/s19/a/t_augmenticon_onetwosthree.webp",
@@ -1499,6 +1490,7 @@
   "Ionic Spark 왕관": "icons/s19/a/t_augmenticon_ionicspark_crown.webp",
   "스타 제조기 머리띠": "icons/s19/a/t_augmenticon_hitmaker_crown.webp",
   "춤추고 뛰놀기": "icons/s19/a/t_augmenticon_dancin__n_prancin_.webp",
+  "물린 자국": "icons/s19/a/t_augmenticon_bite_marks.webp",
   "불멸의 영웅": "icons/s19/a/t_augmenticon_the_immortal_journey.webp",
   "펜타킬 프리즘 투어": "icons/s19/a/t_augmenticon_pentakill_prismatic_tour.webp",
   "펜타킬 프리즘 투어+": "icons/s19/a/t_augmenticon_pentakill_prismatic_tour.webp",
