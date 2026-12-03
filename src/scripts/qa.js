@@ -640,7 +640,8 @@ function fresh(file, key, hours) {
     if (dcPage) {
       await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(500);
       const pick = await pg.evaluate(() => { const ls = [...document.querySelectorAll('#dc-list li[data-no]')].filter(x => x.dataset.no !== '9999999'); const c = ls.find(x => x.querySelector('.dc-cmt')) || ls[0]; c.querySelector('a').click(); return c.dataset.no; });
-      await pg.waitForTimeout(4000);
+      // 디시가 느린 때가 있어 제목이 뜰 때까지 최대 15초 (2026-12-01·12-03 '불러오는 중'으로 두 번 실패)
+      for (let k = 0; k < 15; k++) { await pg.waitForTimeout(1000); if (k >= 3 && await pg.evaluate(() => !!((document.querySelector('.dc-view .dc-vt') || {}).textContent || '').trim())) break; }
       const v = await pg.evaluate(() => { const v = document.querySelector('.dc-view'); if (!v) return null; return { t: (v.querySelector('.dc-vt') || {}).textContent || '', body: (v.querySelector('.dc-vtext') || {}).textContent || '', imgs: v.querySelectorAll('.dc-vtext img').length, cm: v.querySelectorAll('.dc-cm li:not(.dc-cnone)').length, cmh: (v.querySelector('.dc-ch b') || {}).textContent || '', err: (v.querySelector('.dc-empty') || {}).textContent || '', sw: v.scrollWidth, w: v.clientWidth }; });
       if (!v) fail('롤체갤 글: 눌러도 앱 안에서 안 열림');
       else {
@@ -2237,6 +2238,49 @@ function fresh(file, key, hours) {
     { const w = await wrapOf(pw); if (w && w.length) fail('v3.12.0 [WEB/1280] 메타: 짧은 글 꺾임 ' + [...new Set(w)].slice(0, 4).join(', ')); }
     if (errsW.length) fail('v3.12.0 [WEB/1280]: 페이지 오류 ' + errsW.slice(0, 2).join(' ; '));
     await pw.close();
+  });
+  // v3.14.2 19.1b·본섭 전환 후속 정리 회귀 검사 (rank_hist 시즌 격리·8렙 60XP·도감 보상표/아칼리/야수의 두루마리·패치 탭 19.1b)
+  task(['rank', 's19', 'numbers', 'patch'], async () => {
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; });
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/proxy') return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      const f = path.join(SITE, decodeURIComponent(u.pathname));
+      return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    const go = (t) => pg.evaluate((t) => { const a = document.createElement('a'); a.href = '#' + t; document.body.appendChild(a); a.click(); a.remove(); window.scrollTo(0, 0); }, t);
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1600);
+    // 1) 지난 시즌 rank_hist.json이 새 시즌 랭킹 안내에 섞이지 않아야 함
+    const rkh = JSON.parse(fs.readFileSync(path.join(SITE, 'rank_hist.json'), 'utf8'));
+    const curSet = 'set' + String((JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).patch || '19').split('.')[0]);
+    if (rkh.season && rkh.season !== curSet) {
+      await go('rank'); await pg.waitForTimeout(450);
+      const rkNote = await pg.evaluate(() => (document.getElementById('rk-note') || {}).textContent || '');
+      if (/변동은 \d+\/\d+ 대비/.test(rkNote)) fail('v3.14.2 랭킹: 지난 시즌 rank_hist 날짜가 표시됨 (' + rkNote + ')');
+    }
+    // 2) 외울 숫자: 19시즌 8렙 경험치 60
+    await go('numbers'); await pg.waitForTimeout(300);
+    const numTxt = await pg.evaluate(() => (document.getElementById('numbers') || {}).innerText || '');
+    if (!/8렙\s*60/.test(numTxt)) fail('v3.14.2 외울 숫자: 8렙 필요 경험치가 60이 아님');
+    // 3) 19시즌 도감 보상·조우자: 특성 사다리 10~12 삭제, 야수의 두루마리 +4/200, 아칼리 (K/DA) 버튼 동작
+    await go('s19'); await pg.waitForTimeout(350);
+    await pg.evaluate(() => document.querySelector('#s19-view [data-v="guide"]')?.click()); await pg.waitForTimeout(350);
+    const gTxt = await pg.evaluate(() => (document.getElementById('s19-out') || {}).innerText || '');
+    if (/\b10개\s*18골드|\b11개\s*전략가/.test(gTxt)) fail('v3.14.2 도감 보상표: 삭제된 특성 사다리 10·11·12 구간 잔존');
+    await pg.evaluate(() => [...document.querySelectorAll('#s19-tools button')].find(b => b.textContent.includes('프리즘·유틸'))?.click()); await pg.waitForTimeout(300);
+    const uTxt = await pg.evaluate(() => (document.getElementById('s19-out') || {}).innerText || '');
+    if (/\+250/.test(uTxt) || !/\+200/.test(uTxt)) fail('v3.14.2 도감 야수의 두루마리: 10렙 +200 XP 반영 누락');
+    const akBtn = await pg.evaluate(() => { const el = document.querySelector('#s19-out [data-unit="아칼리 (K/DA)"]'); return !!(el && el.querySelector('img')); });
+    if (!akBtn) fail('v3.14.2 도감 유틸 기물표: 아칼리 (K/DA) 아이콘·링크 누락');
+    // 4) 패치 탭: 19.1b 표시
+    await go('patch'); await pg.waitForTimeout(300);
+    const pTxt = await pg.evaluate(() => (document.getElementById('patch') || {}).innerText || '');
+    if (!/19\.1b/.test(pTxt)) fail('v3.14.2 패치 탭: 19.1b 추가 패치 내용 누락');
+    if (errs.length) fail('v3.14.2 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
+    await pg.close();
   });
   // 동시에 4개씩 (대부분 I/O·대기 시간이라 겹쳐 돌리면 빨라진다)
   { let next = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (next < tasks.length) { const fn = tasks[next++]; try { await fn(); } catch (e) { fail('검사 중 오류: ' + String(e.message || e).split('\n')[0].slice(0, 160)); } } })); }

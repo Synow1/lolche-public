@@ -203,7 +203,7 @@ def main():
     actions = []
     old_set = str(st.get("metatft") or st.get("patch") or "").split(".")[0]
     if live != st.get("patch"):
-        keep = {k: st[k] for k in ("set_started", "esports_done", "esports_news_urls") if k in st}
+        keep = {k: st[k] for k in ("set_started", "newset_done", "esports_done", "esports_news_urls", "friends_done", "pbe_release", "pbe_since", "pbe_builds", "tftflow_labels") if k in st}
         st = {"patch": live, "detected": today.isoformat(), "metatft": metatft, "lolchess": lolchess, **keep}
         actions.append("notify")
     # 새 세트: MetaTFT 통계 패치 앞자리가 바뀐 날 (setinfo.py가 이 값으로 세트를 정한다). 지난 세트 이름·아이콘(oldsets)을 다시 만들고,

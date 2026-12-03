@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612030839">
+<meta name="lolche-web" content="202612031004">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -144,6 +144,7 @@ nav.tabs { display: none; }
 .tile2:active { transform: scale(.97); }
 .pdate { font-size: var(--fs-s); font-weight: 500; color: var(--muted); margin-left: 4px; }
 .plist { font-size: var(--fs-b); }
+#patch td:first-child { white-space: nowrap; }
 .about { font-size: var(--fs-s); color: var(--muted); line-height: 1.7; }
 .about b { color: var(--ink); font-weight: 600; }
 .vlog { margin-top: 10px; font-size: var(--fs-m); }
@@ -3051,7 +3052,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   body:not(.overlay) .pcdk-chip.ch-pw.r3 { --chc: var(--pl3); }
   body:not(.overlay) .pcdk-chip.ch-pw.r4 { --chc: var(--pl4); }
   body:not(.overlay) .dk-pwh-u:hover { color: var(--accent2); }
-  body:not(.overlay) .s19-ewarn, body:not(.overlay) .ag-best-b, body:not(.overlay) .ag-cmp-t small, body:not(.overlay) .ag-cmp-dks > small, body:not(.overlay) .ag-cmp-dk, body:not(.overlay) .lb-cmpbtn, body:not(.overlay) .lb-cmpsub, body:not(.overlay) .lb-cmpr, body:not(.overlay) .rk-rn, body:not(.overlay) .rk-rt4, body:not(.overlay) .rk-gf-cnt, body:not(.overlay) .ev-tags span, body:not(.overlay) .ev-kr, body:not(.overlay) .ev-kpis span, body:not(.overlay) .esp-news-box > summary small, body:not(.overlay) .esp-news-d, body:not(.overlay) .esp-news-k, body:not(.overlay) .esp-news-desc, body:not(.overlay) .hm-esp-b, body:not(.overlay) .hm-esp-m small, body:not(.overlay) #esports .esp-win small, body:not(.overlay) #esports .now-row small, body:not(.overlay) #esports .ev-meta, body:not(.overlay) .ab-dsw button, body:not(.overlay) .dk-xm small, body:not(.overlay) .dk-xgo, body:not(.overlay) .dk-stars-h small, body:not(.overlay) .dk-stchip small, body:not(.overlay) .dk-stlv, body:not(.overlay) .mt-s2, body:not(.overlay) .tfa-star, body:not(.overlay) .dk-pwchip, body:not(.overlay) .dk-pwhd small, body:not(.overlay) .dk-pwttl, body:not(.overlay) .dk-pwpr, body:not(.overlay) .dk-pwinf small, body:not(.overlay) .dk-pwsub, body:not(.overlay) .dk-pwemp, body:not(.overlay) .dk-pwdet > summary, body:not(.overlay) .dk-pwh-u, body:not(.overlay) .dk-pwh-st, body:not(.overlay) .dk-pwnote { font-size: 12px; }
+  body:not(.overlay) .s19-ewarn, body:not(.overlay) .ag-best-b, body:not(.overlay) .ag-cmp-t small, body:not(.overlay) .ag-cmp-dks > small, body:not(.overlay) .ag-cmp-dk, body:not(.overlay) .lb-cmpbtn, body:not(.overlay) .lb-cmpsub, body:not(.overlay) .lb-cmpr, body:not(.overlay) .rk-rn, body:not(.overlay) .rk-rt4, body:not(.overlay) .rk-gf-cnt, body:not(.overlay) .ev-tags span, body:not(.overlay) .ev-kr, body:not(.overlay) .ev-kpis span, body:not(.overlay) .esp-news-box > summary small, body:not(.overlay) .esp-news-d, body:not(.overlay) .esp-news-k, body:not(.overlay) .esp-news-desc, body:not(.overlay) .hm-esp-b, body:not(.overlay) .hm-esp-m small, body:not(.overlay) #esports .esp-win small, body:not(.overlay) #esports .now-row small, body:not(.overlay) #esports .ev-meta, body:not(.overlay) .ab-dsw button, body:not(.overlay) .dk-xm small, body:not(.overlay) .dk-xgo, body:not(.overlay) .dk-stars-h small, body:not(.overlay) .dk-stchip small, body:not(.overlay) .dk-stlv, body:not(.overlay) .mt-s2, body:not(.overlay) .tfa-star, body:not(.overlay) .dk-pwchip, body:not(.overlay) .dk-pwhd small, body:not(.overlay) .dk-pwttl, body:not(.overlay) .dk-pwpr, body:not(.overlay) .dk-pwinf small, body:not(.overlay) .dk-pwsub, body:not(.overlay) .dk-pwemp, body:not(.overlay) .dk-pwlbl, body:not(.overlay) .dk-pwt, body:not(.overlay) .dk-pwdet > summary, body:not(.overlay) .dk-pwh-u, body:not(.overlay) .dk-pwh-st, body:not(.overlay) .dk-pwnote { font-size: 12px; }
 }
 </style>
 
@@ -3501,7 +3502,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   <div class="seg rank-seg" role="tablist" aria-label="전적 메뉴"><a href="#rank" aria-selected="false">랭킹·전적</a><a href="#friends" aria-selected="false">친구</a><a href="#power" class="on" aria-selected="true">덱파워</a></div>
   <p class="emb-sub">최종 덱의 강함을 점수로 보여줘요. 100이 평균이고 40점 높을 때마다 확 세져요. 옆에 실제 1등·순방 확률을 같이 적어요. 점수를 누르면 항목별로 볼 수 있어요.</p>
   <div class="pwd" id="pw-chart"></div>
-  <div class="mt-chips" id="pw-src" role="group" aria-label="보기"><button type="button" data-s="top" class="on">18시즌 상위</button><button type="button" data-s="s19">19시즌 PBE</button><button type="button" data-s="win">그마·챌 1등</button></div>
+  <div class="mt-chips" id="pw-src" role="group" aria-label="보기"><button type="button" data-s="top" class="on">19시즌 상위</button><button type="button" data-s="s19" hidden>19시즌 PBE</button><button type="button" data-s="win">그마·챌 1등</button></div>
   <div class="mt-chips" id="pw-band" role="group" aria-label="티어"></div>
   <p class="fnote" id="pw-note"></p>
   <div id="pw-list"><p class="empty">불러오는 중</p></div>
@@ -3771,7 +3772,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       <tbody>
         <tr><td>4렙 / 5렙</td><td class="n">6 / 10</td></tr>
         <tr><td>6렙 / 7렙</td><td class="n">20 / 36</td></tr>
-        <tr><td>8렙</td><td class="n">56</td></tr>
+        <tr><td>8렙</td><td class="n">60</td></tr>
         <tr><td>9렙 / 10렙</td><td class="n">68 / 68</td></tr>
         <tr><td colspan="2" style="color:var(--muted);font-size:var(--fs-s)">라운드마다 +2 XP. 경험치 구매는 4골에 4 XP</td></tr>
       </tbody>
@@ -3833,15 +3834,27 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="patch">
   <div data-set="19">
+    <div data-live="1" hidden>
+      <h2>19.1b <small class="pdate">12/3 추가 패치</small></h2>
+      <p class="plist">출시 직후 긴급 밸런스 조정과 주요 버그 수정이에요</p>
+      <div class="tbl"><table><tbody>
+        <tr><td><b>콜라보</b></td><td>3·4·5스테이지 보상 가치 하향 · 3·4스테이지 3코스트 보상 확률 하향</td></tr>
+        <tr><td><b>하향</b></td><td><span class="u">세라핀</span> 3성 스킬 피해 1240 → <b>1160</b> · <span class="u">아리</span> 여우불 28/42 → <b>27/40</b> · <span class="u">소나</span> K/DA 3회당 마나 재생 30 → <b>22</b>, 최대 마나 220 → <b>240</b></td></tr>
+        <tr><td><b>상향</b></td><td><span class="u">케일</span> 검당 추가 피해 42/63 → <b>45/68</b> · <span class="u">요네</span> 주 대상 타격 50 → <b>60%</b>, 작은 타격 40/60 → <b>42/63</b>, 주 대상 185/280 → <b>200/300</b></td></tr>
+        <tr><td><b>버그 수정</b></td><td><span class="u">쓰레쉬</span> 기본 지속 효과 정상 매혹 · 록 활성 후 죽음의 인도자(지옥의 아이돌) 적용 · <span class="u">로크</span>·<span class="u">브라이어</span> 대상 지정 불가 오류 수정</td></tr>
+      </tbody></table></div>
+    </div>
     <h2 data-pbe="1">19.1 PBE <small class="pdate">12/2 출시 예정</small></h2>
     <h2 data-live="1" hidden>19.1 <small class="pdate">12/2 본섭 출시</small></h2>
     <p class="plist">세트 19 프리즘 투어 · 챔피언 94명(7코스트 포함) · 시너지 50개 · 해금 조건 · 프리즘 퀘스트</p>
     <div class="tbl"><table><tbody>
       <tr data-pbe="1"><td><b>출시 일정</b></td><td>PBE 테스트 진행 중 · 본섭 19.1 패치 <b>12/2</b> 출시 예정 (출시 전 수치는 바뀔 수 있어요)</td></tr>
-      <tr data-live="1" hidden><td><b>출시 일정</b></td><td>세트 19 프리즘 투어 19.1 패치 본섭 라이브 진행 중이에요</td></tr>
+      <tr data-live="1" hidden><td><b>체계 변경</b></td><td>7→8레벨 필요 경험치 56 → <b>60</b> · 1스테이지 조합템 1개 시작 삭제 · 2/3스테이지 전원 2/3코 공동 선택 삭제 · 훈련 봇 체력 550 → <b>650</b></td></tr>
       <tr><td><b>핵심 변화</b></td><td>일부 챔피언은 시너지 별 레벨·아이템·연승 등 <b>해금 조건</b>을 채워야 상점에 등장해요</td></tr>
-      <tr><td><b>프리즘 퀘스트</b></td><td>K/DA · HEARTSTEEL · 펜타킬 · 이온 충격기는 상징 외에도 프리즘 퀘스트 아이템이 있어요</td></tr>
-      <tr><td><b>출시 직전 조정</b></td><td>재즈(1·1.5·2·1.75%)·안무가(9·13·18%)·K/DA(8%)·재주꾼(30%) 하향, 쓰레쉬 해금 클래식 매료 <b>275초</b>, 스미치·파이크·갈리오 하향, 아펠리오스·소나 상향 (12/1 PBE 마지막 빌드)</td></tr>
+      <tr><td><b>프리즘 퀘스트</b></td><td>K/DA · HEARTSTEEL · 펜타킬 · True Damage · Ionic Spark는 전용 퀘스트 증강으로 프리즘 구간에 도달해요</td></tr>
+      <tr data-live="1" hidden><td><b>아이템 개편</b></td><td><span class="it">피바라기</span> 보호막 후 피흡 +15% · <span class="it">푸른 파수꾼</span> 시작 마나 10, 마나 재생 5→6 · <span class="it">크라운가드</span> 회복·보호막 +20% · <span class="it">죽음의 검</span>/<span class="it">라바돈</span> 모든 공격력·주문력 +15% · <span class="it">거인의 결의</span> 최대 중첩 체력 +15%</td></tr>
+      <tr data-live="1" hidden><td><b>증강 조정</b></td><td>특성 사다리 10·11·12 구간 삭제(9→13 직행) · 대출 선지급 22→<b>24골</b> · 유연함 상징당 체력 30→<b>18</b> · 고단수 하향</td></tr>
+      <tr><td><b>출시 직전 조정</b></td><td>재즈(1·1.5·2·1.75%)·안무가(9·13·18%)·K/DA(8%)·재주꾼(30%) 하향, 쓰레쉬 해금 클래식 매료 <b>275초</b>, 스미치·파이크·갈리오 하향, 아펠리오스·소나 상향</td></tr>
       <tr data-pbe="1"><td><b>통계 기준</b></td><td>덱 · 아카데미 · 아이템 · 도감은 <b>19시즌 PBE</b> 기준이며, 랭킹·전적은 12/2 본섭 출시 시 자동 전환돼요</td></tr>
       <tr data-live="1" hidden><td><b>통계 기준</b></td><td>덱 · 챔피언 · 아이템 · 랭킹 · 전적 · 덱파워 모두 <b>19시즌 본섭</b> 기준이에요</td></tr>
     </tbody></table></div>
@@ -8470,16 +8483,17 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     });
   }
 
-  // 1주 변동: 7일 전 순위표 스냅샷(site/rank_hist.json, scripts/snap_rank.py)과 비교
+  // 1주 변동: 7일 전 순위표 스냅샷(site/rank_hist.json, scripts/snap_rank.py)과 비교. 시즌이 다르면 무시
   var RK_HIST = null;
+  function rkHistOk() { return !!(RK_HIST && RK_HIST.players && (!RK_HIST.season || RK_HIST.season === dakSeason())); }
   function rkDelta(p) {
-    if (!RK_HIST || !RK_HIST.players) return null;
+    if (!rkHistOk()) return null;
     var old = RK_HIST.players[p.riot_id.toLowerCase()], lp = p.rating_numeric != null ? p.rating_numeric - 2800 : null;
     if (!old) return { isNew: true };
     return { lp: lp != null ? lp - old[1] : null, rank: old[0] - p.rank };
   }
   function rkSpan() {  // 변동 기준: 7일이면 '1주', 아니면 'N일'
-    var d = RK_HIST && RK_HIST.date ? Math.round((Date.now() - Date.parse(RK_HIST.date + "T12:00:00+09:00")) / 864e5) : 7;
+    var d = rkHistOk() && RK_HIST.date ? Math.round((Date.now() - Date.parse(RK_HIST.date + "T12:00:00+09:00")) / 864e5) : 7;
     return d === 7 ? "1주" : d + "일";
   }
   function rkRow(p) {
@@ -8552,7 +8566,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
   // 한국 랭킹은 탭을 열 때와 보고 있는 동안 3분마다 다시 받는다 (받아둔 쪽수 그대로, 스크롤 유지)
   var rkAt = 0;
-  function rkStamp() { return updAt(rkAt) + " · " + ago(rkAt) + "\n" + (RK_HIST && RK_HIST.date ? "변동은 " + (+RK_HIST.date.slice(5, 7)) + "/" + (+RK_HIST.date.slice(8)) + " 대비 · " : "") + "MetaTFT·롤체지지"; }
+  function rkStamp() { return updAt(rkAt) + " · " + ago(rkAt) + "\n" + (rkHistOk() && RK_HIST.date ? "변동은 " + (+RK_HIST.date.slice(5, 7)) + "/" + (+RK_HIST.date.slice(8)) + " 대비 · " : "") + "MetaTFT·롤체지지"; }
   function rkRefresh(force) {
     if (!LIVE || !rkPage || document.hidden || current !== "rank" || document.getElementById("rk-board").hidden) return;
     if (!force && Date.now() - rkAt < 170000) return;
@@ -9488,7 +9502,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   function deckPwMain(dp) {
     if (!dp || !dp.std || dp.std.pw == null) return null;
     var e = dp.emp, c = dp.cap;
-    if (e && e.g != null) return { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4, src: "g", n: e.gn, lab: "순방" }  // 폰 목록 칸이 좁아 두 글자 (상세·PC는 "순방 판");
+    if (e && e.g != null) return { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4, src: "g", n: e.gn, lab: "순방" };  // 폰 목록 칸이 좁아 두 글자 (상세·PC는 "순방 판")
     if (c && c.pw != null) return { pw: c.pw, pred: c.pred, p1: c.p1, p4: c.p4, src: "cap", lab: "고점" };
     return { pw: dp.std.pw, pred: dp.std.pred, p1: dp.std.p1, p4: dp.std.p4, src: "std", lab: "완성" };
   }
@@ -12201,7 +12215,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     var list = mode === "guide" ? guides : all;
     if (guides.length && all.length) {
       var seg = el("div", "seg2 s19-dmode");
-      [["guide", "추천 덱 (" + guides.length + ")"], ["all", "PBE 전체 통계 (" + all.length + ")"]].forEach(function (x) {
+      [["guide", "추천 덱 (" + guides.length + ")"], ["all", (s19IsPbe() ? "PBE 전체 통계 (" : "전체 통계 (") + all.length + ")"]].forEach(function (x) {
         var b = el("button", x[0] === mode ? "on" : null, x[1]); b.type = "button";
         b.addEventListener("click", function () { s19St.dm = x[0]; s19Save(); s19Render(); });
         seg.appendChild(b);
@@ -12211,7 +12225,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     s19Search(tools, "19시즌 덱·챔피언·시너지 검색 (초성 가능)");
     s19Chips(tools, [["avg", "평균 등수순"], ["win", "승률순"], ["plays", "인기순"]], s19St.ds || "avg", function (v) { s19St.ds = v; });
     if (!list.length) { out.appendChild(el("p", "empty", "19시즌 추천 덱 데이터를 불러오는 중이에요")); return; }
-    var metaLine = (mode === "guide" ? "롤체지지 추천 배치 · " : "") + "MetaTFT PBE " + (S19.decksPlays ? S19.decksPlays.toLocaleString() + "판 분석" : list.length + "개 덱");
+    var metaLine = (mode === "guide" ? "롤체지지 추천 배치 · " : "") + (s19IsPbe() ? "MetaTFT PBE " : "MetaTFT ") + (S19.decksPlays ? S19.decksPlays.toLocaleString() + "판 분석" : list.length + "개 덱");
     var upd = el("div", "mt-upd s19-upd"), note = el("span", null, metaLine + (S19.decksUpdated ? "\n" + updAt(S19.decksUpdated) + " · " + ago(Date.parse(S19.decksUpdated)) : ""));
     upd.appendChild(note);
     if (LIVE && S19.decks && S19.decks.length) { var rb = el("button", null, "새로고침"); rb.type = "button"; rb.addEventListener("click", function () { s19Refresh(rb, note); }); upd.appendChild(rb); }
@@ -12275,7 +12289,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     if (code) {
       var cb = codeButton(code, "팀 코드 복사", "codebtn big s19-code", s19CodeMiss(d.u.map(function (x) { return x.k; }))); b.appendChild(cb);
       var miss = d.u.filter(function (x) { var u = s19Unit(x.k); return u && !u.tp; }).map(function (x) { return s19Unit(x.k).n; });
-      b.appendChild(el("p", "s19-codenote", "19시즌 팀 플래너용 코드예요" + (miss.length ? ". " + miss.join(", ") + "의 코드는 아직 PBE에 없어서 빠져요" : "")));
+      b.appendChild(el("p", "s19-codenote", "19시즌 팀 플래너용 코드예요" + (miss.length ? ". " + miss.join(", ") + "의 코드는 아직 등록되지 않아 빠져요" : "")));
     }
     var loadBtn = el("button", "s19-sqact on", "19시즌 스쿼드 빌더로 불러오기"); loadBtn.type = "button";
     loadBtn.addEventListener("click", function () {
@@ -12355,14 +12369,14 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       ul.appendChild(row);
     });
     uc.appendChild(ul); b.appendChild(uc);
-    b.appendChild(el("p", "fnote", (d.guide ? "배치 롤체지지 · 통계 MetaTFT PBE" : "출처 MetaTFT PBE") + " · 패치 전 수치와 조합은 바뀔 수 있어요"));
+    b.appendChild(el("p", "fnote", (d.guide ? "배치 롤체지지 · 통계 MetaTFT" : "출처 MetaTFT") + (s19IsPbe() ? " PBE · 패치 전 수치와 조합은 바뀔 수 있어요" : "")));
   }
   function s19OpenDeck(d) {
-    var subTxt = "19시즌 PBE" + (d.tier ? " · " + d.tier + "티어" : "") + (d.plays ? " · " + d.plays.toLocaleString() + "판" : "");
+    var subTxt = (s19IsPbe() ? "19시즌 PBE" : "19시즌") + (d.tier ? " · " + d.tier + "티어" : "") + (d.plays ? " · " + d.plays.toLocaleString() + "판" : "");
     fsOpen(d.n, subTxt, function (b) { s19DeckDetailBody(b, d); }, "19시즌");
   }
 
-  // 개요: 숫자 한눈에, PBE 추천 덱 TOP 3, 빠른 스쿼드 빌더, 학습 순서, 7코스트, 복각 시너지, 핵심 규칙
+  // 개요: 숫자 한눈에, 추천 덱 TOP 3, 빠른 스쿼드 빌더, 학습 순서, 7코스트, 복각 시너지, 핵심 규칙
   function s19Home(out) {
     var U = S19.units, D = (S19.guides && S19.guides.length) ? S19.guides : (S19.decks || []), kp = el("div", "s19-kpi");
     [[D.length ? "추천 덱" : "신규 증강", D.length || S19.augs.filter(function (a) { return a.new; }).length, D.length ? "decks" : "augs"],
@@ -12375,7 +12389,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     out.appendChild(kp);
     if (D.length) {
       var dh = el("div", "hm-bh s19-dtop");
-      dh.appendChild(el("h3", null, "PBE 추천 덱 상위권"));
+      dh.appendChild(el("h3", null, s19IsPbe() ? "PBE 추천 덱 상위권" : "추천 덱 상위권"));
       var dm = el("button", "hm-more", "전체 " + D.length + "개 ›"); dm.type = "button";
       dm.addEventListener("click", function () { s19Go("decks"); });
       dh.appendChild(dm); out.appendChild(dh);
@@ -12421,7 +12435,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     [["해금", "일부 챔피언은 조건(시너지 별 레벨 총합, 아이템 장착, 연승 등)을 달성해야 상점에 등장해요. 알리스타·징크스처럼 7레벨부터 조건이 집계되는 챔피언도 있어요"],
      ["프리즘 퀘스트", "K/DA·HEARTSTEEL·펜타킬·Ionic Spark는 상징 외에도 프리즘 퀘스트 아이템이 있어요"],
      ["고유 시너지", "챔피언 1명만 보유한 전용 시너지예요. 필드에 배치하는 즉시 활성화돼요"],
-     ["출처", "MetaTFT PBE 원문·덱 통계와 롤체지지 한국어 데이터예요"]].forEach(function (x) { var li = el("li"); li.appendChild(el("b", null, x[0])); li.appendChild(document.createTextNode(" " + x[1])); ul.appendChild(li); });
+     ["출처", (s19IsPbe() ? "MetaTFT PBE 원문·덱 통계와" : "MetaTFT 원문·덱 통계와") + " 롤체지지 한국어 데이터예요"]].forEach(function (x) { var li = el("li"); li.appendChild(el("b", null, x[0])); li.appendChild(document.createTextNode(" " + x[1])); ul.appendChild(li); });
     rules.appendChild(ul); hgrid.appendChild(rules);
     out.appendChild(hgrid);
   }
@@ -12783,12 +12797,11 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     {
       title: "특성 사다리 (프리즘 증강) 보상표",
       sub: "상징 1개 지급 · 전투마다 비고유 특성 수 목표 달성 시 보상 후 다음 단계로 상승",
-      tip: "1명 활성 특성(HEARTSTEEL 알룬, R&B 멜)과 3특성 직스가 핵심이에요. 9렙 상징 없이 최대 13개, 상징 1개로 14개까지 열려요.",
+      tip: "19.1 패치에서 10·11·12 구간이 삭제돼 9개 다음 바로 13개 보상으로 넘어가요. 1명 활성 특성(HEARTSTEEL 알룬, R&B 멜)과 3특성 직스가 핵심이에요.",
       rows: [
         ["2개", "1골드 + 재조합기"], ["3개", "3골드"], ["4개", "5골드"], ["5개", "조합 아이템 1"],
         ["6개", "7골드 또는 3코 2명"], ["7개", "재료 모루 + 2골드"], ["8개", "서로 다른 재료 2 또는 완성템 모루"],
-        ["9개", "5코 3명 + 20골드 + 행운의 상자"], ["10개", "18골드"], ["11개", "전략가의 왕관·망토·방패 중 1"],
-        ["12개", "행운의 상자 + 4코 3명"], ["13개", "30골드 + 제거기 + 찬란한 도장 + 복제기"], ["14개", "걸작 업그레이드 + 10골드"]
+        ["9개", "5코 3명 + 20골드 + 행운의 상자"], ["13개", "30골드 + 제거기 + 찬란한 도장 + 복제기"], ["14개", "걸작 업그레이드 + 10골드"]
       ]
     }
   ];
@@ -12804,7 +12817,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     ["4.44%", "골든 프렐류드 (아리)", "Golden Prelude", "첫 2-1 증강이 골드 등급으로 고정", ""],
     ["4.44%", "그웬의 선물 (그웬)", "Gwen's Gifts", "그웬의 가위(특수 조합템·선물) 지급", ""],
     ["4.44%", "아이템 대장간", "Item Forge", "3-3에 완성 아이템 2개와 재조합기 2개 지급", ""],
-    ["4.44%", "리롤 구독 (티모)", "Reroll Subscription", "매 스테이지 상점 무료 새로고침 지급", "19.1c 추가"],
+    ["4.44%", "리롤 구독 (티모)", "Reroll Subscription", "매 스테이지 상점 무료 새로고침 지급", ""],
     ["4.44%", "바위게 파티 (바위게)", "Scuttle Party", "크립 라운드가 바위게로 바뀌어 골드·템 대량 드롭", "프리즘 투어 제외"],
     ["3.70%", "2코스트 시작", "2-Cost Start", "2코스트 챔피언 1명으로 시작", ""],
     ["3.70%", "3코스트 시작", "3-Cost Start", "3코스트 챔피언 1명으로 시작", ""],
@@ -12831,7 +12844,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     { kind: "파쇄 (마저 깎기)", units: ["말자하"], note: "말자하 스킬 마법 저항력 30% 파쇄" },
     { kind: "파열 (방어력 깎기)", units: [], note: "방어력 깎기 기물이 없어요. AD 덱은 최후의 속삭임·저녁갑주를 직접 챙기세요." },
     { kind: "약화 (적 피해 감소)", units: ["릴리아", "가렌"], note: "릴리아 10% · 가렌 10% · 클래식 시너지 매료된 적 10%" },
-    { kind: "취약 (받는 피해 증가)", units: ["아칼리"], note: "K/DA 아칼리 취약 10%" },
+    { kind: "취약 (받는 피해 증가)", units: ["아칼리 (K/DA)"], note: "K/DA 아칼리 취약 10%" },
     { kind: "자체 관통", units: ["제리", "요네", "이블린"], note: "제리 방무 40% · 요네 방무 25%(최애) · 이블린 마저 40% 무시" }
   ];
   var S19_HERO_AUGS = [
@@ -12843,7 +12856,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     ["펀치라인", "실버", "세트", "AD 전사 · 펀치로 적 처형 후 멀리 날림"]
   ];
   var S19_SPEC_ITEMS = [
-    ["야수의 두루마리", "고풍 전용 · 주의", "플레이어 체력 20%만큼 XP 획득. 승리 시 XP +6(10렙 +250)으로 11렙 달성 가능하지만, 2연패 시 즉시 탈락해요."],
+    ["야수의 두루마리", "고풍 전용 · 주의", "플레이어 체력 20%만큼 XP 획득. 승리 시 XP +4(10렙 +200)로 11렙 달성 가능하지만, 2연패 시 즉시 탈락해요."],
     ["바드의 여행자 나팔", "바드 전용", "스킬 마나 +130 대신 정령을 소환하고 정령 판매 시 경험치를 얻어요. 바드를 대기석으로 내리면 제거돼요."],
     ["문도 박사의 음반 계약", "문도 전용", "계약 아티스트 피해 증폭 +5%, 처치마다 문도 영구 체력 +25를 얻어요."]
   ];

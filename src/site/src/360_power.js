@@ -462,7 +462,7 @@
   function deckPwMain(dp) {
     if (!dp || !dp.std || dp.std.pw == null) return null;
     var e = dp.emp, c = dp.cap;
-    if (e && e.g != null) return { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4, src: "g", n: e.gn, lab: "순방" }  // 폰 목록 칸이 좁아 두 글자 (상세·PC는 "순방 판");
+    if (e && e.g != null) return { pw: e.g, pred: e.gpred, p1: e.gp1, p4: e.gp4, src: "g", n: e.gn, lab: "순방" };  // 폰 목록 칸이 좁아 두 글자 (상세·PC는 "순방 판")
     if (c && c.pw != null) return { pw: c.pw, pred: c.pred, p1: c.p1, p4: c.p4, src: "cap", lab: "고점" };
     return { pw: dp.std.pw, pred: dp.std.pred, p1: dp.std.p1, p4: dp.std.p4, src: "std", lab: "완성" };
   }

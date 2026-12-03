@@ -133,6 +133,7 @@ nav.tabs { display: none; }
 .tile2:active { transform: scale(.97); }
 .pdate { font-size: var(--fs-s); font-weight: 500; color: var(--muted); margin-left: 4px; }
 .plist { font-size: var(--fs-b); }
+#patch td:first-child { white-space: nowrap; }
 .about { font-size: var(--fs-s); color: var(--muted); line-height: 1.7; }
 .about b { color: var(--ink); font-weight: 600; }
 .vlog { margin-top: 10px; font-size: var(--fs-m); }

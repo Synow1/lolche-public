@@ -102,26 +102,27 @@ def load_lookups(setn, cost_p):
         if s19_path.exists():
             s19 = json.loads(s19_path.read_text(encoding="utf-8"))
             for tr in s19.get("traits") or []:
-                tk = bp.nk(tr.get("api") or "")
+                raw_api = tr.get("k") or tr.get("api") or ""
+                tk = bp.nk(raw_api)
                 if not tk:
                     continue
                 tr_ko2k[tr.get("n", "")] = tk
-                tr_api[tk] = tr.get("api", f"TFT{setn}_{tk}")
+                tr_api[tk] = raw_api or f"TFT{setn}_{tk}"
                 tr_steps[tk] = [
                     int(st["m"]) for st in (tr.get("steps") or []) if st.get("m") and st.get("s") != 5
                 ]
             for u in s19.get("units") or []:
-                k = bp.nk(u.get("api") or "")
+                k = bp.nk(u.get("k") or u.get("api") or "")
                 nm = u.get("n", "")
                 c = int(u.get("c") or 0)
                 if not k or not nm or c <= 0 or c > 7:
                     continue
                 ko2id[nm] = k
                 id2c[k] = c
-                id2tr[k] = [tr_ko2k[t] for t in (u.get("tr") or []) if t in tr_ko2k]
+                id2tr[k] = [tr_ko2k[t] for t in (u.get("t") or u.get("tr") or []) if t in tr_ko2k]
                 id2slots[k] = 2 if "BaronNashor" in k else 1
             for it in s19.get("items") or []:
-                ik = bp.nk(it.get("api") or "")
+                ik = bp.nk(it.get("k") or it.get("api") or "")
                 nm = it.get("n", "")
                 if not ik or not nm:
                     continue

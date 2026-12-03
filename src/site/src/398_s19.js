@@ -272,7 +272,7 @@
     var list = mode === "guide" ? guides : all;
     if (guides.length && all.length) {
       var seg = el("div", "seg2 s19-dmode");
-      [["guide", "추천 덱 (" + guides.length + ")"], ["all", "PBE 전체 통계 (" + all.length + ")"]].forEach(function (x) {
+      [["guide", "추천 덱 (" + guides.length + ")"], ["all", (s19IsPbe() ? "PBE 전체 통계 (" : "전체 통계 (") + all.length + ")"]].forEach(function (x) {
         var b = el("button", x[0] === mode ? "on" : null, x[1]); b.type = "button";
         b.addEventListener("click", function () { s19St.dm = x[0]; s19Save(); s19Render(); });
         seg.appendChild(b);
@@ -282,7 +282,7 @@
     s19Search(tools, "19시즌 덱·챔피언·시너지 검색 (초성 가능)");
     s19Chips(tools, [["avg", "평균 등수순"], ["win", "승률순"], ["plays", "인기순"]], s19St.ds || "avg", function (v) { s19St.ds = v; });
     if (!list.length) { out.appendChild(el("p", "empty", "19시즌 추천 덱 데이터를 불러오는 중이에요")); return; }
-    var metaLine = (mode === "guide" ? "롤체지지 추천 배치 · " : "") + "MetaTFT PBE " + (S19.decksPlays ? S19.decksPlays.toLocaleString() + "판 분석" : list.length + "개 덱");
+    var metaLine = (mode === "guide" ? "롤체지지 추천 배치 · " : "") + (s19IsPbe() ? "MetaTFT PBE " : "MetaTFT ") + (S19.decksPlays ? S19.decksPlays.toLocaleString() + "판 분석" : list.length + "개 덱");
     var upd = el("div", "mt-upd s19-upd"), note = el("span", null, metaLine + (S19.decksUpdated ? "\n" + updAt(S19.decksUpdated) + " · " + ago(Date.parse(S19.decksUpdated)) : ""));
     upd.appendChild(note);
     if (LIVE && S19.decks && S19.decks.length) { var rb = el("button", null, "새로고침"); rb.type = "button"; rb.addEventListener("click", function () { s19Refresh(rb, note); }); upd.appendChild(rb); }
@@ -346,7 +346,7 @@
     if (code) {
       var cb = codeButton(code, "팀 코드 복사", "codebtn big s19-code", s19CodeMiss(d.u.map(function (x) { return x.k; }))); b.appendChild(cb);
       var miss = d.u.filter(function (x) { var u = s19Unit(x.k); return u && !u.tp; }).map(function (x) { return s19Unit(x.k).n; });
-      b.appendChild(el("p", "s19-codenote", "19시즌 팀 플래너용 코드예요" + (miss.length ? ". " + miss.join(", ") + "의 코드는 아직 PBE에 없어서 빠져요" : "")));
+      b.appendChild(el("p", "s19-codenote", "19시즌 팀 플래너용 코드예요" + (miss.length ? ". " + miss.join(", ") + "의 코드는 아직 등록되지 않아 빠져요" : "")));
     }
     var loadBtn = el("button", "s19-sqact on", "19시즌 스쿼드 빌더로 불러오기"); loadBtn.type = "button";
     loadBtn.addEventListener("click", function () {
@@ -426,14 +426,14 @@
       ul.appendChild(row);
     });
     uc.appendChild(ul); b.appendChild(uc);
-    b.appendChild(el("p", "fnote", (d.guide ? "배치 롤체지지 · 통계 MetaTFT PBE" : "출처 MetaTFT PBE") + " · 패치 전 수치와 조합은 바뀔 수 있어요"));
+    b.appendChild(el("p", "fnote", (d.guide ? "배치 롤체지지 · 통계 MetaTFT" : "출처 MetaTFT") + (s19IsPbe() ? " PBE · 패치 전 수치와 조합은 바뀔 수 있어요" : "")));
   }
   function s19OpenDeck(d) {
-    var subTxt = "19시즌 PBE" + (d.tier ? " · " + d.tier + "티어" : "") + (d.plays ? " · " + d.plays.toLocaleString() + "판" : "");
+    var subTxt = (s19IsPbe() ? "19시즌 PBE" : "19시즌") + (d.tier ? " · " + d.tier + "티어" : "") + (d.plays ? " · " + d.plays.toLocaleString() + "판" : "");
     fsOpen(d.n, subTxt, function (b) { s19DeckDetailBody(b, d); }, "19시즌");
   }
 
-  // 개요: 숫자 한눈에, PBE 추천 덱 TOP 3, 빠른 스쿼드 빌더, 학습 순서, 7코스트, 복각 시너지, 핵심 규칙
+  // 개요: 숫자 한눈에, 추천 덱 TOP 3, 빠른 스쿼드 빌더, 학습 순서, 7코스트, 복각 시너지, 핵심 규칙
   function s19Home(out) {
     var U = S19.units, D = (S19.guides && S19.guides.length) ? S19.guides : (S19.decks || []), kp = el("div", "s19-kpi");
     [[D.length ? "추천 덱" : "신규 증강", D.length || S19.augs.filter(function (a) { return a.new; }).length, D.length ? "decks" : "augs"],
@@ -446,7 +446,7 @@
     out.appendChild(kp);
     if (D.length) {
       var dh = el("div", "hm-bh s19-dtop");
-      dh.appendChild(el("h3", null, "PBE 추천 덱 상위권"));
+      dh.appendChild(el("h3", null, s19IsPbe() ? "PBE 추천 덱 상위권" : "추천 덱 상위권"));
       var dm = el("button", "hm-more", "전체 " + D.length + "개 ›"); dm.type = "button";
       dm.addEventListener("click", function () { s19Go("decks"); });
       dh.appendChild(dm); out.appendChild(dh);
@@ -492,7 +492,7 @@
     [["해금", "일부 챔피언은 조건(시너지 별 레벨 총합, 아이템 장착, 연승 등)을 달성해야 상점에 등장해요. 알리스타·징크스처럼 7레벨부터 조건이 집계되는 챔피언도 있어요"],
      ["프리즘 퀘스트", "K/DA·HEARTSTEEL·펜타킬·Ionic Spark는 상징 외에도 프리즘 퀘스트 아이템이 있어요"],
      ["고유 시너지", "챔피언 1명만 보유한 전용 시너지예요. 필드에 배치하는 즉시 활성화돼요"],
-     ["출처", "MetaTFT PBE 원문·덱 통계와 롤체지지 한국어 데이터예요"]].forEach(function (x) { var li = el("li"); li.appendChild(el("b", null, x[0])); li.appendChild(document.createTextNode(" " + x[1])); ul.appendChild(li); });
+     ["출처", (s19IsPbe() ? "MetaTFT PBE 원문·덱 통계와" : "MetaTFT 원문·덱 통계와") + " 롤체지지 한국어 데이터예요"]].forEach(function (x) { var li = el("li"); li.appendChild(el("b", null, x[0])); li.appendChild(document.createTextNode(" " + x[1])); ul.appendChild(li); });
     rules.appendChild(ul); hgrid.appendChild(rules);
     out.appendChild(hgrid);
   }
@@ -854,12 +854,11 @@
     {
       title: "특성 사다리 (프리즘 증강) 보상표",
       sub: "상징 1개 지급 · 전투마다 비고유 특성 수 목표 달성 시 보상 후 다음 단계로 상승",
-      tip: "1명 활성 특성(HEARTSTEEL 알룬, R&B 멜)과 3특성 직스가 핵심이에요. 9렙 상징 없이 최대 13개, 상징 1개로 14개까지 열려요.",
+      tip: "19.1 패치에서 10·11·12 구간이 삭제돼 9개 다음 바로 13개 보상으로 넘어가요. 1명 활성 특성(HEARTSTEEL 알룬, R&B 멜)과 3특성 직스가 핵심이에요.",
       rows: [
         ["2개", "1골드 + 재조합기"], ["3개", "3골드"], ["4개", "5골드"], ["5개", "조합 아이템 1"],
         ["6개", "7골드 또는 3코 2명"], ["7개", "재료 모루 + 2골드"], ["8개", "서로 다른 재료 2 또는 완성템 모루"],
-        ["9개", "5코 3명 + 20골드 + 행운의 상자"], ["10개", "18골드"], ["11개", "전략가의 왕관·망토·방패 중 1"],
-        ["12개", "행운의 상자 + 4코 3명"], ["13개", "30골드 + 제거기 + 찬란한 도장 + 복제기"], ["14개", "걸작 업그레이드 + 10골드"]
+        ["9개", "5코 3명 + 20골드 + 행운의 상자"], ["13개", "30골드 + 제거기 + 찬란한 도장 + 복제기"], ["14개", "걸작 업그레이드 + 10골드"]
       ]
     }
   ];
@@ -875,7 +874,7 @@
     ["4.44%", "골든 프렐류드 (아리)", "Golden Prelude", "첫 2-1 증강이 골드 등급으로 고정", ""],
     ["4.44%", "그웬의 선물 (그웬)", "Gwen's Gifts", "그웬의 가위(특수 조합템·선물) 지급", ""],
     ["4.44%", "아이템 대장간", "Item Forge", "3-3에 완성 아이템 2개와 재조합기 2개 지급", ""],
-    ["4.44%", "리롤 구독 (티모)", "Reroll Subscription", "매 스테이지 상점 무료 새로고침 지급", "19.1c 추가"],
+    ["4.44%", "리롤 구독 (티모)", "Reroll Subscription", "매 스테이지 상점 무료 새로고침 지급", ""],
     ["4.44%", "바위게 파티 (바위게)", "Scuttle Party", "크립 라운드가 바위게로 바뀌어 골드·템 대량 드롭", "프리즘 투어 제외"],
     ["3.70%", "2코스트 시작", "2-Cost Start", "2코스트 챔피언 1명으로 시작", ""],
     ["3.70%", "3코스트 시작", "3-Cost Start", "3코스트 챔피언 1명으로 시작", ""],
@@ -902,7 +901,7 @@
     { kind: "파쇄 (마저 깎기)", units: ["말자하"], note: "말자하 스킬 마법 저항력 30% 파쇄" },
     { kind: "파열 (방어력 깎기)", units: [], note: "방어력 깎기 기물이 없어요. AD 덱은 최후의 속삭임·저녁갑주를 직접 챙기세요." },
     { kind: "약화 (적 피해 감소)", units: ["릴리아", "가렌"], note: "릴리아 10% · 가렌 10% · 클래식 시너지 매료된 적 10%" },
-    { kind: "취약 (받는 피해 증가)", units: ["아칼리"], note: "K/DA 아칼리 취약 10%" },
+    { kind: "취약 (받는 피해 증가)", units: ["아칼리 (K/DA)"], note: "K/DA 아칼리 취약 10%" },
     { kind: "자체 관통", units: ["제리", "요네", "이블린"], note: "제리 방무 40% · 요네 방무 25%(최애) · 이블린 마저 40% 무시" }
   ];
   var S19_HERO_AUGS = [
@@ -914,7 +913,7 @@
     ["펀치라인", "실버", "세트", "AD 전사 · 펀치로 적 처형 후 멀리 날림"]
   ];
   var S19_SPEC_ITEMS = [
-    ["야수의 두루마리", "고풍 전용 · 주의", "플레이어 체력 20%만큼 XP 획득. 승리 시 XP +6(10렙 +250)으로 11렙 달성 가능하지만, 2연패 시 즉시 탈락해요."],
+    ["야수의 두루마리", "고풍 전용 · 주의", "플레이어 체력 20%만큼 XP 획득. 승리 시 XP +4(10렙 +200)로 11렙 달성 가능하지만, 2연패 시 즉시 탈락해요."],
     ["바드의 여행자 나팔", "바드 전용", "스킬 마나 +130 대신 정령을 소환하고 정령 판매 시 경험치를 얻어요. 바드를 대기석으로 내리면 제거돼요."],
     ["문도 박사의 음반 계약", "문도 전용", "계약 아티스트 피해 증폭 +5%, 처치마다 문도 영구 체력 +25를 얻어요."]
   ];

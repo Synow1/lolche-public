@@ -807,8 +807,20 @@
    "icon": "icons/i/da_chaliceofpower.webp",
    "recipe": []
   },
+  "란두인의 예언": {
+   "icon": "icons/i/da_randuinsomen.webp",
+   "recipe": []
+  },
+  "즈롯 차원문": {
+   "icon": "icons/i/da_zzrotportal.webp",
+   "recipe": []
+  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
+   "recipe": []
+  },
+  "찬란한 대천사의 지팡이": {
+   "icon": "icons/i/da_archangelsstaffradiant.webp",
    "recipe": []
   },
   "새벽의 방패": {
@@ -857,6 +869,10 @@
   },
   "지옥불 손도끼": {
    "icon": "icons/i/da_artifact_hellfirehatchet.webp",
+   "recipe": []
+  },
+  "지평선의 초점": {
+   "icon": "icons/i/da_artifact_horizonfocus.webp",
    "recipe": []
   },
   "선체분쇄자": {
@@ -935,12 +951,28 @@
    "icon": "icons/i/da_artifact_zhonyasparadox.webp",
    "recipe": []
   },
+  "찬란한 피바라기": {
+   "icon": "icons/i/da_bloodthirsterradiant.webp",
+   "recipe": []
+  },
   "찬란한 푸른 파수꾼": {
    "icon": "icons/i/da_bluebuffradiant.webp",
    "recipe": []
   },
+  "찬란한 덤불 조끼": {
+   "icon": "icons/i/da_bramblevestradiant.webp",
+   "recipe": []
+  },
+  "프리즘 크라운가드": {
+   "icon": "icons/i/da_crownguardradiant.webp",
+   "recipe": []
+  },
   "찬란한 죽음의 검": {
    "icon": "icons/i/da_deathbladeradiant.webp",
+   "recipe": []
+  },
+  "찬란한 밤의 끝자락": {
+   "icon": "icons/i/da_edgeofnightradiant.webp",
    "recipe": []
   },
   "찬란한 가고일 돌갑옷": {
@@ -959,6 +991,10 @@
    "icon": "icons/i/da_handofjusticeradiant.webp",
    "recipe": []
   },
+  "찬란한 마법공학 총검": {
+   "icon": "icons/i/da_hextechgunbladeradiant.webp",
+   "recipe": []
+  },
   "찬란한 무한의 대검": {
    "icon": "icons/i/da_infinityedgeradiant.webp",
    "recipe": []
@@ -973,6 +1009,18 @@
   },
   "찬란한 최후의 속삭임": {
    "icon": "icons/i/da_lastwhisperradiant.webp",
+   "recipe": []
+  },
+  "찬란한 모렐로노미콘": {
+   "icon": "icons/i/da_morellonomiconradiant.webp",
+   "recipe": []
+  },
+  "찬란한 내셔의 이빨": {
+   "icon": "icons/i/da_nashorstoothradiant.webp",
+   "recipe": []
+  },
+  "찬란한 수호자의 맹세": {
+   "icon": "icons/i/da_protectorsvowradiant.webp",
    "recipe": []
   },
   "찬란한 라바돈의 죽음모자": {
@@ -1001,6 +1049,14 @@
   },
   "찬란한 도적의 장갑": {
    "icon": "icons/i/da_thiefsglovesradiant.webp",
+   "recipe": []
+  },
+  "찬란한 거인의 결의": {
+   "icon": "icons/i/da_titansresolve_radiant.webp",
+   "recipe": []
+  },
+  "찬란한 공허의 지팡이": {
+   "icon": "icons/i/da_voidstaffradiant.webp",
    "recipe": []
   },
   "찬란한 워모그의 갑옷": {

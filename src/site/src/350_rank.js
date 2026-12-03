@@ -90,16 +90,17 @@
     });
   }
 
-  // 1주 변동: 7일 전 순위표 스냅샷(site/rank_hist.json, scripts/snap_rank.py)과 비교
+  // 1주 변동: 7일 전 순위표 스냅샷(site/rank_hist.json, scripts/snap_rank.py)과 비교. 시즌이 다르면 무시
   var RK_HIST = null;
+  function rkHistOk() { return !!(RK_HIST && RK_HIST.players && (!RK_HIST.season || RK_HIST.season === dakSeason())); }
   function rkDelta(p) {
-    if (!RK_HIST || !RK_HIST.players) return null;
+    if (!rkHistOk()) return null;
     var old = RK_HIST.players[p.riot_id.toLowerCase()], lp = p.rating_numeric != null ? p.rating_numeric - 2800 : null;
     if (!old) return { isNew: true };
     return { lp: lp != null ? lp - old[1] : null, rank: old[0] - p.rank };
   }
   function rkSpan() {  // 변동 기준: 7일이면 '1주', 아니면 'N일'
-    var d = RK_HIST && RK_HIST.date ? Math.round((Date.now() - Date.parse(RK_HIST.date + "T12:00:00+09:00")) / 864e5) : 7;
+    var d = rkHistOk() && RK_HIST.date ? Math.round((Date.now() - Date.parse(RK_HIST.date + "T12:00:00+09:00")) / 864e5) : 7;
     return d === 7 ? "1주" : d + "일";
   }
   function rkRow(p) {
@@ -172,7 +173,7 @@
 
   // 한국 랭킹은 탭을 열 때와 보고 있는 동안 3분마다 다시 받는다 (받아둔 쪽수 그대로, 스크롤 유지)
   var rkAt = 0;
-  function rkStamp() { return updAt(rkAt) + " · " + ago(rkAt) + "\n" + (RK_HIST && RK_HIST.date ? "변동은 " + (+RK_HIST.date.slice(5, 7)) + "/" + (+RK_HIST.date.slice(8)) + " 대비 · " : "") + "MetaTFT·롤체지지"; }
+  function rkStamp() { return updAt(rkAt) + " · " + ago(rkAt) + "\n" + (rkHistOk() && RK_HIST.date ? "변동은 " + (+RK_HIST.date.slice(5, 7)) + "/" + (+RK_HIST.date.slice(8)) + " 대비 · " : "") + "MetaTFT·롤체지지"; }
   function rkRefresh(force) {
     if (!LIVE || !rkPage || document.hidden || current !== "rank" || document.getElementById("rk-board").hidden) return;
     if (!force && Date.now() - rkAt < 170000) return;
