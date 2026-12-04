@@ -933,7 +933,7 @@ function fresh(file, key, hours) {
     let inj = null, base = null;
     await pg.route('https://lolche.local/**', async (r) => { const u = new URL(r.request().url());
       if (u.pathname === '/proxy') { const t = u.searchParams.get('u'); let body = (await proxyGet(t || '')).toString();
-        if (/Synow-KR1\/league-logs/.test(t) && /page=1\b/.test(t)) { try { const d = JSON.parse(body), L = d.summonerLeagueLogs; base = L[0].slice(); inj = [L[0][0] + 3 * 864e5, L[0][1], L[0][2], Math.max(0, L[0][3] - 20), L[0][4], L[0][5]]; L.unshift(inj); body = JSON.stringify(d); } catch (e) {} }
+        if (/Synow-KR1\/league-logs/.test(t) && /page=1\b/.test(t)) { try { const d = JSON.parse(body), L = d.summonerLeagueLogs; if (L && L.length >= 2) { base = L[0].slice(); inj = [L[0][0] + 3 * 864e5, L[0][1], L[0][2], Math.max(0, L[0][3] - 20), L[0][4], L[0][5]]; L.unshift(inj); body = JSON.stringify(d); } } catch (e) {} }
         return r.fulfill({ status: 200, contentType: 'application/json', body }); }
       if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
       const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
@@ -941,8 +941,8 @@ function fresh(file, key, hours) {
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#rank'; document.body.appendChild(a); a.click(); }); await pg.waitForTimeout(800);
     await pg.evaluate(() => { document.querySelector('#rk-seg [data-v=search]').click(); const i = document.getElementById('rk-q'); i.value = 'Synow#KR1'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); });
     await pg.waitForSelector('.rk-gm', { timeout: 90000 }).catch(() => {}); await pg.waitForTimeout(2500);
-    const g = await pg.evaluate(() => { const c = document.querySelector('.rk-gm'); return c ? [c.querySelector('.gm-pl').textContent, [...c.querySelectorAll('.gm-l1 .lpd')].map(x => x.textContent)] : null; });
-    if (!inj || !g) notes.push('휴면 감소: 전적을 못 받아 검사 건너뜀');
+    const g = await pg.evaluate(() => { const c = [...document.querySelectorAll('.rk-gm')].find(x => /랭크/.test((x.querySelector('.gm-l1 b') || {}).textContent || '')); return c ? [c.querySelector('.gm-pl').textContent, [...c.querySelectorAll('.gm-l1 .lpd')].map(x => x.textContent)] : null; });
+    if (!inj || !g) notes.push('휴면 감소: 랭크 판이 모자라거나 전적을 못 받아 검사 건너뜀');
     else if (inj[3] < base[3]) {
       const pl = +g[0].replace('#', ''), lp = g[1][0] || '';
       if (!g[1].some(x => /휴면/.test(x))) fail('휴면 감소: 판 없이 깎인 LP가 "이후 휴면"으로 따로 안 나옴 (' + g[1].join(' / ') + ')');
@@ -2495,6 +2495,18 @@ function fresh(file, key, hours) {
         return { name: (row.querySelector('.mt-name') || {}).textContent || '', n: c ? +(c.querySelector('b')?.textContent || 0) : 0, cls: c ? c.className : '' };
       });
       if (mtKda && mtKda.n < 9) fail('v3.15.1 메타 덱 K/DA 별 합산 미반영: ' + JSON.stringify(mtKda));
+    }
+    // 5e) v3.15.2 라칸·내셔 남작 다중 해금 조건 '모두 달성'(AND) 표기 검증 ('또는' 금지)
+    {
+      await go('s19'); await pg.waitForTimeout(400);
+      await pg.evaluate(() => document.querySelector('#s19-view [data-v=unlock]')?.click()); await pg.waitForTimeout(350);
+      const unlChk = await pg.evaluate(() => {
+        const cards = [...document.querySelectorAll('#s19-out .s19-ul')];
+        return cards.filter(c => /라칸|내셔 남작/.test(c.textContent || '')).map(c => ({ txt: (c.textContent || '').trim() }));
+      });
+      if (unlChk.length < 2 || unlChk.some(x => x.txt.includes('또는') || !x.txt.includes('모두 달성'))) {
+        fail('v3.15.2 다중 해금 조건(라칸·내셔 남작) 표기 이상: ' + JSON.stringify(unlChk));
+      }
     }
     // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
     const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612041000">
+<meta name="lolche-web" content="202612041031">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -12614,7 +12614,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       unls.forEach(function (u) {
         var row = el("div", "s19-bunl-r");
         row.appendChild(el("b", null, u.n + (u.unl.lv ? " (" + u.unl.lv + "렙↑)" : "")));
-        row.appendChild(el("span", null, u.unl.c.join(" 또는 ")));
+        row.appendChild(el("span", null, u.unl.c.join(" + ") + (u.unl.c.length > 1 ? " (모두 달성)" : "")));
         ub.appendChild(row);
       });
       b.appendChild(ub);
@@ -12851,8 +12851,8 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       });
       b.appendChild(sqb);
       if (u.unl) {
-        var ub = el("div", "note gold s19-unl"); ub.appendChild(el("b", null, "해금 조건" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "")));
-        u.unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (u.unl.c.length > 1 ? (i ? "또는 " : "") : "") + c)); }); b.appendChild(ub);
+        var ub = el("div", "note gold s19-unl"); ub.appendChild(el("b", null, "해금 조건" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "") + (u.unl.c.length > 1 ? " (모두 달성)" : "")));
+        u.unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (u.unl.c.length > 1 ? (i + 1) + ". " : "") + c)); }); b.appendChild(ub);
       }
       var statsBlock = typeof buildUnitStatsBlock === "function" ? buildUnitStatsBlock(u.n, { mode: "full", closeFn: closeFs }) : null;
       if (statsBlock) {
@@ -12894,8 +12894,8 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       var main = el("button", "s19-ul-main"); main.type = "button";
       main.appendChild(s19Pic(u, 44));
       var m = el("div", "s19-ulm"); m.appendChild(el("b", null, u.n + " "));
-      m.firstChild.appendChild(el("small", null, u.c + "코" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "")));
-      u.unl.c.forEach(function (c, i) { m.appendChild(el("p", null, (u.unl.c.length > 1 && i ? "또는 " : "") + c)); });
+      m.firstChild.appendChild(el("small", null, u.c + "코" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "") + (u.unl.c.length > 1 ? " · 모두 달성" : "")));
+      u.unl.c.forEach(function (c, i) { m.appendChild(el("p", null, (u.unl.c.length > 1 ? (i + 1) + ". " : "") + c)); });
       main.appendChild(m); main.addEventListener("click", function () { s19OpenUnit(u); });
       var chk = el("button", "s19-ul-chk" + (s19UlDone[u.k] ? " on" : ""), s19UlDone[u.k] ? "✓" : ""); chk.type = "button";
       chk.setAttribute("aria-label", u.n + " 암기 체크");
@@ -12976,7 +12976,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       unls.forEach(function (u) {
         var row = el("div", "s19-bunl-r");
         row.appendChild(el("b", null, u.n + (u.unl.lv ? " (" + u.unl.lv + "렙↑)" : "")));
-        row.appendChild(el("span", null, u.unl.c.join(" 또는 ")));
+        row.appendChild(el("span", null, u.unl.c.join(" + ") + (u.unl.c.length > 1 ? " (모두 달성)" : "")));
         ub.appendChild(row);
       });
       top.appendChild(ub);
@@ -13892,8 +13892,8 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     // 해금 챔피언이면 조건부터 (2026-11-21 사용자: "누르면 해금 조건도 챔 정보에"). 도감 챔피언 화면과 같은 상자
     var unl = unlockOf(base);
     if (unl) {
-      var ub = el("div", "note gold s19-unl sh-unl"); ub.appendChild(el("b", null, "해금 조건" + (unl.lv ? " · " + unl.lv + "레벨부터" : "")));
-      unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (unl.c.length > 1 ? (i ? "또는 " : "") : "") + c)); });
+      var ub = el("div", "note gold s19-unl sh-unl"); ub.appendChild(el("b", null, "해금 조건" + (unl.lv ? " · " + unl.lv + "레벨부터" : "") + (unl.c.length > 1 ? " (모두 달성)" : "")));
+      unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (unl.c.length > 1 ? (i + 1) + ". " : "") + c)); });
       box.appendChild(ub);
     }
     if (u) {

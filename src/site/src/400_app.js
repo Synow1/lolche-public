@@ -124,8 +124,8 @@
     // 해금 챔피언이면 조건부터 (2026-11-21 사용자: "누르면 해금 조건도 챔 정보에"). 도감 챔피언 화면과 같은 상자
     var unl = unlockOf(base);
     if (unl) {
-      var ub = el("div", "note gold s19-unl sh-unl"); ub.appendChild(el("b", null, "해금 조건" + (unl.lv ? " · " + unl.lv + "레벨부터" : "")));
-      unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (unl.c.length > 1 ? (i ? "또는 " : "") : "") + c)); });
+      var ub = el("div", "note gold s19-unl sh-unl"); ub.appendChild(el("b", null, "해금 조건" + (unl.lv ? " · " + unl.lv + "레벨부터" : "") + (unl.c.length > 1 ? " (모두 달성)" : "")));
+      unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (unl.c.length > 1 ? (i + 1) + ". " : "") + c)); });
       box.appendChild(ub);
     }
     if (u) {

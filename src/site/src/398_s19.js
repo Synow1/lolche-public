@@ -397,7 +397,7 @@
       unls.forEach(function (u) {
         var row = el("div", "s19-bunl-r");
         row.appendChild(el("b", null, u.n + (u.unl.lv ? " (" + u.unl.lv + "렙↑)" : "")));
-        row.appendChild(el("span", null, u.unl.c.join(" 또는 ")));
+        row.appendChild(el("span", null, u.unl.c.join(" + ") + (u.unl.c.length > 1 ? " (모두 달성)" : "")));
         ub.appendChild(row);
       });
       b.appendChild(ub);
@@ -634,8 +634,8 @@
       });
       b.appendChild(sqb);
       if (u.unl) {
-        var ub = el("div", "note gold s19-unl"); ub.appendChild(el("b", null, "해금 조건" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "")));
-        u.unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (u.unl.c.length > 1 ? (i ? "또는 " : "") : "") + c)); }); b.appendChild(ub);
+        var ub = el("div", "note gold s19-unl"); ub.appendChild(el("b", null, "해금 조건" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "") + (u.unl.c.length > 1 ? " (모두 달성)" : "")));
+        u.unl.c.forEach(function (c, i) { ub.appendChild(el("p", null, (u.unl.c.length > 1 ? (i + 1) + ". " : "") + c)); }); b.appendChild(ub);
       }
       var statsBlock = typeof buildUnitStatsBlock === "function" ? buildUnitStatsBlock(u.n, { mode: "full", closeFn: closeFs }) : null;
       if (statsBlock) {
@@ -677,8 +677,8 @@
       var main = el("button", "s19-ul-main"); main.type = "button";
       main.appendChild(s19Pic(u, 44));
       var m = el("div", "s19-ulm"); m.appendChild(el("b", null, u.n + " "));
-      m.firstChild.appendChild(el("small", null, u.c + "코" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "")));
-      u.unl.c.forEach(function (c, i) { m.appendChild(el("p", null, (u.unl.c.length > 1 && i ? "또는 " : "") + c)); });
+      m.firstChild.appendChild(el("small", null, u.c + "코" + (u.unl.lv ? " · " + u.unl.lv + "레벨부터" : "") + (u.unl.c.length > 1 ? " · 모두 달성" : "")));
+      u.unl.c.forEach(function (c, i) { m.appendChild(el("p", null, (u.unl.c.length > 1 ? (i + 1) + ". " : "") + c)); });
       main.appendChild(m); main.addEventListener("click", function () { s19OpenUnit(u); });
       var chk = el("button", "s19-ul-chk" + (s19UlDone[u.k] ? " on" : ""), s19UlDone[u.k] ? "✓" : ""); chk.type = "button";
       chk.setAttribute("aria-label", u.n + " 암기 체크");
@@ -759,7 +759,7 @@
       unls.forEach(function (u) {
         var row = el("div", "s19-bunl-r");
         row.appendChild(el("b", null, u.n + (u.unl.lv ? " (" + u.unl.lv + "렙↑)" : "")));
-        row.appendChild(el("span", null, u.unl.c.join(" 또는 ")));
+        row.appendChild(el("span", null, u.unl.c.join(" + ") + (u.unl.c.length > 1 ? " (모두 달성)" : "")));
         ub.appendChild(row);
       });
       top.appendChild(ub);
