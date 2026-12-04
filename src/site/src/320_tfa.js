@@ -43,7 +43,17 @@
     list.forEach(function (b) { var i = tfaIcon(b); if (i) s.appendChild(i); });
     return s;
   }
-  function tfaOrder(c) { return starOrder(c.board, c.main); }
+  // 라칸 '보이 밴드' 분신 등 보드 배치판에 같은 유닛이 여러 칸 있을 때 목록·아이템·팀 코드에서는 1명만 쓰기
+  function tfaUniqBoard(board) {
+    var by = {}, order = [];
+    (board || []).forEach(function (b) {
+      if (!b || !b.u || b.plant) return;
+      if (!by[b.u]) { by[b.u] = b; order.push(b.u); }
+      else if ((b.i || []).length > (by[b.u].i || []).length) by[b.u] = b;
+    });
+    return order.map(function (u) { return by[u]; });
+  }
+  function tfaOrder(c) { return starOrder(tfaUniqBoard(c.board), c.main); }
   // 줄에 보이는 유닛 순서: 메인 캐리 > 3성 목표 > 템 든 유닛 > 코스트 높은 순 (리롤 덱은 3성이 핵심이라 앞에)
   function starOrder(board, main) {
     return board.filter(function (b) { return !b.plant; }).slice().sort(function (a, b) {
@@ -56,17 +66,17 @@
     if (!c || !META || !META.decks || !META.decks.length) return null;
     if (TFA && TFA.set && "TFTSet" + TFA.set !== SET_ID) return null;
     var cu = {}; (c.board || []).forEach(function (b) { if (b && b.u && !b.plant) cu[b.u] = 1; });
-    var cm = c.main || "", isX = c.tier === "X", best = null;
+    var cm = c.main || "", cmReal = !!(cm && IDX.units[cm] && IDX.units[cm].cost > 0), isX = c.tier === "X", best = null;
     META.decks.forEach(function (d) {
       var du = {}, ov = 0, sameM = false, topU = "", topS = -1;
       (d.board || []).forEach(function (b) {
         if (!b || !b.u || b.plant) return;
-        du[b.u] = 1;
-        if (cu[b.u]) ov++;
+        if (!du[b.u]) { du[b.u] = 1; if (cu[b.u]) ov++; }
         var sc0 = ((b.i || []).length) * 10 + (b.s || 1);
         if (sc0 > topS) { topS = sc0; topU = b.u; }
         if (cm && b.u === cm && (b.i || []).length >= 2) sameM = true;
       });
+      if (cmReal && !du[cm]) return;  // 메인 캐리가 아예 없는 다른 메타 덱(예: 소나 고점 → 아리 멜) 연결 차단
       if (cm && topU === cm) sameM = true;
       if (!(ov >= 4 || (sameM && ov >= 3))) return;
       var hasReq = !!augReq(d);
@@ -83,8 +93,9 @@
     var mc = mainOf(v), dm = mc ? mc.u : "", areq = augReq(v.st), best = null;
     TFA.comps.forEach(function (c) {
       var ov = 0;
-      (c.board || []).forEach(function (b) { if (b && b.u && !b.plant && du[b.u]) ov++; });
-      var cm = c.main || "";
+      tfaUniqBoard(c.board).forEach(function (b) { if (du[b.u]) ov++; });
+      var cm = c.main || "", cmReal = !!(cm && IDX.units[cm] && IDX.units[cm].cost > 0);
+      if (cmReal && !du[cm]) return;
       var sameM = !!(cm && (cm === dm || (dItems[cm] || 0) >= 2));
       if (!(ov >= 5 || (sameM && ov >= 4))) return;
       var isX = c.tier === "X";
@@ -281,11 +292,12 @@
       box.appendChild(xl);
     }
     if (DB && GUIDES) box.appendChild(synRow(synOf(c.board), true));
-    var names = c.board.map(function (b) { return b.u; }), code = codeOfNames(names), acts = el("div", "tb-actions");
+    var ub = tfaUniqBoard(c.board);
+    var names = ub.map(function (b) { return b.u; }), code = codeOfNames(names), acts = el("div", "tb-actions");
     if (code) acts.appendChild(codeButton(code, "팀 코드 복사", "codebtn big", codeMiss(names)));
     var tbb = el("button", "tb-clear", "빌더로"); tbb.type = "button"; tbb.addEventListener("click", function () { tbLoad(names); }); acts.appendChild(tbb);
     box.appendChild(acts);
-    var sgBox = typeof starGoalBox === "function" ? starGoalBox(c.board, mHit && mHit.d && mHit.d.stars) : null;
+    var sgBox = typeof starGoalBox === "function" ? starGoalBox(ub, mHit && mHit.d && mHit.d.stars) : null;
     if (sgBox) box.appendChild(sgBox);
     var tdp = typeof deckPwOf === "function" ? (deckPwOf("tfa", c.slug) || (mHit && deckPwOf("meta", mHit.d.id))) : null;
     var tpwBox = tdp && typeof dkPowerBox === "function" ? dkPowerBox(tdp) : null;

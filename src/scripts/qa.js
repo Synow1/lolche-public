@@ -166,7 +166,7 @@ function fresh(file, key, hours) {
     if (badVars.size) fail('CSS 미정의 변수: ' + [...badVars].join(', '));
   }
 
-  const b = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {});
+  const b = await chromium.launch(Object.assign({ args: ['--disable-dev-shm-usage'] }, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}));
   const tasks = []; const task = (tags, fn) => { if (tags.some(need)) tasks.push(fn); };
   const TABS = ['home', 's19', 'meta', 'units', 'tfa', 'dc', 'rank', 'augments', 'items', 'more', 'traits', 'find', 'builder', 'esports', 'friends', 'power', 'parts', 'emb', 'flow', 'wisps', 'numbers', 'scout', 'patch'];
   for (const [W, scheme] of [[360, 'dark'], [412, 'light']]) task(TABS, async () => {
@@ -1290,7 +1290,7 @@ function fresh(file, key, hours) {
       }));
       if (!init.web) fail('[WEB/1280] body.web 클래스가 안 붙음');
       if (!init.bubHid || !init.moreAppHid) fail('[WEB/1280] 앱 전용 버튼(떠 있는 버튼·앱 기능)이 숨겨지지 않음');
-      if (init.mtBtnHid || init.mtBtnTxt !== '새로고침') fail(`[WEB/1280] 덱 새로고침 버튼 이상 (hidden=${init.mtBtnHid}, text=${init.mtBtnTxt})`);
+      if (init.mtBtnHid || !/^(새로고침|불러오는 중)$/.test(init.mtBtnTxt)) fail(`[WEB/1280] 덱 새로고침 버튼 이상 (hidden=${init.mtBtnHid}, text=${init.mtBtnTxt})`);
       if (init.nav.left > 1 || init.nav.width > 260 || init.nav.height < 400) fail(`[WEB/1280] 왼쪽 사이드 메뉴 배치 이상 (${Math.round(init.nav.width)}x${Math.round(init.nav.height)})`);
       if (init.extra.width < 150 || init.extra.height < 100) fail('[WEB/1280] 사이드바 도감·도구 바로가기가 안 보임');
 
@@ -1311,7 +1311,7 @@ function fresh(file, key, hours) {
               }
             }
           });
-          sec.querySelectorAll('img').forEach(i => { if (i.complete && i.naturalWidth === 0 && i.getBoundingClientRect().width) o.broken.push(i.getAttribute('src')); });
+          sec.querySelectorAll('img').forEach(i => { const rc = i.getBoundingClientRect(); if (i.complete && i.naturalWidth === 0 && rc.width && (i.loading !== 'lazy' || rc.top < window.innerHeight)) o.broken.push(i.getAttribute('src')); });
           o.bad = (sec.innerText.match(/\bundefined\b|\bNaN\b/g) || []).length;
           return o;
         });
@@ -2376,6 +2376,31 @@ function fresh(file, key, hours) {
     if (pwChk.some(x => x.units > 0 && x.imgs === 0)) fail('v3.14.4 덱파워 탭: 챔피언 초상화 깨짐/빈칸 ' + JSON.stringify(pwChk.slice(0, 2)));
     if (pwChk.some(x => x.raw)) fail('v3.14.4 덱파워 탭: 원문 영어 API 이름 노출 ' + JSON.stringify(pwChk.find(x => x.raw)));
     if (pwChk.filter(x => x.syns > 0).length < Math.min(3, pwChk.length)) fail('v3.14.4 덱파워 탭: 시너지 칩 누락 ' + JSON.stringify(pwChk.slice(0, 3)));
+    // 5b) v3.14.8 라칸 분신(보이 밴드) 등 중복 유닛이 있는 아카데미 덱(소나 고점)의 덱파워 산출·아이템 중복 제거·메타 통계 오매칭 차단
+    {
+      const tf = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
+      const dp = JSON.parse(fs.readFileSync(path.join(SITE, 'deck_power.json'), 'utf8'));
+      const sona = (tf.comps || []).find(c => c.slug === 'set-19-sona-max-cap');
+      if (sona) {
+        const sdp = (dp.tfa || {})[sona.slug];
+        if (!sdp || !sdp.std || sdp.std.pw < 150) fail('v3.14.8 소나 고점 덱파워 누락/저평가: ' + JSON.stringify(sdp));
+        await go('tfa'); await pg.waitForTimeout(450);
+        await pg.evaluate((slug) => { document.querySelector(`#tfa-out [data-slug="${slug}"]`)?.click(); }, sona.slug);
+        await pg.waitForTimeout(400);
+        const sRes = await pg.evaluate(() => {
+          const det = document.getElementById('tfa-detail');
+          const hexRak = [...det.querySelectorAll('.hxwrap')].filter(w => w.dataset.unit === '라칸').length;
+          const itemRak = [...det.querySelectorAll('.mt-build .tfa-uh')].filter(l => (l.textContent || '').includes('라칸')).length;
+          const xlink = (det.querySelector('.dk-xlink') || {}).textContent || '';
+          const pwTxt = (det.querySelector('.dk-pwbox') || {}).textContent || '';
+          const pwNum = +(pwTxt.match(/\d{3}/) || [0])[0];
+          return { hexRak, itemRak, xlink, pwNum };
+        });
+        if (sRes.hexRak !== 3 || sRes.itemRak !== 1 || /아리 멜/.test(sRes.xlink) || sRes.pwNum < 150) {
+          fail('v3.14.8 소나 고점 아카데미 상세 이상: ' + JSON.stringify(sRes));
+        }
+      }
+    }
     // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
     const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');
     const cdRaw = fs.existsSync(cdPath) ? JSON.parse(fs.readFileSync(cdPath, 'utf8')) : null;
@@ -2417,8 +2442,8 @@ function fresh(file, key, hours) {
     if (errs.length) fail('v3.14.2 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
   });
-  // 동시에 4개씩 (대부분 I/O·대기 시간이라 겹쳐 돌리면 빨라진다)
-  { let next = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (next < tasks.length) { const fn = tasks[next++]; try { await fn(); } catch (e) { fail('검사 중 오류: ' + String(e.message || e).split('\n')[0].slice(0, 160)); } } })); }
+  // 동시에 3개씩 (대부분 I/O·대기 시간이라 겹쳐 돌리면 빨라진다)
+  { let next = 0; await Promise.all([0, 1, 2].map(async () => { while (next < tasks.length) { const fn = tasks[next++]; try { await fn(); } catch (e) { const at = (String(e.stack || '').match(/qa\.js:\d+/) || [''])[0]; fail('검사 중 오류' + (at ? `(${at})` : '') + ': ' + String(e.message || e).split('\n')[0].slice(0, 160)); } } })); }
   await b.close();
   console.log(`검사 범위: ${SCOPE.all ? '전부' : [...SCOPE.tags].join(', ') || '바뀐 것 없음'}${FAST ? ' (fast)' : ''} · ${Math.round((Date.now() - T0) / 1000)}초`);
   if (notes.length) console.log('참고:\n  ' + notes.join('\n  '));

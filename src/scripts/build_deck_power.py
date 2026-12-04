@@ -497,7 +497,13 @@ def main():
         slug = c.get("slug") or ""
         if not slug or "추천 3템 모음" in (c.get("title") or ""):
             continue
-        bu = [dict(u, i=list(u.get("i") or [])) for u in (c.get("board") or []) if u.get("u") in ko2id]
+        _raw = [dict(u, i=list(u.get("i") or [])) for u in (c.get("board") or []) if u.get("u") in ko2id]
+        # 라칸 '보이 밴드' 분신처럼 한 보드에 같은 유닛이 여러 칸 배치된 경우 덱파워·슬롯 계산에서는 본체 1명만 반영
+        _byu = {}
+        for u in _raw:
+            if u["u"] not in _byu or len(u["i"]) > len(_byu[u["u"]]["i"]):
+                _byu[u["u"]] = u
+        bu = list(_byu.values())
         if not bu or len(bu) > 11:
             continue
         rr_set = {u["u"] for u in bu if (u.get("s") or 0) >= 3 and id2c.get(ko2id.get(u["u"], ""), 1) <= 3}
