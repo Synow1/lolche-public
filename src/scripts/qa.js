@@ -628,7 +628,7 @@ function fresh(file, key, hours) {
           let body = dcCache[t];
           if (!/page=/.test(t)) dcPage = body;
           // 새 글이 올라온 상황 흉내: 1쪽 맨 위에 글 하나를 더 끼운다 (읽던 자리가 그대로인지 보려고)
-          if (dcInject && !/page=/.test(t)) body = body.replace('<li  > <div class="gall-detail-lnktb">', '<li  > <div class="gall-detail-lnktb"> <a href="https://m.dcinside.com/board/tft/9999999" class="lt"> <span class="subject-add"> <span class="subjectin">QA 새 글</span> </span> <ul class="ginfo "> <li>일반</li> <li class="list-nick">qa</li> <li>00:00</li> <li>조회 1</li> <li>추천 <span>0</span></li> </ul> </a> </div> </li> <li  > <div class="gall-detail-lnktb">');
+          if (dcInject && !/page=/.test(t)) body = body.replace(/<li\s*>\s*<div class="gall-detail-lnktb">/, '<li> <div class="gall-detail-lnktb"> <a href="https://m.dcinside.com/board/tft/9999999" class="lt"> <span class="subject-add"> <span class="subjectin">QA 새 글</span> </span> <ul class="ginfo "> <li>일반</li> <li class="list-nick">qa</li> <li>00:00</li> <li>조회 1</li> <li>추천 <span>0</span></li> </ul> </a> </div> </li> <li> <div class="gall-detail-lnktb">');  // 디시 마크업 공백이 바뀌어도(2026-12-04 '<li   >') 붙게 정규식
           return r.fulfill({ status: 200, contentType: 'text/html', body });
         }
         return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -707,7 +707,8 @@ function fresh(file, key, hours) {
         else notes.push(`롤체갤 글: 사진 ${imgTried}개가 안 떴지만 디시 사진 서버도 그때 응답이 없음 (${imgUrl ? direct + '바이트' : '주소 없음'})`);
       }
       else if (imgTried && !imgSeen) notes.push('롤체갤 글: 사진 글인데 본문에 사진이 없음 (동영상·외부 링크일 수 있음)');
-      const n3 = dcReq; await pg.waitForTimeout(2500); if (dcReq - n3 < 1) fail('롤체갤 글: 닫은 뒤 목록 새로고침이 다시 안 돎');
+      // 디시가 느리면 앞 요청이 끝나야 다음 요청이라 2.5초로는 모자랄 때가 있다 (2026-12-04 두 번 실패) → 최대 10초
+      { const n3 = dcReq; let ok = false; for (let k = 0; k < 10 && !ok; k++) { await pg.waitForTimeout(1000); ok = dcReq - n3 >= 1; } if (!ok) fail('롤체갤 글: 닫은 뒤 목록 새로고침이 다시 안 돎'); }
     }
     await go('meta'); await pg.waitForTimeout(1500); const n1 = dcReq; await pg.waitForTimeout(3000);
     if (dcReq - n1 > 0) fail('롤체갤: 다른 탭으로 가도 계속 받음');
@@ -2215,7 +2216,8 @@ function fresh(file, key, hours) {
     const ukCost = {};
     Object.entries(db.units || {}).forEach(([n, u]) => { if (u) ukCost[u.name || n] = u.cost; });
     const nMeta = Object.keys(DP.meta || {}).length, nTfa = Object.keys(DP.tfa || {}).length;
-    if (nMeta < 30) fail(`v3.12.0 deck_power.json: 메타 덱 ${nMeta}개뿐`);
+    { const nDeck = ((JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).decks) || []).length;  // 패치 직후엔 MetaTFT 덱 자체가 20개쯤일 수 있다 (2026-12-04 19.1b)
+      if (nMeta < Math.min(30, Math.ceil(nDeck * 0.8))) fail(`v3.12.0 deck_power.json: 메타 덱 ${nMeta}개뿐 (덱 탭 ${nDeck}개)`); }
     if (nTfa < 20) fail(`v3.12.0 deck_power.json: 아카데미 덱 ${nTfa}개뿐`);
     const BAD_IT = /찬란한|유물|상징|왕관|광휘/;
     for (const kind of ['meta', 'tfa']) {
