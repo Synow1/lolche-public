@@ -663,6 +663,62 @@ def main():
     else:
         f5 = None
 
+    # 로비 덱파워 분포 + 추정 티어 회귀 (v3.15.0): 각 8인 판의 로비 평균·하위4명 바닥·표준편차 분포 저장.
+    # 다이아+(lt>=5.5) 200판 이상 & 5개 티어 이상 쌓이면 비선형 티어 추정기(lobby.tier) 자동 활성화
+    pw_cap = np.array([
+        max(0.0, float(max(round(v), f5) if h5[i] else cap5(round(v), f5))) if f5 is not None else max(0.0, float(round(v)))
+        for i, v in enumerate(pwv)
+    ])
+    lob_by_m = defaultdict(list)
+    lob_lt = {}
+    for i, (mid, lt, _) in enumerate(rows):
+        lob_by_m[mid].append(pw_cap[i])
+        if lt is not None:
+            lob_lt[mid] = float(lt)
+    lob_rows = []
+    for mid, arr in lob_by_m.items():
+        if len(arr) != 8:
+            continue
+        sa = np.sort(arr)
+        lob_rows.append((lob_lt.get(mid), float(sa.mean()), float(sa[:4].mean()), float(sa.std())))
+    lobby_out = None
+    if len(lob_rows) >= 100:
+        la = np.array([x[1] for x in lob_rows])
+        lb4 = np.array([x[2] for x in lob_rows])
+        lsd = np.array([x[3] for x in lob_rows])
+        by_t = {}
+        for t in range(10):
+            sub = [x for x in lob_rows if x[0] is not None and max(0, min(9, int(round(x[0])))) == t]
+            if len(sub) >= 10:
+                by_t[str(t)] = [round(float(np.mean([x[1] for x in sub])), 1), round(float(np.mean([x[2] for x in sub])), 1), len(sub)]
+        lobby_out = {
+            "q": [round(float(x), 1) for x in np.percentile(la, list(range(0, 101)))],
+            "mu": round(float(la.mean()), 1), "sd": round(float(la.std()), 1), "byT": by_t,
+        }
+        # 다이아+(lt>=5.5) 200판 이상 & 30판 이상 티어 5개 이상일 때만 티어 추정 회귀 활성화 (시즌 초 고티어 외삽 방지)
+        valid_t = [t for t, v in by_t.items() if v[2] >= 30]
+        hi_n = sum(1 for x in lob_rows if x[0] is not None and x[0] >= 5.5)
+        if len(valid_t) >= 5 and hi_n >= 200:
+            sel = [x for x in lob_rows if x[0] is not None]
+            ya = np.array([x[0] for x in sel])
+            za = (np.array([x[1] for x in sel]) - 100.0) / 40.0
+            zb = (np.array([x[2] for x in sel]) - 70.0) / 40.0
+            zs = (np.array([x[3] for x in sel]) - 30.0) / 20.0
+            X = np.column_stack([za, zb, zs, za * za, zb * zb, np.ones(len(sel))])
+            # Ridge 정규화 (상수항 제외)로 2차항 폭주 방지
+            reg = np.diag([1.0, 1.0, 1.0, 4.0, 4.0, 0.0])
+            beta = np.linalg.solve(X.T @ X + reg, X.T @ ya)
+            pr = np.clip(X @ beta, 0.0, 9.0)
+            r_fit = float(np.corrcoef(pr, ya)[0, 1]) if len(ya) > 2 else 0.0
+            if r_fit >= 0.55:
+                lobby_out["tier"] = {
+                    "w": [round(float(v), 4) for v in beta],
+                    "r": round(r_fit, 3),
+                    "lo": int(min(int(t) for t in valid_t)),
+                    "hi": int(max(int(t) for t in valid_t)),
+                }
+                print(f"로비 티어 추정기 활성화: 티어 {len(valid_t)}개 (고티어 {hi_n}판), 단일판 r={r_fit:.3f}")
+
     w_out = {k: round(float(w[i]), 4) for i, k in enumerate(keys) if abs(w[i]) >= 0.002}
     # 7코스트가 있는 세트에서 7코 3성 표본이 0~1판이라도 5코 3성 이상 가중치를 보장
     if 7 in cost_out.values():
@@ -686,6 +742,8 @@ def main():
         "scale": SCALE, "dist": dist, "cost": cost_out, "ta": TA, "sk": SK, "up": UP, "ip": IP,
         "mu": round(mu, 4), "sd": round(sd, 4), "q": q, "qf": qf, "qb": qb, "vq": vq,
     }
+    if lobby_out:
+        out["lobby"] = lobby_out
     if PBE and _ps.get("pbe_release"):
         out["pbe_build"] = {"release": _ps.get("pbe_release", ""), "since": _ps.get("pbe_since", "")}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

@@ -538,6 +538,17 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .rk-rep { display: grid; gap: 10px; margin-top: 10px; }
 .rk-rep > h4 { margin: 0; font-size: var(--fs-m); font-weight: 800; }
 .rk-diag { margin: 0; font-size: var(--fs-s); line-height: 1.45; }
+.rk-lobbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 10px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--border-subtle); font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
+.rk-lobbar span { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.rk-lobbar b { font-family: var(--mono); font-size: var(--fs-s); font-weight: 800; color: var(--ink); }
+.rk-lobbar b.good { color: var(--moss); }
+.rk-lobbar b.bad { color: var(--warn); }
+.rk-lobbar .rk-ltier { color: var(--accent); font-family: inherit; }
+.lb-sum { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 7px 10px; margin-bottom: 6px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--border-subtle); font-size: var(--fs-xs); color: var(--muted); }
+.lb-sum span { white-space: nowrap; }
+.lb-sum b { font-family: var(--mono); color: var(--ink); font-weight: 800; }
+.lb-sum b.good { color: var(--moss); }
+.lb-sum b.bad { color: var(--warn); }
 .rk-rtabs { margin: 0; }
 .rk-rtabs button { white-space: nowrap; }
 .rk-rlist { display: grid; gap: 5px; }

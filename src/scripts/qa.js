@@ -2412,6 +2412,61 @@ function fresh(file, key, hours) {
         }
       }
     }
+    // 5c) v3.15.0 전적 심층 리포트 로비 보정 + 로비 덱파워/바닥/추정 티어 검증 (약한 로비에서 저티어 착시 +1.0+ 차단)
+    {
+      const mkU = (n, star) => Array.from({ length: n }, (_, i) => ({ character_id: ['DA_Garen19', 'DA_Swain19', 'DA_Galio19', 'DA_Ahri19', 'DA_Leona19', 'DA_Lux19', 'DA_Jinx19', 'DA_Ekko19'][i % 8], tier: star, items: i === 0 ? ['DA_WarmogsArmor'] : [] }));
+      const mkMatch = (id, myPl) => {
+        const parts = [];
+        for (let pl = 1; pl <= 8; pl++) {
+          const isMe = pl === myPl;
+          parts.push({ puuid: isMe ? 'p_me' : ('p_' + pl), placement: pl, level: 6, timeEliminated: 1500, units: mkU(6, 1), traits: [{ name: 'DA_Frontman19', num_units: 2, style: 1, tier_current: 1 }] });
+        }
+        return { matchId: id, season: 'set19', patchVersion: '19.1b', queueId: 1100, gameCreatedAt: Date.now() - 3600000, gameLength: 1600, participants: parts };
+      };
+      const dakMock = {
+        summoner: { puuid: 'p_me', gameName: 'TestLob', tagLine: 'KR1' },
+        summoners: Array.from({ length: 8 }, (_, i) => ({ puuid: i === 0 ? 'p_me' : ('p_' + (i + 1)), gameName: 'P' + i, tagLine: 'KR1' })),
+        summonerLeagues: [{ puuid: 'p_me', queueId: 1100, tier: 'BRONZE', rank: 'II', leaguePoints: 20, wins: 1, losses: 5, plays: 6, tops: 3 }],
+        matches: [mkMatch('M1', 4), mkMatch('M2', 5), mkMatch('M3', 4)],
+      };
+      await pg.unroute('https://lolche.local/**');
+      await pg.route('https://lolche.local/**', async (r) => {
+        const u = new URL(r.request().url());
+        if (u.pathname === '/proxy') {
+          const tgt = u.searchParams.get('u') || u.searchParams.get('url') || '';
+          if (tgt.includes('dakgg.io')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dakMock) });
+          return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        }
+        const f = path.join(SITE, decodeURIComponent(u.pathname));
+        return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+      });
+      await go('rank'); await pg.waitForTimeout(300);
+      await pg.evaluate(() => {
+        const inp = document.getElementById('rk-q'); if (inp) inp.value = 'TestLob#KR1';
+        document.getElementById('rk-go')?.click();
+      });
+      await pg.waitForTimeout(900);
+      await pg.evaluate(() => { document.querySelector('#rk-prof .rk-gm .gm-more')?.click(); });
+      await pg.waitForTimeout(350);
+      const lobChk = await pg.evaluate(() => {
+        const rep = document.querySelector('#rk-prof .rk-rep');
+        if (!rep) return null;
+        const kvs = [...rep.querySelectorAll('.rk-stats > div')].map(s => s.textContent.trim());
+        const lbar = (rep.querySelector('.rk-lobbar') || {}).textContent || '';
+        const diag = (rep.querySelector('.rk-diag') || {}).textContent || '';
+        const gml2 = (document.querySelector('#rk-prof .rk-gm .gm-l2') || {}).textContent || '';
+        const lbsum = (document.querySelector('#rk-prof .rk-gm .lb-sum') || {}).textContent || '';
+        const predSpan = kvs.find(x => x.includes('로비 예상')) || '';
+        const luckSpan = kvs.find(x => x.includes('운영 지수')) || '';
+        const predVal = parseFloat((predSpan.match(/\d+\.\d+/) || ['0'])[0]);
+        const luckVal = parseFloat((luckSpan.match(/[+-]?\d+\.\d+/) || ['99'])[0]);
+        return { kvs, lbar, diag, gml2, lbsum, predVal, luckVal, sw: document.documentElement.scrollWidth };
+      });
+      if (!lobChk || Math.abs(lobChk.predVal - 4.5) > 0.05 || Math.abs(lobChk.luckVal - 0.17) > 0.05 || !lobChk.lbar.includes('로비 평균') || !lobChk.lbar.includes('바닥') || !lobChk.gml2.includes('로비 덱파워') || !lobChk.lbsum.includes('로비 평균')) {
+        fail('v3.15.0 전적 심층 리포트 로비 보정 이상: ' + JSON.stringify(lobChk));
+      }
+      if (lobChk && lobChk.sw > 360) fail(`v3.15.0 전적 로비 보정 가로 밀림 ${lobChk.sw}px`);
+    }
     // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
     const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');
     const cdRaw = fs.existsSync(cdPath) ? JSON.parse(fs.readFileSync(cdPath, 'utf8')) : null;

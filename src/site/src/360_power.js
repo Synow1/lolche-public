@@ -98,9 +98,72 @@
     var power = Math.round(Math.round((100 + (M.scale || 24) * (M.mu - s) / M.sd) * 1e6) / 1e6);  // build_power.py와 같게 (소수 6자리에서 자르고 반올림)
     if (M.f5 != null) power = big.some(function (b) { return b.cost >= 5; }) ? Math.max(power, M.f5) : pwCap5(power, M.f5, M);  // 5코+ 3성 덱은 항상 위
     power = Math.max(0, power);
+    var sOut = M.f5 != null ? M.mu - (power - 100) * M.sd / (M.scale || 24) : s;
     var pr = pwProbOf(s, M);
-    return { val: val, pred: pred, power: power, top: top, big: big, parts: parts, p1: pr[0], p4: pr[1],
+    return { val: val, pred: pred, power: power, top: top, big: big, parts: parts, p1: pr[0], p4: pr[1], s: sOut,
       vtop: Math.max(1, 100 - M.vq.filter(function (x) { return x <= val; }).length + 1) };
+  }
+  var LOB_TIER_SHORT = ["아이언", "브론즈", "실버", "골드", "플래", "에메", "다이아", "마스터", "그마", "챌린저"];
+  function lobbyPctInfo(avgPw, M) {
+    M = M || POWER;
+    var q = M && M.lobby && M.lobby.q;
+    if (!q || q.length < 101 || avgPw == null) return null;
+    var k = 0; while (k < 100 && q[k + 1] <= avgPw) k++;
+    var top = Math.min(99, Math.max(1, 100 - k));
+    return { top: top, label: top <= 50 ? "상위 " + top + "%" : "하위 " + Math.max(1, 100 - top) + "%" };
+  }
+  function estLobbyTier(avgPw, avgBot4, avgStd, M) {
+    M = M || POWER;
+    var tm = M && M.lobby && M.lobby.tier;
+    if (!tm || !tm.w || tm.w.length < 6 || avgPw == null || avgBot4 == null) return null;
+    var za = (avgPw - 100) / 40, zb = (avgBot4 - 70) / 40, zs = ((avgStd != null ? avgStd : 30) - 30) / 20;
+    var w = tm.w;
+    var v = w[0] * za + w[1] * zb + w[2] * zs + w[3] * za * za + w[4] * zb * zb + w[5];
+    var lo = tm.lo != null ? tm.lo : 0, hi = tm.hi != null ? tm.hi : 9;
+    v = Math.max(lo, Math.min(hi, v));
+    var f = Math.floor(v), frac = v - f;
+    var lbl = frac < 0.25 ? LOB_TIER_SHORT[f] : frac > 0.75 ? LOB_TIER_SHORT[Math.min(9, f + 1)] : LOB_TIER_SHORT[f] + "~" + LOB_TIER_SHORT[Math.min(9, f + 1)];
+    return { val: v, label: lbl };
+  }
+  // v3.15.0: 판 내 로비 8명 보드로 로비 평균·바닥(하위 4명)·Plackett-Luce 로비 상대 예상 등수 계산 (티어 편향 제거)
+  function lobbyPowerStats(m, mePuuid, setNum) {
+    if (!m || !m._lobby || m._lobby.length < 6) return null;
+    var mSet = setNum || detectMatchSet(m);
+    if (pwOtherSet(m.patch, mSet)) return null;
+    var M = pwModel(mSet);
+    if (!M || M.off || (mSet && String(M.set) !== String(mSet))) return null;
+    var ck = (M.updated || "") + "|" + (mePuuid || m.placement || "");
+    if (m._lbPw && m._lbPw._ck === ck) return m._lbPw;
+    var res = [], meIdx = -1;
+    for (var i = 0; i < m._lobby.length; i++) {
+      var p = m._lobby[i];
+      var bp = boardPower(p.units, p.traits, p.level, mSet);
+      if (!bp || bp.power == null || bp.s == null) return null;
+      if ((mePuuid && p.puuid === mePuuid) || (!mePuuid && m.placement != null && p.placement === m.placement)) meIdx = res.length;
+      res.push(bp);
+    }
+    if (res.length < 6) return null;
+    var pws = res.map(function (r) { return r.power; }), n = pws.length;
+    var sum = pws.reduce(function (a, b) { return a + b; }, 0), avg = sum / n;
+    var vr = pws.reduce(function (a, b) { return a + (b - avg) * (b - avg); }, 0) / n, std = Math.sqrt(vr);
+    var sp = pws.slice().sort(function (a, b) { return a - b; });
+    var h = Math.floor(n / 2);
+    var bot4 = sp.slice(0, h).reduce(function (a, b) { return a + b; }, 0) / h;
+    var top4 = sp.slice(n - h).reduce(function (a, b) { return a + b; }, 0) / h;
+    var me = meIdx >= 0 ? res[meIdx] : null, relPred = null;
+    if (me) {
+      // Plackett-Luce 쌍대 승률 합: s가 낮을수록 강함 -> 상대 j가 나보다 강해 내가 질 확률 = 1 / (1 + exp(s_j - s_i))
+      var rp = 1;
+      for (var j = 0; j < n; j++) {
+        if (j === meIdx) continue;
+        var d = Math.max(-20, Math.min(20, res[j].s - me.s));
+        rp += 1 / (1 + Math.exp(d));
+      }
+      relPred = rp;
+    }
+    var out = { _ck: ck, avg: avg, bot4: bot4, top4: top4, std: std, me: me, diff: me ? me.power - avg : null, relPred: relPred, pct: lobbyPctInfo(avg, M), est: estLobbyTier(avg, bot4, std, M) };
+    m._lbPw = out;
+    return out;
   }
   function pwPct(top) {
     if (top < 1) return top < 0.01 ? "상위 0.01% 미만" : "상위 " + (+top.toFixed(2)) + "%";
@@ -409,6 +472,16 @@
       var meP = parts.filter(function (p) { return p.puuid === me; })[0] || null;
       var mePw = canPw && meP ? boardPower(meP.units, meP.traits, meP.level, mSet) : null;
       if (mePw && (!mePw.parts || mePw.power == null)) mePw = null;
+      var lbs = canPw ? lobbyPowerStats(m._lobby ? m : { _lobby: parts, patch: m.patch, placement: meP ? meP.placement : m.placement }, me, mSet) : null;
+      if (lbs) {
+        var lsum = el("div", "lb-sum");
+        var bits = ["로비 평균 <b>" + Math.round(lbs.avg) + "</b>", "상위 4명 " + Math.round(lbs.top4), "바닥(하위 4명) " + Math.round(lbs.bot4)];
+        if (lbs.pct) bits.push("로비 " + lbs.pct.label);
+        if (lbs.diff != null) bits.push("내 보드 <b class='" + (lbs.diff >= 4 ? "good" : lbs.diff <= -4 ? "bad" : "") + "'>" + (lbs.diff >= 0 ? "+" : "") + Math.round(lbs.diff) + "</b>");
+        if (lbs.relPred != null) bits.push("로비 예상 <b>" + lbs.relPred.toFixed(1) + "등</b>");
+        lsum.innerHTML = bits.map(function (x) { return "<span>" + x + "</span>"; }).join("");
+        box.appendChild(lsum);
+      }
       parts.forEach(function (p) {
         var pi = names[p.puuid] || (p.rating ? { ranked: { rating_text: p.rating } } : {}), rid = p.riotIdGameName ? p.riotIdGameName + "#" + p.riotIdTagline : (p.riot_id || pi.riot_id || "?");
         var shortNm = rid.split("#")[0];

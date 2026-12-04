@@ -53,7 +53,9 @@
     t.appendChild(l1);
     var board = mtBoard(s.units, mSet);
     t.appendChild(dkLine(board, s.traits, null, !isCur, mSet));
-    t.appendChild(el("div", "gm-l2", [s.level + "렙", mmss(m.game_duration || s.time_eliminated), m.lobby_label || (m.avg_rating ? "로비 " + tierText(m.avg_rating, true) : "")].filter(Boolean).join(" · ")));
+    var lbs = typeof lobbyPowerStats === "function" ? lobbyPowerStats(m, me, mSet) : null;
+    var lobPwTxt = lbs ? "로비 덱파워 " + Math.round(lbs.avg) + (lbs.diff != null ? " (" + (lbs.diff >= 0 ? "+" : "") + Math.round(lbs.diff) + ")" : "") : "";
+    t.appendChild(el("div", "gm-l2", [s.level + "렙", mmss(m.game_duration || s.time_eliminated), m.lobby_label || (m.avg_rating ? "로비 " + tierText(m.avg_rating, true) : ""), lobPwTxt].filter(Boolean).join(" · ")));
     h.appendChild(t);
     var code = isCur ? codeOfNames(board.map(function (u) { return u.u; })) : null;
     if (code) h.appendChild(codeButton(code, "팀 코드", null, codeMiss(board.map(function (u) { return u.u; }))));
@@ -543,9 +545,10 @@
         }
         var s2 = sec("등수 분포"); s2.appendChild(placeBars(plc)); c.appendChild(s2);
 
-        // 많이 한 덱 · 캐리 + 심층 리포트 (덱파워 대비 실제 등수 진단 + 모스트 챔피언·아이템·시너지 + 판별 검색 메타)
+        // 많이 한 덱 · 캐리 + 심층 리포트 (로비 보정 덱파워 대비 실제 등수 진단 + 모스트 챔피언·아이템·시너지 + 판별 검색 메타)
         var dk = {}, ca = {}, uStat = {}, iStat = {}, tStat = {};
         var pwN = 0, pwAct = 0, pwPred = 0, pwSum = 0;
+        var lobN = 0, lobAct = 0, lobRelPred = 0, lobMyPw = 0, lobAvgPw = 0, lobBot4 = 0, lobStd = 0, lobSet = null;
         var matchMeta = [];
         list.forEach(function (m) {
           var mSet = detectMatchSet(m), old = !isGuideSet(mSet), board = mtBoard(m.summary.units, mSet), r = deckOfBoard(board, m.summary.traits, old, mSet);
@@ -581,8 +584,14 @@
             var xt = tStat[tr.t] = tStat[tr.t] || { n: 0, p: 0, t4: 0, icon: tr.ic || tr.icon || (!old && IDX.traits[tr.t] ? IDX.traits[tr.t] : ""), old: old };
             xt.n++; xt.p += m.placement; if (m.placement <= 4) xt.t4++;
           });
-          var bp = pwOtherSet(m.patch, mSet) ? null : boardPower(m.summary.units, m.summary.traits, m.summary.level, mSet);
-          if (bp && bp.pred != null && bp.power != null) { pwN++; pwAct += m.placement; pwPred += bp.pred; pwSum += bp.power; }
+          var lbs = typeof lobbyPowerStats === "function" ? lobbyPowerStats(m, me, mSet) : null;
+          if (lbs && lbs.me && lbs.relPred != null) {
+            lobN++; lobAct += m.placement; lobRelPred += lbs.relPred; lobMyPw += lbs.me.power; lobAvgPw += lbs.avg; lobBot4 += lbs.bot4; lobStd += lbs.std; if (!lobSet) lobSet = mSet;
+            pwN++; pwAct += m.placement; pwPred += lbs.me.pred; pwSum += lbs.me.power;
+          } else {
+            var bp = pwOtherSet(m.patch, mSet) ? null : boardPower(m.summary.units, m.summary.traits, m.summary.level, mSet);
+            if (bp && bp.pred != null && bp.power != null) { pwN++; pwAct += m.placement; pwPred += bp.pred; pwSum += bp.power; }
+          }
           matchMeta.push({ m: m, dk: r.name, u: uNames, i: iNames, t: tNames });
         });
         var dkk = Object.keys(dk).sort(function (a, b) { return dk[b].n - dk[a].n || dk[a].p / dk[a].n - dk[b].p / dk[b].n; }).slice(0, 6);
@@ -610,23 +619,53 @@
         }
         body.appendChild(c);
 
-        // 심층 리포트 카드: 덱파워 대비 실제 성적 진단 + 모스트 챔피언·아이템·시너지 통계 (누르면 아래 전적 필터)
+        // 심층 리포트 카드: 로비 보정 덱파워 대비 실제 성적 진단 + 모스트 챔피언·아이템·시너지 통계 (누르면 아래 전적 필터)
         var gFilterQ = "", gFilterPl = "all", applyFilter = function () {};
         if (n >= 2) {
           var rep = el("div", "fcard rk-rep");
           rep.appendChild(el("h4", null, "전적 심층 리포트"));
-          if (pwN >= 3) {
-            var aAct = pwAct / pwN, aPred = pwPred / pwN, aPw = pwSum / pwN, luck = aPred - aAct;
+          if (lobN >= 3) {
+            // v3.15.0: 판별 실제 로비 8명 기준 Plackett-Luce 상대 예상 등수로 저티어·물로비 착시 제거
+            var aAct = lobAct / lobN, aPred = lobRelPred / lobN, aPw = lobMyPw / lobN, aLob = lobAvgPw / lobN, aBot = lobBot4 / lobN, aStd = lobStd / lobN;
+            var lobDiff = aPw - aLob, luck = aPred - aAct;
             rep.appendChild(kvBox([
-              ["평균 덱파워", String(Math.round(aPw)), aPw >= 105 ? "good" : aPw <= 95 ? "bad" : ""],
-              ["예상 등수", aPred.toFixed(2)],
+              ["내 덱파워", String(Math.round(aPw)), lobDiff >= 4 ? "good" : lobDiff <= -4 ? "bad" : ""],
+              ["로비 예상", aPred.toFixed(2)],
               ["실제 등수", aAct.toFixed(2), aAct <= 4 ? "good" : aAct >= 5 ? "bad" : ""],
               ["운영 지수", (luck >= 0 ? "+" : "") + luck.toFixed(2), luck >= 0.2 ? "good" : luck <= -0.2 ? "bad" : ""]
             ]));
-            var diag = luck >= 0.25 ? "보드 힘보다 평균 " + luck.toFixed(2) + "등 높게 마감했어요. 배치와 체력 관리가 탄탄해요."
-              : luck <= -0.25 ? "보드 힘 대비 평균 " + Math.abs(luck).toFixed(2) + "등 낮게 마감했어요. 중반 체력 관리와 핵심 캐리 배치를 점검해 보세요."
+            var lM = typeof pwModel === "function" ? pwModel(lobSet) : POWER;
+            var lPct = typeof lobbyPctInfo === "function" ? lobbyPctInfo(aLob, lM) : null;
+            var lEst = lobN >= 5 && typeof estLobbyTier === "function" ? estLobbyTier(aLob, aBot, aStd, lM) : null;
+            var lbar = el("div", "rk-lobbar");
+            var lbItems = [
+              "로비 평균 <b>" + Math.round(aLob) + "</b>",
+              "로비 대비 <b class='" + (lobDiff >= 4 ? "good" : lobDiff <= -4 ? "bad" : "") + "'>" + (lobDiff >= 0 ? "+" : "") + Math.round(lobDiff) + "</b>",
+              "바닥(하위 4명) <b>" + Math.round(aBot) + "</b>"
+            ];
+            if (lEst) lbItems.push("추정 로비 <b class='rk-ltier'>" + lEst.label + "</b>");
+            else if (lPct) lbItems.push("로비 수준 <b>" + lPct.label + "</b>");
+            lbar.innerHTML = lbItems.map(function (x) { return "<span>" + x + "</span>"; }).join("");
+            rep.appendChild(lbar);
+            var bTxt = lobDiff >= 4 ? "로비 평균(" + Math.round(aLob) + ")보다 +" + Math.round(lobDiff) + " 센 보드를 만들었고"
+              : lobDiff <= -4 ? "로비 평균(" + Math.round(aLob) + ")보다 보드 힘은 " + Math.round(lobDiff) + " 낮았지만"
+              : "로비 평균(" + Math.round(aLob) + ")과 비슷한 보드로";
+            var oTxt = luck >= 0.25 ? " 로비 예상보다 평균 +" + luck.toFixed(2) + "등 높게 마감했어요. 배치와 체력 관리가 탄탄해요."
+              : luck <= -0.25 ? " 로비 예상보다 평균 " + Math.abs(luck).toFixed(2) + "등 낮게 마감했어요. 중반 체력 관리와 핵심 캐리 배치를 점검해 보세요."
+              : " 로비 보드 힘에 맞는 등수로 마감했어요. (" + lobN + "판 로비 보정 기준)";
+            rep.appendChild(el("p", "sub rk-diag", bTxt + oTxt));
+          } else if (pwN >= 3) {
+            var aAct2 = pwAct / pwN, aPred2 = pwPred / pwN, aPw2 = pwSum / pwN, luck2 = aPred2 - aAct2;
+            rep.appendChild(kvBox([
+              ["평균 덱파워", String(Math.round(aPw2)), aPw2 >= 105 ? "good" : aPw2 <= 95 ? "bad" : ""],
+              ["예상 등수", aPred2.toFixed(2)],
+              ["실제 등수", aAct2.toFixed(2), aAct2 <= 4 ? "good" : aAct2 >= 5 ? "bad" : ""],
+              ["운영 지수", (luck2 >= 0 ? "+" : "") + luck2.toFixed(2), luck2 >= 0.2 ? "good" : luck2 <= -0.2 ? "bad" : ""]
+            ]));
+            var diag2 = luck2 >= 0.25 ? "전체 평균 대비 보드 힘보다 " + luck2.toFixed(2) + "등 높게 마감했어요. (" + pwN + "판 기준)"
+              : luck2 <= -0.25 ? "전체 평균 대비 보드 힘보다 " + Math.abs(luck2).toFixed(2) + "등 낮게 마감했어요. (" + pwN + "판 기준)"
               : "보드 힘과 실제 성적이 비슷하게 나오고 있어요. (" + pwN + "판 기준)";
-            rep.appendChild(el("p", "sub rk-diag", diag));
+            rep.appendChild(el("p", "sub rk-diag", diag2));
           }
           var repTab = "u", rChips = el("div", "mt-chips rk-rtabs"), rList = el("div", "rk-rlist");
           function drawRepList() {
