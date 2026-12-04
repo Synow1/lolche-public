@@ -1053,12 +1053,18 @@ function fresh(file, key, hours) {
     });
     await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1200);
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2500);
-    const got = await pg.evaluate(() => [...document.querySelectorAll('#fr-cards .fr-card')].map(c => ({ n: (c.querySelector('.fr-name') || {}).textContent, plays: (c.querySelector('.fr-plays') || {}).textContent || '', strip: !!c.querySelector('.fr-act') })));
+    const got = await pg.evaluate(() => [...document.querySelectorAll('#fr-cards .fr-card')].map(c => ({ n: (c.querySelector('.fr-name') || {}).textContent, plays: (c.querySelector('.fr-plays') || {}).textContent || '', st: ((c.querySelector('.fr-st:not(.fr-plays)') || {}).textContent || ''), act: !!c.querySelector('.fr-act') })));
     const order = got.map(x => x.n).join(',');
     if (order !== 'Ww,Zz,Yy,Xx') fail(`친구 순서: 랭크 있는 사람 → 언랭 랭크 판수 → 일반 판수 순이 아님 (${order})`);
     const a0 = got.find(x => x.n === 'Ww'), c0 = got.find(x => x.n === 'Yy');
     if (a0 && a0.plays) fail('친구 카드: 랭크가 있는데 판수 줄(랭크·일반 판수)이 나옴 (랭크 값만 보여야)');
     if (c0 && c0.plays !== '랭크 0판 · 일반 5판') fail(`친구 카드: 언랭 판수 줄이 틀림 (${c0 && c0.plays})`);
+    // 언랭이어도 랭크 판이 있으면 판 성적(판수·평균·순방·승률)과 활동 줄은 그대로 (2026-12-04 사용자: "원래 있던 거 다 날렸냐, 복구해")
+    const z0 = got.find(x => x.n === 'Zz');
+    if (z0 && !/3판 · 평균 [\d.]+ · 순방 \d+% · 승률 \d+%/.test(z0.st)) fail(`친구 카드: 언랭이어도 랭크 판 성적 줄이 있어야 함 (${z0 && z0.st})`);
+    if (z0 && !z0.act) fail('친구 카드: 언랭이어도 활동 줄(최근 7일)이 있어야 함');
+    if (z0 && z0.plays !== '일반 0판') fail(`친구 카드: 랭크 판이 있는 언랭은 판수 줄에 일반 판수만 (${z0 && z0.plays})`);
+    if (a0 && !/5판 · 평균/.test(a0.st)) fail(`친구 카드: 랭크 있는 친구 판 성적 줄이 없음 (${a0 && a0.st})`);
     await pg.close();
   });
   // 덱 자동 새로고침 + 새 시즌 초기 전체 티어 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")

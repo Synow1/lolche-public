@@ -109,15 +109,15 @@
       }
       c.appendChild(top);
       var ss = (f.d.ranked_season_stats || {})["1100"], hasRank = f.d.ranked.rating_numeric != null;
-      if (!hasRank) {  // 언랭: 랭크 값 대신 판수만 (랭크가 생기면 아래 랭크 값만 보인다)
-        c.appendChild(el("div", "fr-st fr-plays", "랭크 " + frRankedN(f) + "판 · 일반 " + (f.d.all_plays != null ? frNormalN(f) + "판" : "-")));
-      } else if (ss && ss.total) {
+      // 판 성적·마지막 판·최근 판 등수는 늘 그대로 (2026-12-04 사용자: 지우지 말 것). 언랭이면 순서 기준인 판수 줄만 덧붙인다
+      if (!hasRank) c.appendChild(el("div", "fr-st fr-plays", (ss && ss.total ? "" : "랭크 0판 · ") + "일반 " + (f.d.all_plays != null ? frNormalN(f) + "판" : "-")));
+      if (ss && ss.total) {
         var pl = ss.placements, tot = ss.total, avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
         c.appendChild(el("div", "fr-st", tot + "판 · 평균 " + avg.toFixed(2) + " · 순방 " + Math.round(pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0) / tot * 100) + "% · 승률 " + Math.round(pl[0] / tot * 100) + "%"));
       }
       // 마지막 랭크 판이 언제였는지 + 최근 7일 랭크 판 수 (불러온 판이 전부 7일 안이면 더 받아서 센다, 최대 100판)
       var rts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; });
-      if (hasRank && (rts.length || (ss && ss.total))) {
+      if (rts.length || (ss && ss.total)) {
         var last = rts.length ? Math.max.apply(null, rts) : 0, wk = rts.filter(function (t) { return t >= Date.now() - 7 * 864e5; }).length;
         var more = rts.length && wk === rts.length && f.d._canMore && f.d._canMore(rts.length + 20) && rts.length < 100;
         var act = el("div", "fr-act");
@@ -127,7 +127,7 @@
         if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); }).catch(function () { f._moreBusy = false; }); }
       }
       var recent = f.s.ranked.slice(0, 10);
-      if (hasRank && recent.length) c.appendChild(plStr(recent));
+      if (recent.length) c.appendChild(plStr(recent));
       box.appendChild(c);
     });
   }
