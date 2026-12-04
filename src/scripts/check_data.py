@@ -174,6 +174,22 @@ def check_site():
     if tfa_api:
         bad.append(f"tfa.json 영문 API 이름 노출 {len(set(tfa_api))}개 (예: {tfa_api[0]})")
 
+    # 덱·아카데미에 나오는 소환물·유닛이 icons/index.json에 빠져 빈 회색 육각형으로 뜨는 문제 차단 (2026-12-04 록 아이돌)
+    ic_idx = (load("site/icons/index.json") or {}).get("units") or {}
+    miss_ic = []
+    seen_ic = set()
+    for u in ([c.get("main") for c in (tfa.get("comps") or [])]
+              + [b.get("u") for c in (tfa.get("comps") or []) for k in ("board", "early", "cap", "alt") for b in (c.get(k) or [])]
+              + [b.get("u") for d in decks for b in (d.get("board") or [])]):
+        if not u or u in seen_ic:
+            continue
+        seen_ic.add(u)
+        ent = ic_idx.get(u)
+        if not ent or not (ROOT / "site" / ent.get("icon", "")).exists():
+            miss_ic.append(u)
+    if miss_ic:
+        bad.append(f"덱·아카데미 유닛 아이콘 누락 {len(miss_ic)}개 (python3 scripts/fetch_icons.py 실행 필요 · 예: {', '.join(miss_ic[:5])})")
+
     for pfile, expect_pbe in (("site/power.json", False), ("site/power_s19.json", True)):
         if expect_pbe and not setinfo.PBE:
             continue

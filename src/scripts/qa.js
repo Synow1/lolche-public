@@ -143,6 +143,17 @@ function fresh(file, key, hours) {
       }
     }
     if (untr.length) fail(`TFT 아카데미 미번역 ${untr.length}건 (python3 scripts/build_tfa.py --missing 확인 · 예: ${untr[0]})`);
+    // 덱·아카데미 유닛/소환물 아이콘 누락 검사 (2026-12-04: 록 아이돌 '지옥의 우상' 빈 회색 육각형)
+    const idxU = (JSON.parse(fs.readFileSync(path.join(SITE, 'icons', 'index.json'), 'utf8')).units) || {};
+    const mt = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8'));
+    const needU = new Set();
+    for (const c of (tf.comps || [])) {
+      if (c.main) needU.add(c.main);
+      for (const k of ['board', 'early', 'cap', 'alt']) for (const b of (c[k] || [])) if (b && b.u) needU.add(b.u);
+    }
+    for (const d of (mt.decks || [])) for (const b of (d.board || [])) if (b && b.u) needU.add(b.u);
+    const missU = [...needU].filter(u => !idxU[u] || !fs.existsSync(path.join(SITE, idxU[u].icon)));
+    if (missU.length) fail(`덱·아카데미 유닛 아이콘 누락 ${missU.length}개 (예: ${missU.slice(0, 5).join(', ')})`);
   }
   const esp = fresh('esports.json', 'updated', 30 * 24);
   if (esp && esp.crown && esp.crown.start) {

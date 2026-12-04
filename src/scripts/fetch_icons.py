@@ -121,6 +121,32 @@ def main():
         if p:
             index["units"][u["name"]] = {"icon": p, "cost": u["cost"]}
 
+    # 소환물·악기(지옥의 우상·마라카스·우쿨렐레 등 cost=0 비정규 유닛)도 덱·아카데미에 나오면 아이콘을 받아 초상화·배치판 빈 육각형을 막는다 (2026-12-04)
+    extra_u = set()
+    for fname in ("tfa.json", "meta.json", "guides.json"):
+        fp = OUT.parent / fname
+        if not fp.exists():
+            continue
+        jd = json.loads(fp.read_text(encoding="utf-8"))
+        for c in jd.get("comps") or []:
+            if c.get("main"):
+                extra_u.add(c["main"])
+            for k in ("board", "early", "cap", "alt"):
+                for b in c.get(k) or []:
+                    if b.get("u"):
+                        extra_u.add(b["u"])
+        for d in jd.get("decks") or []:
+            for b in d.get("board") or []:
+                if b.get("u"):
+                    extra_u.add(b["u"])
+    for u in lk["units"]:
+        nm = u.get("name")
+        if nm in extra_u and nm not in index["units"]:
+            s19_p = OUT / "s19" / "u" / f"{u['apiName'].lower()}.webp"
+            p = f"icons/s19/u/{s19_p.name}" if s19_p.exists() else save("champions", "u", u["apiName"].lower())
+            if p:
+                index["units"][nm] = {"icon": p, "cost": u.get("cost") or 0}
+
     names = {i["apiName"]: i["name"] for i in lk["items"]}
     for i in lk["items"]:
         api = i["apiName"]
