@@ -82,9 +82,18 @@
     svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
     svg.addEventListener("pointerleave", function () { cur.setAttribute("visibility", "hidden"); setLeg(null); });
   }
+  // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순"): 랭크 있는 사람이 먼저 티어순,
+  // 언랭은 랭크 판수 → 일반 판수(전체 판 - 랭크 판, 롤체지지 overviews) 순
+  function frRankedN(f) { var ss = (f.d.ranked_season_stats || {})["1100"]; return ss && ss.total || 0; }
+  function frNormalN(f) { return f.d.all_plays != null ? Math.max(0, f.d.all_plays - frRankedN(f)) : 0; }
+  function frCmp(a, b) {
+    var ra = a.d.ranked.rating_numeric, rb = b.d.ranked.rating_numeric;
+    if (ra != null || rb != null) { if (ra == null) return 1; if (rb == null) return -1; if (rb !== ra) return rb - ra; }
+    return (frRankedN(b) - frRankedN(a)) || (frNormalN(b) - frNormalN(a)) || a.id.localeCompare(b.id, "ko");
+  }
   function frCards() {
     var box = document.getElementById("fr-cards"); box.innerHTML = "";
-    frData.slice().sort(function (a, b) { return (b.d.ranked.rating_numeric != null ? b.d.ranked.rating_numeric : -1) - (a.d.ranked.rating_numeric != null ? a.d.ranked.rating_numeric : -1) || a.id.localeCompare(b.id, "ko"); }).forEach(function (f, idx) {
+    frData.slice().sort(frCmp).forEach(function (f, idx) {
       var k = frData.indexOf(f), c = el("div", "fr-card");
       c.style.setProperty("--fc", FR_COLORS[k % FR_COLORS.length]);
       var top = el("div", "fr-top");
@@ -99,14 +108,16 @@
         top.appendChild(x);
       }
       c.appendChild(top);
-      var ss = (f.d.ranked_season_stats || {})["1100"];
-      if (ss && ss.total) {
+      var ss = (f.d.ranked_season_stats || {})["1100"], hasRank = f.d.ranked.rating_numeric != null;
+      if (!hasRank) {  // 언랭: 랭크 값 대신 판수만 (랭크가 생기면 아래 랭크 값만 보인다)
+        c.appendChild(el("div", "fr-st fr-plays", "랭크 " + frRankedN(f) + "판 · 일반 " + (f.d.all_plays != null ? frNormalN(f) + "판" : "-")));
+      } else if (ss && ss.total) {
         var pl = ss.placements, tot = ss.total, avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
         c.appendChild(el("div", "fr-st", tot + "판 · 평균 " + avg.toFixed(2) + " · 순방 " + Math.round(pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0) / tot * 100) + "% · 승률 " + Math.round(pl[0] / tot * 100) + "%"));
       }
       // 마지막 랭크 판이 언제였는지 + 최근 7일 랭크 판 수 (불러온 판이 전부 7일 안이면 더 받아서 센다, 최대 100판)
       var rts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; });
-      if (rts.length || (ss && ss.total)) {
+      if (hasRank && (rts.length || (ss && ss.total))) {
         var last = rts.length ? Math.max.apply(null, rts) : 0, wk = rts.filter(function (t) { return t >= Date.now() - 7 * 864e5; }).length;
         var more = rts.length && wk === rts.length && f.d._canMore && f.d._canMore(rts.length + 20) && rts.length < 100;
         var act = el("div", "fr-act");
@@ -116,7 +127,7 @@
         if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); }).catch(function () { f._moreBusy = false; }); }
       }
       var recent = f.s.ranked.slice(0, 10);
-      if (recent.length) c.appendChild(plStr(recent));
+      if (hasRank && recent.length) c.appendChild(plStr(recent));
       box.appendChild(c);
     });
   }
@@ -149,14 +160,18 @@
     if (!synced) { document.getElementById("fr-chart").innerHTML = ""; document.getElementById("fr-cards").innerHTML = ""; note.textContent = "불러오는 중"; }
     var p;
     if (LIVE) p = Promise.all(ids.map(function (id) {
-      return dakProfile(id, { queue: "1100" }).then(function (d) { return { id: id, d: d }; }).catch(function () { return null; });
+      return Promise.all([dakProfile(id, { queue: "1100" }), dakGet(dakKey(id, "kr") + "/overviews?season=" + dakSeason()).catch(function () { return null; })]).then(function (x) {
+        var ov = ((x[1] || {}).summonerSeasonOverviews || []).filter(function (o) { return o.queueId === 0; })[0];
+        x[0].all_plays = ov ? ov.plays || 0 : (x[1] ? 0 : null);  // 롤체지지 전체 판수(모든 큐). 못 받으면 null
+        return { id: id, d: x[0] };
+      }).catch(function () { return null; });
     })).then(function (r) { return { list: r.filter(Boolean), note: "" }; });
     else p = fetch("friends.json").then(function (r) { return r.json(); }).then(function (j) {
       return { list: j.players.map(function (d) { return { id: d.riot_id, d: d }; }), note: updAt(j.updated) + " · 출처 롤체지지" };
     });
     p.then(function (r) {
       frData = r.list.map(function (x) { x.d.ranked = x.d.ranked || {}; x.s = frSeries(x.d); return x; })
-        .sort(function (a, b) { return (b.d.ranked.rating_numeric != null ? b.d.ranked.rating_numeric : -1) - (a.d.ranked.rating_numeric != null ? a.d.ranked.rating_numeric : -1) || a.id.localeCompare(b.id, "ko"); });
+        .sort(frCmp);
       note.textContent = LIVE ? (frSyncing ? "갱신 중" : updAt(new Date())) + " · 출처 롤체지지" : r.note;
       frDraw();
     }).catch(function (e) { note.textContent = "불러오지 못했어요. 잠시 후 다시 시도해 주세요"; });

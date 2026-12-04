@@ -400,7 +400,7 @@ def _match_set_ok(m, want_set):
 
 def load():
     out = []
-    want = str(SET_NUM) if "SET_NUM" in globals() and SET_NUM else None
+    want = str(_si.NUM if PBE else _si.LIVE_NUM)  # 유닛 ID 세트가 다른 판은 뺀다 (SET_NUM은 이 파일에 없어서 필터가 안 돌던 것, 2026-12-04)
     try:
         with gzip.open(SRC, "rt", encoding="utf-8") as fh:
             for line in fh:
