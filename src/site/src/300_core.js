@@ -594,14 +594,33 @@
     }
     var b = TRAIT_BONUS[unit]; if (b && b[1] > 0 && (DB.units[unit] || {}).traits && DB.units[unit].traits.indexOf(b[0]) >= 0) c[b[0]] = (c[b[0]] || 0) + b[1];
   }
-  // 시너지: 보드 유닛(같은 챔피언 한 번) + 상징으로 세고, 단계 색은 Riot 데이터(guides.json styles). 현재 공략 세트 보드 전용
+  // 시너지: 보드 유닛(같은 챔피언은 가장 높은 성급 한 번) + 상징으로 세고, 단계 색은 Riot 데이터(guides.json styles).
+  // 세트 19 K/DA는 고유 K/DA 챔피언(및 K/DA 상징 장착 유닛)의 별 레벨 합산이 시너지 수치다 (3/5/7/10/13/15/21★).
   function synOf(board) {
     if (!DB || !GUIDES) return [];
-    var c = {}, seen = {};
+    var c = {}, byU = {};
     board.forEach(function (b) {
-      if (b.plant || seen[b.u]) return; seen[b.u] = 1;
-      var u = DB.units[b.u]; if (u) u.traits.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); traitBonus(b.u, c);
-      (b.i || []).forEach(function (it) { if (/ 상징$/.test(it)) { var t = it.replace(/ 상징$/, ""); c[t] = (c[t] || 0) + 1; } });
+      if (!b || b.plant || !b.u) return;
+      var st = Math.max(1, b.s || b.star || 1);
+      var embs = (b.i || []).filter(function (it) { return / 상징$/.test(it); });
+      if (!byU[b.u]) byU[b.u] = { s: st, embs: embs.slice() };
+      else {
+        if (st > byU[b.u].s) byU[b.u].s = st;
+        embs.forEach(function (it) { if (byU[b.u].embs.indexOf(it) < 0) byU[b.u].embs.push(it); });
+      }
+    });
+    Object.keys(byU).forEach(function (un) {
+      var info = byU[un], u = DB.units[un], hasKda = false;
+      if (u) u.traits.forEach(function (t) {
+        if (t === "K/DA") { c[t] = (c[t] || 0) + info.s; hasKda = true; }
+        else c[t] = (c[t] || 0) + 1;
+      });
+      traitBonus(un, c);
+      info.embs.forEach(function (it) {
+        var t = it.replace(/ 상징$/, "");
+        if (t === "K/DA") { if (!hasKda) { c[t] = (c[t] || 0) + info.s; hasKda = true; } }
+        else c[t] = (c[t] || 0) + 1;
+      });
     });
     var out = [];
     Object.keys(c).forEach(function (t) {

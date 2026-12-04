@@ -168,18 +168,39 @@ def main():
         return board
 
     def synergies(board):
-        # 완성 시너지: 같은 챔피언은 한 번만, 상징은 +1
-        counts, seen = Counter(), set()
+        # 완성 시너지: 같은 챔피언은 가장 높은 성급 한 번만, K/DA는 고유 K/DA(및 상징 보유) 챔피언의 별 합산
+        counts, by_u = Counter(), {}
         for b in board:
-            if b["plant"] or b["u"] in seen:
+            if b["plant"]:
                 continue
-            seen.add(b["u"])
-            u = next((x for x in lk["units"] if x["name"] == b["u"]), None)
+            un = b["u"]
+            st = max(1, int(b.get("s") or 1))
+            embs = [it for it in (b.get("i") or []) if it.endswith(" 상징")]
+            if un not in by_u:
+                by_u[un] = [st, list(dict.fromkeys(embs))]
+            else:
+                if st > by_u[un][0]:
+                    by_u[un][0] = st
+                for it in embs:
+                    if it not in by_u[un][1]:
+                        by_u[un][1].append(it)
+        for un, (st, embs) in by_u.items():
+            u = next((x for x in lk["units"] if x["name"] == un), None)
+            has_kda = False
             for t in (u or {}).get("traits", []):
-                counts[t] += 1
-            for it in b["i"]:
-                if it.endswith(" 상징"):
-                    counts[it[:-3]] += 1
+                if t == "K/DA":
+                    counts[t] += st
+                    has_kda = True
+                else:
+                    counts[t] += 1
+            for it in embs:
+                tn = it[:-3]
+                if tn == "K/DA":
+                    if not has_kda:
+                        counts[tn] += st
+                        has_kda = True
+                else:
+                    counts[tn] += 1
         syn = []
         for t, n in counts.items():
             best_m, best_st = -1, None

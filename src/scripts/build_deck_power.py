@@ -237,7 +237,7 @@ def main():
             b_units.append([prefix + u["uid"], u["s"], max(0, u["c"] - 1), ik])
             slots += id2slots.get(u["uid"], 1)
             for tk in id2tr.get(u["uid"], []):
-                tr_cnt[tk] += 1
+                tr_cnt[tk] += u["s"] if tk == "KDA19" else 1
         # holders를 메인/템 많은 순으로 정렬
         holders.sort(key=lambda h: (-len(h[2]), -(h[0] == main_u), -h[1]))
 

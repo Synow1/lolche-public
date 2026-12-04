@@ -177,8 +177,13 @@
     return out;
   }
   function traitCounts(names) {
-    var c = {};
-    names.forEach(function (n) { var u = DB.units[n]; if (u) u.traits.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); traitBonus(n, c); });
+    var c = {}, seen = {};
+    names.forEach(function (n) {
+      if (seen[n]) return; seen[n] = 1;
+      var u = DB.units[n];
+      if (u) u.traits.forEach(function (t) { c[t] = (c[t] || 0) + (t === "K/DA" ? 2 : 1); });  // K/DA는 별 합산(빌더는 2성 기준)
+      traitBonus(n, c);
+    });
     return Object.keys(c).map(function (t) {
       var br = traitBreaks(t), lv = br.filter(function (b) { return c[t] >= b; }).length;
       return { t: t, n: c[t], br: br, lv: lv };
@@ -188,8 +193,9 @@
     var st = x.lv > 0 && GUIDES && GUIDES.styles && GUIDES.styles[x.t] ? stepStyleOf(GUIDES.styles[x.t], x.n) : null;
     var cls = x.lv === 0 ? "" : st ? ({ bronze: "lv1", silver: "lv2", gold: "lv3", chromatic: "lv4", unique: "lv-u" }[st] || "lv1") : (x.br.length === 1 ? "lv-u" : x.lv === 1 ? "lv1" : x.lv === x.br.length ? "lv3" : "lv2");
     var c = el("span", "trc " + cls); c.dataset.trait = x.t;
+    if (x.t === "K/DA") c.title = "K/DA는 2성 기준 별 합산으로 계산돼요";
     if (IDX.traits[x.t]) c.appendChild(img(IDX.traits[x.t], ""));
-    c.appendChild(el("b", null, x.n));
+    c.appendChild(el("b", null, x.t === "K/DA" ? x.n + "★" : x.n));
     c.appendChild(document.createTextNode(" " + x.t + (x.br.length > 1 ? " " + x.br.join("/") : "")));
     return c;
   }

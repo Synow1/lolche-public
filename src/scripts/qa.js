@@ -2469,6 +2469,33 @@ function fresh(file, key, hours) {
       }
       if (lobChk && lobChk.sw > 360) fail(`v3.15.0 전적 로비 보정 가로 밀림 ${lobChk.sw}px`);
     }
+    // 5d) v3.15.1 K/DA 시너지 별 합산 검증 (메타/아카데미 상세에서 고유 K/DA + K/DA 상징 장착 유닛의 별 합산, 도감 빌더 2성 기준)
+    {
+      await go('tfa'); await pg.waitForTimeout(450);
+      const tfaKdaSlug = await pg.evaluate(() => {
+        const rows = [...document.querySelectorAll('#tfa-out .mt-row[data-slug]')];
+        const hit = rows.find(r => /K\/DA|릴리아|파이어/.test(r.textContent || ''));
+        return hit ? hit.dataset.slug : '';
+      });
+      if (tfaKdaSlug) {
+        await pg.evaluate((slug) => document.querySelector(`#tfa-out [data-slug="${slug}"]`)?.click(), tfaKdaSlug);
+        await pg.waitForTimeout(400);
+        const kdaChip = await pg.evaluate(() => {
+          const c = [...document.querySelectorAll('#tfa-detail .trx')].find(e => e.dataset.trait === 'K/DA');
+          return c ? { n: +(c.querySelector('b')?.textContent || 0), cls: c.className } : null;
+        });
+        if (!kdaChip || kdaChip.n < 12) fail('v3.15.1 아카데미 K/DA 별 합산 미반영: ' + JSON.stringify({ tfaKdaSlug, kdaChip }));
+      }
+      await go('meta'); await pg.waitForTimeout(450);
+      const mtKda = await pg.evaluate(() => {
+        const row = [...document.querySelectorAll('#mt-rows .mt-row.dk')].find(r => /K\/DA/.test((r.querySelector('.mt-name') || {}).textContent || ''));
+        if (!row) return null;
+        row.click();
+        const c = [...document.querySelectorAll('#mt-detail .trx')].find(e => e.dataset.trait === 'K/DA');
+        return { name: (row.querySelector('.mt-name') || {}).textContent || '', n: c ? +(c.querySelector('b')?.textContent || 0) : 0, cls: c ? c.className : '' };
+      });
+      if (mtKda && mtKda.n < 9) fail('v3.15.1 메타 덱 K/DA 별 합산 미반영: ' + JSON.stringify(mtKda));
+    }
     // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
     const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');
     const cdRaw = fs.existsSync(cdPath) ? JSON.parse(fs.readFileSync(cdPath, 'utf8')) : null;

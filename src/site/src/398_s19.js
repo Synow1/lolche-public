@@ -717,10 +717,10 @@
       slots.appendChild(sl);
     }
     top.appendChild(slots);
-    // 시너지 실시간 계산
+    // 시너지 실시간 계산 (K/DA는 2성 기준 별 합산)
     var counts = {}, squadUnits = s19Sq.map(s19Unit).filter(Boolean);
     squadUnits.forEach(function (u) {
-      u.t.forEach(function (tn) { counts[tn] = (counts[tn] || 0) + 1; });
+      u.t.forEach(function (tn) { counts[tn] = (counts[tn] || 0) + (tn === "K/DA" ? 2 : 1); });
     });
     var synList = Object.keys(counts).map(function (tn) {
       var t = s19Trait(tn), cnt = counts[tn], active = 0, nextM = null, style = 0;
@@ -741,9 +741,11 @@
     } else {
       synList.forEach(function (x) {
         var b = el("button", "s19-bspill st" + (x.active ? x.style : 0)); b.type = "button";
+        if (x.n === "K/DA") b.title = "K/DA는 2성 기준 별 합산으로 계산돼요";
         if (x.t) b.appendChild(s19Ti(x.t, 16));
         b.appendChild(el("span", null, x.n));
-        b.appendChild(el("b", null, x.cnt + (x.next ? "/" + x.next : "")));
+        var suf = x.n === "K/DA" ? "★" : "";
+        b.appendChild(el("b", null, x.cnt + suf + (x.next ? "/" + x.next + suf : "")));
         if (x.t) b.addEventListener("click", function () { s19OpenTrait(x.t); });
         synBox.appendChild(b);
       });

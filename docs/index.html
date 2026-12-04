@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612040837">
+<meta name="lolche-web" content="202612041000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -4581,14 +4581,33 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     }
     var b = TRAIT_BONUS[unit]; if (b && b[1] > 0 && (DB.units[unit] || {}).traits && DB.units[unit].traits.indexOf(b[0]) >= 0) c[b[0]] = (c[b[0]] || 0) + b[1];
   }
-  // 시너지: 보드 유닛(같은 챔피언 한 번) + 상징으로 세고, 단계 색은 Riot 데이터(guides.json styles). 현재 공략 세트 보드 전용
+  // 시너지: 보드 유닛(같은 챔피언은 가장 높은 성급 한 번) + 상징으로 세고, 단계 색은 Riot 데이터(guides.json styles).
+  // 세트 19 K/DA는 고유 K/DA 챔피언(및 K/DA 상징 장착 유닛)의 별 레벨 합산이 시너지 수치다 (3/5/7/10/13/15/21★).
   function synOf(board) {
     if (!DB || !GUIDES) return [];
-    var c = {}, seen = {};
+    var c = {}, byU = {};
     board.forEach(function (b) {
-      if (b.plant || seen[b.u]) return; seen[b.u] = 1;
-      var u = DB.units[b.u]; if (u) u.traits.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); traitBonus(b.u, c);
-      (b.i || []).forEach(function (it) { if (/ 상징$/.test(it)) { var t = it.replace(/ 상징$/, ""); c[t] = (c[t] || 0) + 1; } });
+      if (!b || b.plant || !b.u) return;
+      var st = Math.max(1, b.s || b.star || 1);
+      var embs = (b.i || []).filter(function (it) { return / 상징$/.test(it); });
+      if (!byU[b.u]) byU[b.u] = { s: st, embs: embs.slice() };
+      else {
+        if (st > byU[b.u].s) byU[b.u].s = st;
+        embs.forEach(function (it) { if (byU[b.u].embs.indexOf(it) < 0) byU[b.u].embs.push(it); });
+      }
+    });
+    Object.keys(byU).forEach(function (un) {
+      var info = byU[un], u = DB.units[un], hasKda = false;
+      if (u) u.traits.forEach(function (t) {
+        if (t === "K/DA") { c[t] = (c[t] || 0) + info.s; hasKda = true; }
+        else c[t] = (c[t] || 0) + 1;
+      });
+      traitBonus(un, c);
+      info.embs.forEach(function (it) {
+        var t = it.replace(/ 상징$/, "");
+        if (t === "K/DA") { if (!hasKda) { c[t] = (c[t] || 0) + info.s; hasKda = true; } }
+        else c[t] = (c[t] || 0) + 1;
+      });
     });
     var out = [];
     Object.keys(c).forEach(function (t) {
@@ -8310,8 +8329,13 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     return out;
   }
   function traitCounts(names) {
-    var c = {};
-    names.forEach(function (n) { var u = DB.units[n]; if (u) u.traits.forEach(function (t) { c[t] = (c[t] || 0) + 1; }); traitBonus(n, c); });
+    var c = {}, seen = {};
+    names.forEach(function (n) {
+      if (seen[n]) return; seen[n] = 1;
+      var u = DB.units[n];
+      if (u) u.traits.forEach(function (t) { c[t] = (c[t] || 0) + (t === "K/DA" ? 2 : 1); });  // K/DA는 별 합산(빌더는 2성 기준)
+      traitBonus(n, c);
+    });
     return Object.keys(c).map(function (t) {
       var br = traitBreaks(t), lv = br.filter(function (b) { return c[t] >= b; }).length;
       return { t: t, n: c[t], br: br, lv: lv };
@@ -8321,8 +8345,9 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var st = x.lv > 0 && GUIDES && GUIDES.styles && GUIDES.styles[x.t] ? stepStyleOf(GUIDES.styles[x.t], x.n) : null;
     var cls = x.lv === 0 ? "" : st ? ({ bronze: "lv1", silver: "lv2", gold: "lv3", chromatic: "lv4", unique: "lv-u" }[st] || "lv1") : (x.br.length === 1 ? "lv-u" : x.lv === 1 ? "lv1" : x.lv === x.br.length ? "lv3" : "lv2");
     var c = el("span", "trc " + cls); c.dataset.trait = x.t;
+    if (x.t === "K/DA") c.title = "K/DA는 2성 기준 별 합산으로 계산돼요";
     if (IDX.traits[x.t]) c.appendChild(img(IDX.traits[x.t], ""));
-    c.appendChild(el("b", null, x.n));
+    c.appendChild(el("b", null, x.t === "K/DA" ? x.n + "★" : x.n));
     c.appendChild(document.createTextNode(" " + x.t + (x.br.length > 1 ? " " + x.br.join("/") : "")));
     return c;
   }
@@ -12909,10 +12934,10 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       slots.appendChild(sl);
     }
     top.appendChild(slots);
-    // 시너지 실시간 계산
+    // 시너지 실시간 계산 (K/DA는 2성 기준 별 합산)
     var counts = {}, squadUnits = s19Sq.map(s19Unit).filter(Boolean);
     squadUnits.forEach(function (u) {
-      u.t.forEach(function (tn) { counts[tn] = (counts[tn] || 0) + 1; });
+      u.t.forEach(function (tn) { counts[tn] = (counts[tn] || 0) + (tn === "K/DA" ? 2 : 1); });
     });
     var synList = Object.keys(counts).map(function (tn) {
       var t = s19Trait(tn), cnt = counts[tn], active = 0, nextM = null, style = 0;
@@ -12933,9 +12958,11 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     } else {
       synList.forEach(function (x) {
         var b = el("button", "s19-bspill st" + (x.active ? x.style : 0)); b.type = "button";
+        if (x.n === "K/DA") b.title = "K/DA는 2성 기준 별 합산으로 계산돼요";
         if (x.t) b.appendChild(s19Ti(x.t, 16));
         b.appendChild(el("span", null, x.n));
-        b.appendChild(el("b", null, x.cnt + (x.next ? "/" + x.next : "")));
+        var suf = x.n === "K/DA" ? "★" : "";
+        b.appendChild(el("b", null, x.cnt + suf + (x.next ? "/" + x.next + suf : "")));
         if (x.t) b.addEventListener("click", function () { s19OpenTrait(x.t); });
         synBox.appendChild(b);
       });
