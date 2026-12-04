@@ -145,6 +145,35 @@ def check_site():
     if raw_frac:
         bad.append(f"s19.json 시너지 수치가 소수·0 그대로 {len(raw_frac)}곳 (예: {raw_frac[0]})")
 
+    # TFT 아카데미 미번역 검사 (2026-12-03): 새 덱/팁이 영어로 올라와도 check_data.py·qa.js가 안 잡아 그대로 나가던 문제 차단
+    tfa = load("site/tfa.json") or {}
+    tfa_ko = load("data/tfa_ko.json") or {}
+    tfa_untr = []
+    tfa_api = []
+    for c in tfa.get("comps") or []:
+        en = (c.get("en") or "").strip()
+        ti = (c.get("title") or "").strip()
+        if en and ti == en and en not in tfa_ko and _re.search(r"[A-Za-z]{2,}", en):
+            tfa_untr.append(f"제목:{en}")
+        for lbl, txt in [("증강팁", c.get("augTip") or "")] + [(st, tx) for st, tx in (c.get("tips") or [])]:
+            s = (txt or "").strip()
+            if s and not _re.search(r"[가-힣]", s) and len(_re.findall(r"[A-Za-z]", s)) >= 12:
+                tfa_untr.append(f"{en} {lbl}:{s[:40]}")
+        for k in ("board", "early", "cap", "alt"):
+            for u in c.get(k) or []:
+                if _re.match(r"^(DA_|TFT\d*_)", u.get("u") or ""):
+                    tfa_api.append(u["u"])
+                for itm in u.get("i") or []:
+                    if _re.match(r"^(DA_|TFT\d*_)", itm or ""):
+                        tfa_api.append(itm)
+        for a in [c.get("mainAug") or ""] + (c.get("augs") or []):
+            if _re.match(r"^(DA_|TFT\d*_)", a or ""):
+                tfa_api.append(a)
+    if tfa_untr:
+        bad.append(f"tfa.json 번역 없는 글 {len(tfa_untr)}건 (python3 scripts/build_tfa.py --missing 으로 뽑아 data/tfa_ko.json에 채울 것 · 예: {tfa_untr[0]})")
+    if tfa_api:
+        bad.append(f"tfa.json 영문 API 이름 노출 {len(set(tfa_api))}개 (예: {tfa_api[0]})")
+
     for pfile, expect_pbe in (("site/power.json", False), ("site/power_s19.json", True)):
         if expect_pbe and not setinfo.PBE:
             continue

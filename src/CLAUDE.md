@@ -99,6 +99,7 @@ python3 scripts/snap_rank.py        # 한국 1~1000위 매일 스냅샷 -> data/
 2. `notify`: 새 패치. 바로 사용자에게 알린다 (PushNotification, 없으면 다음 답장 맨 앞에). 패치 내용은 DC 롤체갤(`dc_crawl.py search <패치>`)·웹에서 찾아 `#patch` 섹션에 추가.
 3. `newset`(새 세트 첫날, 맨 앞) / `quick` / `full` / `esports`가 있으면 `bash scripts/update.sh <모드들>` (APK까지 만든다). 한 모드씩 끝날 때마다 `python3 scripts/check_patch.py --done <모드>`.
    - `update.sh`는 `scripts/check_data.py`로 원문·앱 데이터가 비지 않았는지 확인하고, 이상하면 앱에 올리지 않고 멈춘다. 멈추면 원인(어느 파일의 무엇이 비었는지)을 찾아 고친 뒤 다시 돌리고, 못 고치면 사용자에게 한 줄로 알린다.
+   - 특히 `check_data.py`가 `tfa.json 번역 없는 글`이나 `s19.json` 미번역을 잡으면 `python3 scripts/build_tfa.py --missing`(또는 `build_s19.py --missing`)으로 영어 문장을 뽑아 `data/tfa_ko.json`(또는 `data/s19_ko.json`)에 롤체 해요체로 번역해 채운 뒤 `build_tfa.py`·`build_deck_power.py`·`check_data.py`·`android/build.sh`·`publish_app.sh`를 다시 돌려 올린다.
    - 18.6부터 원문에 템 설명이 비어 온다. 설명은 `data/item_text.json`(마지막 정상 설명)으로 채운다. 새 템이 생겼는데 설명이 없으면 게임 원문을 찾아 여기에 넣는다.
    - `full`이면 덱이 바뀌었는지 보고 `#decks`(덱 노트)·`guide/` 문서도 손본다.
 4. 커밋 → `git push origin main` (거절되면 pull 후 다시), update.sh가 앱 업데이트까지 올림(앱이 알아서 받음), 한 줄 요약 (무엇이 바뀌었는지).

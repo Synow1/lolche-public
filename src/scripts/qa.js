@@ -127,6 +127,23 @@ function fresh(file, key, hours) {
   { const e = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')), t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     (e.worlds || []).filter(w => w.top && w.top.length && (w.end || '9999') >= t).forEach(w => fail(`이스포츠: 역대 월즈에 안 끝난 S${w.set}가 들어감 (우승 ${w.top[0][0]})`)); }
   fresh('meta.json', 'updated', 48); fresh('items.json', 'updated', 48); fresh('tfa.json', 'updated', 48); fresh('db.json', 'updated', 48);
+  // TFT 아카데미 미번역 검사 (2026-12-03): 새 덱 제목·팁이 data/tfa_ko.json에 빠져 영어 그대로 나가는 문제 차단
+  {
+    const tf = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
+    const koPath = path.join(SITE, '..', 'data', 'tfa_ko.json');
+    const ko = fs.existsSync(koPath) ? JSON.parse(fs.readFileSync(koPath, 'utf8')) : {};
+    const untr = [];
+    for (const c of (tf.comps || [])) {
+      const en = (c.en || '').trim(), ti = (c.title || '').trim();
+      if (en && ti === en && !(en in ko) && /[A-Za-z]{2,}/.test(en)) untr.push('제목:' + en);
+      const texts = [['증강팁', c.augTip || ''], ...((c.tips || []).map(([st, tx]) => [st, tx || '']))];
+      for (const [lbl, tx] of texts) {
+        const s = String(tx).trim();
+        if (s && !/[가-힣]/.test(s) && (s.match(/[A-Za-z]/g) || []).length >= 12) untr.push(`${en} ${lbl}:${s.slice(0, 35)}`);
+      }
+    }
+    if (untr.length) fail(`TFT 아카데미 미번역 ${untr.length}건 (python3 scripts/build_tfa.py --missing 확인 · 예: ${untr[0]})`);
+  }
   const esp = fresh('esports.json', 'updated', 30 * 24);
   if (esp && esp.crown && esp.crown.start) {
     const days = (Date.parse(esp.crown.start) - Date.now()) / 864e5;
