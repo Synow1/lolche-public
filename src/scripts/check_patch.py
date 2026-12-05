@@ -158,14 +158,18 @@ def riot_esports_news_latest():
 def pbe_release():
     """MetaTFT PBE 원문의 빌드 번호 (못 받으면 빈 값)"""
     import setinfo
-    if not getattr(setinfo, "PBE", False):
-        return ""
-    try:
-        req = urllib.request.Request(f"https://data.metatft.com/lookups/TFTSet{setinfo.NUM}_pbe_ko_kr.json", headers=T.HEADERS)
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return (json.loads(r.read()).get("_metadata") or {}).get("release", "")
-    except Exception:
-        return ""
+    # 본섭 기간에도 다음 패치(19.2 등) PBE 빌드를 따라간다 (2026-12-05: 본섭 전환 뒤 PBE 확인이 꺼져 19.2 새 빌드를 놓침).
+    # 다음 세트 PBE가 열리면 그걸 먼저 본다
+    for n in (setinfo.NUM + 1, setinfo.NUM):
+        try:
+            req = urllib.request.Request(f"https://data.metatft.com/lookups/TFTSet{n}_pbe_ko_kr.json", headers=T.HEADERS)
+            with urllib.request.urlopen(req, timeout=90) as r:
+                rel = (json.loads(r.read()).get("_metadata") or {}).get("release", "")
+            if rel:
+                return rel
+        except Exception:
+            continue
+    return ""
 
 
 def tftflow_labels():

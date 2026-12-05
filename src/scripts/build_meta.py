@@ -447,6 +447,18 @@ def _sync_s19_guides(decks, patch="19.1"):
         aug_out = [{"n": a, "tier": aug_tier.get(a, 2)} for a in (g.get("a") or [])]
         # 롤체지지 t = [이름, 인원, Riot style 번호] -> build_guides.py와 같은 {t, n, style}
         syn = [{"t": t[0], "n": t[1], "style": STYLE.get(t[2] if len(t) > 2 else 1, "bronze")} for t in (g.get("t") or []) if len(t) > 1]
+        # K/DA는 인원이 아니라 K/DA 챔피언(K/DA 상징 장착 포함) 별 레벨 합 (롤체지지 t는 인원 수라 다시 센다, 2026-12-05 qa v3.15.1)
+        kda_star = {}
+        for x in board:
+            su = next((u for u in s19.get("units") or [] if u.get("n") == x["u"]), None)
+            if (su and "K/DA" in (su.get("t") or [])) or "K/DA 상징" in (x.get("i") or []):
+                kda_star[x["u"]] = max(kda_star.get(x["u"], 0), int(x.get("s") or 1))
+        if kda_star:
+            kn = sum(kda_star.values())
+            kst = next((st for lo, hi, st in reversed(styles.get("K/DA") or []) if kn >= lo), None)
+            syn = [x for x in syn if x["t"] != "K/DA"]
+            if kst:
+                syn.append({"t": "K/DA", "n": kn, "style": kst})
         syn.sort(key=lambda x: (ORDER.get(x["style"], 5), -x["n"]))
         out_g.append({
             "name": g.get("n") or "", "tag": "", "board": board,
