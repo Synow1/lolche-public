@@ -133,7 +133,7 @@
         if (last) { act.appendChild(document.createTextNode("마지막 판 ")); act.appendChild(el("b", Date.now() - last < 864e5 ? "on" : null, ago(last))); act.appendChild(document.createTextNode(" · ")); }
         act.appendChild(document.createTextNode("최근 7일 ")); act.appendChild(el("b", wk ? null : "zero", wk + (more ? "판+" : "판")));
         c.appendChild(act);
-        if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); }).catch(function () { f._moreBusy = false; }); }
+        if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); frSummary(); /* 맨 위 합계도 다시 (2026-12-05: 첫 쪽 20판만 세어 '최근 7일 88판+'가 시즌 랭크 108판보다 적게 나옴) */ }).catch(function () { f._moreBusy = false; }); }
       }
       var recent = f.s.ranked.slice(0, 10);
       if (recent.length) c.appendChild(plStr(recent));

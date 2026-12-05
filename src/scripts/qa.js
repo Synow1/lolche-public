@@ -1067,10 +1067,10 @@ function fresh(file, key, hours) {
   });
   // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순, 랭크 생기면 랭크 값만"): 가짜 롤체지지 응답
   task(['friends'], async () => {
-    const F = { 'Ww#KR1': { tier: 'GOLD', rank: 'II', lp: 40, rk: 5, all: 9 }, 'Zz#KR1': { rk: 3, all: 3 }, 'Yy#KR1': { rk: 0, all: 5 }, 'Xx#KR1': { rk: 0, all: 2 }, 'Vv#KR1': { rk: 0, rkm: [2, 3], all: 2 } };  // Vv: 시즌 성적은 비었는데 랭크 판 2개 (2026-12-05 다흰 가막새)  // 이름 가나다순(Ww,Xx,Yy,Zz)과 기대 순서가 달라야 검사가 의미 있음
+    const F = { 'Ww#KR1': { tier: 'GOLD', rank: 'II', lp: 40, rk: 5, all: 9 }, 'Zz#KR1': { rk: 3, all: 3 }, 'Yy#KR1': { rk: 0, all: 5 }, 'Xx#KR1': { rk: 0, all: 2 }, 'Vv#KR1': { rk: 0, rkm: [2, 3], all: 2 }, 'Uu#KR1': { rk: 0, rkm: Array.from({ length: 25 }, (_, i) => (i % 8) + 1), all: 25 } };  // Uu: 랭크 25판(판 목록 2쪽)  // Vv: 시즌 성적은 비었는데 랭크 판 2개 (2026-12-05 다흰 가막새)  // 이름 가나다순(Ww,Xx,Yy,Zz)과 기대 순서가 달라야 검사가 의미 있음
     const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     await pg.addInitScript((ids) => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
-      try { localStorage.setItem('tft-guide-friends', JSON.stringify(ids)); } catch (e) {} }, ['Xx#KR1', 'Yy#KR1', 'Zz#KR1', 'Ww#KR1', 'Vv#KR1']);
+      try { localStorage.setItem('tft-guide-friends', JSON.stringify(ids)); } catch (e) {} }, ['Xx#KR1', 'Yy#KR1', 'Zz#KR1', 'Ww#KR1', 'Vv#KR1', 'Uu#KR1']);
     await pg.route('https://lolche.local/**', async (r) => {
       const u = new URL(r.request().url());
       if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
@@ -1081,7 +1081,7 @@ function fresh(file, key, hours) {
           const pu = 'p-' + m[1], body = m[2] === 'profile' ? { summoner: { puuid: pu, gameName: m[1], tagLine: 'KR1', syncedAt: new Date().toISOString() }, summonerLeagues: f.tier ? [{ queueId: 1100, tier: f.tier, rank: f.rank, leaguePoints: f.lp }] : [], summonerSeasonPlacements: f.rk ? [{ queueId: 1100, values: [1, 1, 1, 0, 0, 0, 0, f.rk - 3] }] : [], summonerSeasons: [] }
             : m[2] === 'overviews' ? { summonerSeasonOverviews: f.all ? [{ queueId: 0, plays: f.all }] : [] }
             : m[2] === 'league-logs' ? { summonerLeagueLogs: [], meta: { totalCount: 0 } }
-            : { matches: (f.rkm || []).map((pl, i) => ({ season: 'set19', shard: 'kr', matchId: 7000 + i, gameCreatedAt: Date.now() - (i + 1) * 3600000, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1', queueId: 1100, participants: [{ puuid: pu, placement: pl, level: 8, timeEliminated: 2000, units: [], traits: [] }] })), summoners: [{ puuid: pu, gameName: m[1], tagLine: 'KR1' }], meta: { totalCount: (f.rkm || []).length } };
+            : { matches: (f.rkm || []).map((pl, i) => ({ pl, i })).slice(((+(new URL(t).searchParams.get('page') || 1)) - 1) * 20, (+(new URL(t).searchParams.get('page') || 1)) * 20).map(({ pl, i }) => ({ season: 'set19', shard: 'kr', matchId: 7000 + i, gameCreatedAt: Date.now() - (i + 1) * 3600000, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1', queueId: 1100, participants: [{ puuid: pu, placement: pl, level: 8, timeEliminated: 2000, units: [], traits: [] }] })), summoners: [{ puuid: pu, gameName: m[1], tagLine: 'KR1' }], meta: { totalCount: (f.rkm || []).length } };
           return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
         }
         if (/summoner-sync/.test(t)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"done":true}' });
@@ -1093,7 +1093,7 @@ function fresh(file, key, hours) {
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2500);
     const got = await pg.evaluate(() => [...document.querySelectorAll('#fr-cards .fr-card')].map(c => ({ n: (c.querySelector('.fr-name') || {}).textContent, plays: (c.querySelector('.fr-plays') || {}).textContent || '', st: ((c.querySelector('.fr-st:not(.fr-plays)') || {}).textContent || ''), act: !!c.querySelector('.fr-act') })));
     const order = got.map(x => x.n).join(',');
-    if (order !== 'Ww,Zz,Vv,Yy,Xx') fail(`친구 순서: 랭크 있는 사람 → 언랭 랭크 판수 → 일반 판수 순이 아님 (${order})`);
+    if (order !== 'Ww,Uu,Zz,Vv,Yy,Xx') fail(`친구 순서: 랭크 있는 사람 → 언랭 랭크 판수 → 일반 판수 순이 아님 (${order})`);
     const a0 = got.find(x => x.n === 'Ww'), c0 = got.find(x => x.n === 'Yy');
     if (a0 && a0.plays) fail('친구 카드: 랭크가 있는데 판수 줄(랭크·일반 판수)이 나옴 (랭크 값만 보여야)');
     if (c0 && c0.plays !== '랭크 0판 · 일반 5판') fail(`친구 카드: 언랭 판수 줄이 틀림 (${c0 && c0.plays})`);
@@ -1107,9 +1107,10 @@ function fresh(file, key, hours) {
     const sum = await pg.evaluate(() => { const b = document.getElementById('fr-sum'); return b && !b.hidden ? [...b.querySelectorAll('.fr-sum-t')].map(t => t.textContent) : null; });
     if (!sum || sum.length < 4) fail('친구 합계: 맨 위 합계 칸이 없음');
     else {
-      if (!/21판/.test(sum[0]) || !/랭크 10 · 일반 11/.test(sum[0])) fail(`친구 합계: 총 판수가 틀림 (${sum[0]}, 21판 · 랭크 10 · 일반 11이어야)`);
-      if (!/^최근 7일 랭크2판1명 플레이/.test(sum[2])) fail(`친구 합계: 최근 7일 랭크 판수가 틀림 (${sum[2]})`);
-      if (!/Vv/.test(sum[3])) fail(`친구 합계: 가장 최근 판 친구가 틀림 (${sum[3]})`);
+      if (!/46판/.test(sum[0]) || !/랭크 35 · 일반 11/.test(sum[0])) fail(`친구 합계: 총 판수가 틀림 (${sum[0]}, 46판 · 랭크 35 · 일반 11이어야)`);
+      // 판 목록 첫 쪽(20판)만 세면 7일 랭크가 시즌 랭크보다 적게 나온다 (2026-12-05 사용자: 시즌 7일도 안 됐는데 88판+ vs 108판)
+      if (!/^최근 7일 랭크27판2명 플레이/.test(sum[2])) fail(`친구 합계: 최근 7일 랭크 판수가 틀림 (${sum[2]}, 27판이어야 · 다음 쪽까지 받아서 다시 세야)`);
+      if (!/Vv|Uu/.test(sum[3])) fail(`친구 합계: 가장 최근 판 친구가 틀림 (${sum[3]})`);
     }
     { const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 합계: 화면보다 넓음 ${sw}px`); }
     const v0 = got.find(x => x.n === 'Vv');
