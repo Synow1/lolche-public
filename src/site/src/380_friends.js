@@ -140,6 +140,39 @@
       box.appendChild(c);
     });
   }
+  // 맨 위 합계 (2026-12-05 사용자: "맨 위쪽에 합쳐서 총 판수, 최근 게임 판수 등등"): 친구 전체 판수·오늘·최근 7일·가장 최근 판
+  // 판 시각은 랭크 판만 받아 와서(롤체지지 판 목록 queueId=1100) 오늘·7일은 랭크 판 기준
+  function frSummary() {
+    var box = document.getElementById("fr-sum"); if (!box) return;
+    box.innerHTML = "";
+    if (!frData || !frData.length) { box.hidden = true; return; }
+    var now = Date.now(), kst = new Date(now + 9 * 36e5), day0 = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 36e5, wk0 = now - 7 * 864e5;
+    var rk = 0, nm = 0, nmKnown = false, today = 0, week = 0, todayP = 0, weekP = 0, last = null, most = null, more = false;
+    frData.forEach(function (f) {
+      var r = frRankedN(f); rk += r;
+      if (f.d.all_plays != null) { nm += frNormalN(f); nmKnown = true; }
+      var ts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; });
+      var t = ts.filter(function (x) { return x >= day0; }).length, w = ts.filter(function (x) { return x >= wk0; }).length;
+      today += t; week += w; if (t) todayP++; if (w) weekP++;
+      if (ts.length && w === ts.length && ts.length < r) more = true;  // 받아 둔 판이 전부 7일 안인데 더 있음
+      var lt = ts.length ? Math.max.apply(null, ts) : 0;
+      if (lt && (!last || lt > last.t)) last = { t: lt, n: f.id.split("#")[0] };
+      var tot = r + (f.d.all_plays != null ? frNormalN(f) : 0);
+      if (tot && (!most || tot > most.v)) most = { v: tot, n: f.id.split("#")[0] };
+    });
+    function tile(lbl, big, sub) {
+      var t = el("div", "fr-sum-t"); t.appendChild(el("span", "fr-sum-l", lbl)); t.appendChild(el("b", null, big));
+      if (sub) t.appendChild(el("small", null, sub)); return t;
+    }
+    var g = el("div", "fr-sum-g");
+    g.appendChild(tile("친구 " + frData.length + "명 총 판수", (rk + nm).toLocaleString() + "판", "랭크 " + rk.toLocaleString() + (nmKnown ? " · 일반 " + nm.toLocaleString() : "")));
+    g.appendChild(tile("오늘 랭크", today + "판", todayP + "명 플레이"));
+    g.appendChild(tile("최근 7일 랭크", week + (more ? "판+" : "판"), weekP + "명 플레이"));
+    g.appendChild(tile("가장 최근 판", last ? ago(last.t) : "-", last ? last.n : ""));
+    box.appendChild(g);
+    if (most) box.appendChild(el("p", "fr-sum-n", "이번 시즌 가장 많이 한 친구 " + most.n + " · " + most.v.toLocaleString() + "판"));
+    box.hidden = false;
+  }
   function frDraw() {
     document.querySelectorAll("#fr-x button").forEach(function (b) { b.classList.toggle("on", b.dataset.x === frX); });
     var zc = document.getElementById("fr-zoom"); zc.innerHTML = "";
@@ -148,7 +181,7 @@
       b.addEventListener("click", function () { frZoom = z[0]; frDraw(); }); zc.appendChild(b);
     });
     try { localStorage.setItem(FR_VIEW, JSON.stringify({ x: frX, z: frZoom })); } catch (e) {}
-    frChart(); frCards();
+    frSummary(); frChart(); frCards();
     if (frView === "top") frTop();
   }
   function frLoad(synced) {

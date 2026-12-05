@@ -1103,6 +1103,15 @@ function fresh(file, key, hours) {
     if (z0 && !z0.act) fail('친구 카드: 언랭이어도 활동 줄(최근 7일)이 있어야 함');
     if (z0 && z0.plays !== '일반 0판') fail(`친구 카드: 랭크 판이 있는 언랭은 판수 줄에 일반 판수만 (${z0 && z0.plays})`);
     if (a0 && !/5판 · 평균/.test(a0.st)) fail(`친구 카드: 랭크 있는 친구 판 성적 줄이 없음 (${a0 && a0.st})`);
+    // 맨 위 합계 (2026-12-05 사용자: "맨 위에 합쳐서 총 판수, 최근 게임 판수"): 랭크 5+3+0+0+2=10, 일반 4+0+5+2+0=11
+    const sum = await pg.evaluate(() => { const b = document.getElementById('fr-sum'); return b && !b.hidden ? [...b.querySelectorAll('.fr-sum-t')].map(t => t.textContent) : null; });
+    if (!sum || sum.length < 4) fail('친구 합계: 맨 위 합계 칸이 없음');
+    else {
+      if (!/21판/.test(sum[0]) || !/랭크 10 · 일반 11/.test(sum[0])) fail(`친구 합계: 총 판수가 틀림 (${sum[0]}, 21판 · 랭크 10 · 일반 11이어야)`);
+      if (!/^최근 7일 랭크2판1명 플레이/.test(sum[2])) fail(`친구 합계: 최근 7일 랭크 판수가 틀림 (${sum[2]})`);
+      if (!/Vv/.test(sum[3])) fail(`친구 합계: 가장 최근 판 친구가 틀림 (${sum[3]})`);
+    }
+    { const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 합계: 화면보다 넓음 ${sw}px`); }
     const v0 = got.find(x => x.n === 'Vv');
     if (v0 && v0.plays !== '일반 0판') fail(`친구 카드: 시즌 성적이 비어도 랭크 판 목록으로 랭크 판수를 세야 함 (${v0 && v0.plays}, 랭크 2판·전체 2판)`);
     if (v0 && !/2판 · 평균 2\.50/.test(v0.st)) fail(`친구 카드: 시즌 성적이 비면 랭크 판으로 성적 줄을 만들어야 함 (${v0 && v0.st})`);
