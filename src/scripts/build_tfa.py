@@ -145,8 +145,17 @@ def main():
             "tips": [[STAGE_KO.get(t.get("stage"), t.get("stage")), tr(t.get("tip"))] for t in g.get("tips") or [] if (t.get("tip") or "").strip()],
             "updated": (g.get("updated") or "").replace(" ", "T"),
         })
-    by_parent = {}
+    # 카드의 대표 탭 = 티어가 가장 높은 탭(같으면 displayIndex 작은 쪽). 사이트도 그 탭으로 카드를 그 티어 줄에 놓는다
+    # (2026-12-05 사용자: "행운 케일이 A로 올라왔는데 왜 B가 먼저": 사이트 A티어 줄에 jazz-pentakill(1001, A) 카드, pentakayle(10, B)는 그 카드의 탭)
+    groups = {}
     for c in comps:
+        groups.setdefault(c["parent"], []).append(c)
+    for par, mem in groups.items():
+        rep = min(mem, key=lambda c: ("SABCX".index(c["tier"]), c["idx"]))
+        for c in mem:
+            c["parent"], c["var"] = rep["slug"], c is not rep
+    by_parent = {}
+    for c in sorted(comps, key=lambda c: (c["var"], c["idx"])):  # 대표 탭이 맨 앞, 나머지는 사이트 순서(displayIndex)
         by_parent.setdefault(c["parent"], []).append(c["slug"])
     for c in comps:
         if not c["var"]:

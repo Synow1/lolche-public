@@ -1040,6 +1040,18 @@ function fresh(file, key, hours) {
     if (errs.length) fail('19시즌: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
   });
+  // 아카데미 카드 대표 탭 = 가장 높은 티어 탭 (2026-12-05 사용자: "행운 케일이 A로 올라왔는데 왜 B가 먼저": 사이트는 A 탭을 앞세워 A티어 줄에 둠)
+  task(['tfa'], async () => {
+    const T = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
+    const by = {}; (T.comps || []).forEach(c => { by[c.slug] = c; });
+    const bad = [];
+    (T.comps || []).filter(c => !c.var).forEach(c => {
+      const tabs = (c.tabs || [c.slug]).map(s => by[s]).filter(Boolean);
+      const best = tabs.reduce((m, x) => 'SABCX'.indexOf(x.tier) < 'SABCX'.indexOf(m.tier) ? x : m, tabs[0] || c);
+      if ('SABCX'.indexOf(best.tier) < 'SABCX'.indexOf(c.tier) || (c.tabs && c.tabs[0] !== c.slug)) bad.push(`${c.title}(${c.tier}) < ${best.title}(${best.tier})`);
+    });
+    if (bad.length) fail('아카데미: 카드가 가장 높은 티어 탭을 앞세우지 않음 ' + bad.slice(0, 3).join(', '));
+  });
   // 상징 탭: 플래+에만 있고 에메+엔 없는 상징이 있어도 페이지가 멈추지 않아야 (2026-12-05 '하이퍼팝 상징' null[1] 오류로 배포가 막힘)
   task(['emb', 'meta'], async () => {
     const IT = JSON.parse(fs.readFileSync(path.join(SITE, 'items.json'), 'utf8'));
