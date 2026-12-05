@@ -1,4 +1,5 @@
-  function embStat(n, g) { if (g === "all" && ITEMS && ITEMS.tiers.emer) g = "emer"; var t = ITEMS && ITEMS.tiers[g] && ITEMS.tiers[g].items[n]; return t || null; }
+  // 기본 기준은 에메+. 에메+ 표본에 없는 상징은 플래+ 숫자로 (2026-12-05: 플래+에만 있는 상징 하나 때문에 정렬이 null[1]로 멈춰 페이지 오류)
+  function embStat(n, g) { var t0 = ITEMS && ITEMS.tiers[g] && ITEMS.tiers[g].items[n]; if (g === "all" && ITEMS && ITEMS.tiers.emer) { var te = ITEMS.tiers.emer.items[n]; if (te) return te; } return t0 || null; }
   function embBad(n) { var a = embStat(n, "all"); return a && (a[4] === "D" || a[1] >= 4.5); }
   document.getElementById("mt-emb").addEventListener("click", function () { goTab("emb"); });
   document.getElementById("mt-parts").addEventListener("click", function () { goTab("parts"); });
@@ -7,7 +8,7 @@
     if (!ITEMS || !META || embInit.done) return;
     embInit.done = true;
     var names = Object.keys(ITEMS.tiers.all.items).filter(function (n) { return / 상징$/.test(n); })
-      .sort(function (a, b) { return embStat(a, "all")[1] - embStat(b, "all")[1]; });
+      .sort(function (a, b) { var x = embStat(a, "all"), y = embStat(b, "all"); return (x ? x[1] : 9) - (y ? y[1] : 9); });
     var box = document.getElementById("emb-pick");
     names.forEach(function (n) {
       var b = el("button", embBad(n) ? "bad" : null); b.type = "button"; b.dataset.e = n;

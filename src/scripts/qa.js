@@ -1040,6 +1040,31 @@ function fresh(file, key, hours) {
     if (errs.length) fail('19시즌: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
   });
+  // 상징 탭: 플래+에만 있고 에메+엔 없는 상징이 있어도 페이지가 멈추지 않아야 (2026-12-05 '하이퍼팝 상징' null[1] 오류로 배포가 막힘)
+  task(['emb', 'meta'], async () => {
+    const IT = JSON.parse(fs.readFileSync(path.join(SITE, 'items.json'), 'utf8'));
+    const all = IT.tiers && IT.tiers.all && IT.tiers.all.items, emer = IT.tiers && IT.tiers.emer && IT.tiers.emer.items;
+    if (!all || !emer) return;
+    const k = Object.keys(emer).find(n => / 상징$/.test(n)); if (!k) return;
+    delete emer[k];  // 에메+에서만 빠진 상징
+    const errs = [];
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    pg.on('pageerror', e => errs.push(String(e)));
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; });
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/items.json') return r.fulfill({ contentType: 'application/json', body: JSON.stringify(IT) });
+      if (u.pathname === '/proxy') return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#emb'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(800);
+    const n = await pg.evaluate(() => document.querySelectorAll('#emb-pick button, #emb-pick .emb-b, #emb-pick > *').length);
+    if (errs.length) fail('상징 탭: 에메+에 없는 상징이 있으면 페이지 오류 ' + errs[0].slice(0, 80));
+    if (!n) fail('상징 탭: 상징 목록이 비어 있음');
+    await pg.close();
+  });
   // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순, 랭크 생기면 랭크 값만"): 가짜 롤체지지 응답
   task(['friends'], async () => {
     const F = { 'Ww#KR1': { tier: 'GOLD', rank: 'II', lp: 40, rk: 5, all: 9 }, 'Zz#KR1': { rk: 3, all: 3 }, 'Yy#KR1': { rk: 0, all: 5 }, 'Xx#KR1': { rk: 0, all: 2 } };  // 이름 가나다순(Ww,Xx,Yy,Zz)과 기대 순서가 달라야 검사가 의미 있음

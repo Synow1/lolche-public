@@ -1111,6 +1111,10 @@
    "icon": "icons/i/da_choreographer19_emblem.webp",
    "recipe": []
   },
+  "하이퍼팝 상징": {
+   "icon": "icons/i/da_glitterbomb19_emblem.webp",
+   "recipe": []
+  },
   "야수의 두루마리": {
    "icon": "icons/i/da_heavenscale19_dangerousitem.webp",
    "recipe": []
@@ -1202,9 +1206,8 @@
   "새로고침의 날": "icons/s19/a/t_augmenticon_rollingfordays_gold_big.webp",
   "쌍둥이 수호자": "icons/s19/a/t_augmenticon_twinguardians.webp",
   "가지 뻗기": "icons/s19/a/t_augmenticon_branchingout.webp",
-  "진형 유지": "icons/s19/a/t_augmenticon_holdtheline.webp",
   "미친 과학": "icons/s19/a/t_augmenticon_mad_science.webp",
-  "전략가의 주방": "icons/a/t_augmenticon_tacticians-kitchen.webp",
+  "반짝이는 것들": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
   "가지 뻗기+": "icons/s19/a/t_augmenticon_branchingout.webp",
   "허리띠 제작자": "icons/s19/a/t_augmenticon_beltsmith.webp",
   "일상물": "icons/s19/a/t_augmenticon_sliceoflife.webp",
@@ -1235,9 +1238,8 @@
   "참는 자에게 복을": "icons/s19/a/t_augmenticon_patienceisavirtue.webp",
   "월드 투어": "icons/s19/a/t_augmenticon_worldtour.webp",
   "경호대 훈련": "icons/s19/a/t_augmenticon_bodyguardtraining.webp",
-  "반짝이는 것들": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
-  "반짝이는 것들+": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
   "후방 설계도": "icons/s19/a/t_augmenticon_backlineblueprint.webp",
+  "반짝이는 것들+": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
   "폭발적인 성장": "icons/a/t_augmenticon_explosive-growth.webp",
   "생일 모임": "icons/s19/a/t_augmenticon_birthdayreunion.webp",
   "무작위 상자 II": "icons/s19/a/t_augmenticon_bargain_bin.webp",
@@ -1286,6 +1288,7 @@
   "복제기 거래": "icons/s19/a/t_augmenticon_duplicator_deal.webp",
   "예상된 예상 밖의 결과": "icons/s19/a/t_augmenticon_expectedunexpectedness.webp",
   "간 큰 도박": "icons/s19/a/t_augmenticon_forever_high_rolling.webp",
+  "진형 유지": "icons/s19/a/t_augmenticon_holdtheline.webp",
   "경품 추첨": "icons/s19/a/t_augmenticon_goldengamble.webp",
   "넘치는 허리띠": "icons/s19/a/t_augmenticon_beltoverflow.webp",
   "경품 추첨+": "icons/s19/a/t_augmenticon_goldengamble.webp",
@@ -1315,6 +1318,7 @@
   "붉고 푸른 효과": "icons/s19/a/t_augmenticon_onebufftwobuff.webp",
   "뻗어가는 뿌리": "icons/s19/a/t_augmenticon_spreadingroots.webp",
   "희귀 컬렉션": "icons/s19/a/t_augmenticon_rare_collection.webp",
+  "전략가의 주방": "icons/a/t_augmenticon_tacticians-kitchen.webp",
   "증강된 힘": "icons/s19/a/t_augmenticon_augmentedpower.webp",
   "예비 활": "icons/s19/a/t_augmenticon_backupbows.webp",
   "4/4박자": "icons/s19/a/t_augmenticon_4_4_time.webp",
