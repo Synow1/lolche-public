@@ -84,7 +84,16 @@
   }
   // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순"): 랭크 있는 사람이 먼저 티어순,
   // 언랭은 랭크 판수 → 일반 판수(전체 판 - 랭크 판, 롤체지지 overviews) 순
-  function frRankedN(f) { var ss = (f.d.ranked_season_stats || {})["1100"]; return ss && ss.total || 0; }
+  // 랭크 판수: 시즌 성적(summonerSeasonPlacements)이 랭크가 정해지기 전엔 비어 있어서(2026-12-05 다흰 가막새: 랭크 2판인데 0판·일반 2판)
+  // 랭크 판 목록 수(queueId=1100 totalCount)와 큰 쪽을 쓴다
+  function frRankedN(f) { var ss = (f.d.ranked_season_stats || {})["1100"]; return Math.max(ss && ss.total || 0, f.d._total || 0); }
+  function frSeasonPl(f) {  // 시즌 성적이 비면 받아 둔 랭크 판(전부 받았을 때만)으로 등수 분포를 만든다
+    var ss = (f.d.ranked_season_stats || {})["1100"]; if (ss && ss.total) return ss;
+    var ms = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100" && m.placement >= 1; });
+    if (!ms.length || ms.length < (f.d._total || 0)) return null;
+    var pl = [0, 0, 0, 0, 0, 0, 0, 0]; ms.forEach(function (m) { pl[m.placement - 1]++; });
+    return { total: ms.length, placements: pl };
+  }
   function frNormalN(f) { return f.d.all_plays != null ? Math.max(0, f.d.all_plays - frRankedN(f)) : 0; }
   function frCmp(a, b) {
     var ra = a.d.ranked.rating_numeric, rb = b.d.ranked.rating_numeric;
@@ -108,9 +117,9 @@
         top.appendChild(x);
       }
       c.appendChild(top);
-      var ss = (f.d.ranked_season_stats || {})["1100"], hasRank = f.d.ranked.rating_numeric != null;
+      var ss = frSeasonPl(f), hasRank = f.d.ranked.rating_numeric != null;
       // 판 성적·마지막 판·최근 판 등수는 늘 그대로 (2026-12-04 사용자: 지우지 말 것). 언랭이면 순서 기준인 판수 줄만 덧붙인다
-      if (!hasRank) c.appendChild(el("div", "fr-st fr-plays", (ss && ss.total ? "" : "랭크 0판 · ") + "일반 " + (f.d.all_plays != null ? frNormalN(f) + "판" : "-")));
+      if (!hasRank) c.appendChild(el("div", "fr-st fr-plays", (frRankedN(f) ? "" : "랭크 0판 · ") + "일반 " + (f.d.all_plays != null ? frNormalN(f) + "판" : "-")));
       if (ss && ss.total) {
         var pl = ss.placements, tot = ss.total, avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
         c.appendChild(el("div", "fr-st", tot + "판 · 평균 " + avg.toFixed(2) + " · 순방 " + Math.round(pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0) / tot * 100) + "% · 승률 " + Math.round(pl[0] / tot * 100) + "%"));
