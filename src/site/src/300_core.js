@@ -551,17 +551,16 @@
     if (typeof obj === "number") return obj;
     if (typeof obj === "string") return parseSetNum(obj);
     if (obj && typeof obj === "object") {
+      // 유닛·시너지 ID의 세트가 먼저 (2026-12-05: 19.1 클라이언트·season set19로 기록된 일반 판인데 유닛이 DA_18_ → 지금 시즌으로 잘못 그려짐)
+      var votes = {}, best = 0, bestN = 0;
+      var trs = obj.traits || (obj.summary && obj.summary.traits) || [];
+      var us = obj.units || (obj.summary && obj.summary.units) || [];
+      trs.forEach(function (t) { var n = parseSetNum(t && t.name); if (n) votes[n] = (votes[n] || 0) + 1; });
+      us.forEach(function (u) { var n = (u && u.set) || parseSetNum(u && (u.character_id || u.apiName)); if (n) votes[n] = (votes[n] || 0) + 1; });
+      Object.keys(votes).forEach(function (k) { if (votes[k] > bestN) { bestN = votes[k]; best = +k; } });
+      if (best) return best;
       var direct = parseSetNum(obj.tft_set_number) || parseSetNum(obj.set) || parseSetNum(obj.season) || parseSetNum(obj.patch) || parseSetNum(obj.patchVersion) || parseSetNum(obj.gameVersion);
       if (direct) return direct;
-      var trs = obj.traits || (obj.summary && obj.summary.traits) || [];
-      for (var i = 0; i < trs.length; i++) { var tn = parseSetNum(trs[i] && trs[i].name); if (tn) return tn; }
-      var us = obj.units || (obj.summary && obj.summary.units) || [];
-      for (var j = 0; j < us.length; j++) {
-        var u = us[j];
-        if (u && u.set) return u.set;
-        var un = parseSetNum(u && (u.character_id || u.apiName));
-        if (un) return un;
-      }
     }
     return (typeof RK_SEASON !== "undefined" && RK_SEASON) ? parseSetNum(RK_SEASON) : liveSetNum();
   }

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612050059">
+<meta name="lolche-web" content="202612050824">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -4538,17 +4538,16 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     if (typeof obj === "number") return obj;
     if (typeof obj === "string") return parseSetNum(obj);
     if (obj && typeof obj === "object") {
+      // 유닛·시너지 ID의 세트가 먼저 (2026-12-05: 19.1 클라이언트·season set19로 기록된 일반 판인데 유닛이 DA_18_ → 지금 시즌으로 잘못 그려짐)
+      var votes = {}, best = 0, bestN = 0;
+      var trs = obj.traits || (obj.summary && obj.summary.traits) || [];
+      var us = obj.units || (obj.summary && obj.summary.units) || [];
+      trs.forEach(function (t) { var n = parseSetNum(t && t.name); if (n) votes[n] = (votes[n] || 0) + 1; });
+      us.forEach(function (u) { var n = (u && u.set) || parseSetNum(u && (u.character_id || u.apiName)); if (n) votes[n] = (votes[n] || 0) + 1; });
+      Object.keys(votes).forEach(function (k) { if (votes[k] > bestN) { bestN = votes[k]; best = +k; } });
+      if (best) return best;
       var direct = parseSetNum(obj.tft_set_number) || parseSetNum(obj.set) || parseSetNum(obj.season) || parseSetNum(obj.patch) || parseSetNum(obj.patchVersion) || parseSetNum(obj.gameVersion);
       if (direct) return direct;
-      var trs = obj.traits || (obj.summary && obj.summary.traits) || [];
-      for (var i = 0; i < trs.length; i++) { var tn = parseSetNum(trs[i] && trs[i].name); if (tn) return tn; }
-      var us = obj.units || (obj.summary && obj.summary.units) || [];
-      for (var j = 0; j < us.length; j++) {
-        var u = us[j];
-        if (u && u.set) return u.set;
-        var un = parseSetNum(u && (u.character_id || u.apiName));
-        if (un) return un;
-      }
     }
     return (typeof RK_SEASON !== "undefined" && RK_SEASON) ? parseSetNum(RK_SEASON) : liveSetNum();
   }

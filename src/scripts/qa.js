@@ -1558,8 +1558,16 @@ function fresh(file, key, hours) {
             ],
           }],
         },
+        // 19.1 클라이언트·season set19로 기록됐지만 유닛은 18시즌인 일반 판 (2026-12-05 사용자 화면: '18_Rek…' 빈 아이콘 · '19.1 판 · 지금 패치 기준')
+        {
+          season: 'set19', shard: 'kr', matchId: 900003, gameCreatedAt: now - 10800000, gameLength: 2100,
+          gameVersion: '19.1', patchVersion: '19.1', queueId: 1100,
+          participants: [{ puuid: 'p1', placement: 8, level: 5, timeEliminated: 2100,
+            units: [{ character_id: 'DA_18_RekSai', tier: 3, items: [] }, { character_id: 'DA_18_Akali_AP', tier: 2, items: [] }, { character_id: 'DA_18_Ashe', tier: 1, items: [] }],
+            traits: [{ name: 'DA_18_Brawler', num_units: 2, tier_current: 1, tier_total: 3, style: 1 }] }],
+        },
       ],
-      meta: { totalCount: 2 },
+      meta: { totalCount: 3 },
     };
     const mockProfile = {
       summoner: { puuid: 'p1', gameName: 'TestS18', tagLine: 'KR1', summonerLevel: 100, syncedAt: new Date().toISOString() },
@@ -1603,6 +1611,10 @@ function fresh(file, key, hours) {
       return { bad: [...new Set([...badU, ...badT, ...badDk])], c0, c1, s19imgs };
     }, { u19: _u19Only, t19: _t19Only });
     if (s18res.bad.length) fail('회귀 검사 ①: 18시즌 모의 전적에 19시즌 전용 이름이 섞임 ' + s18res.bad.slice(0, 4).join(', '));
+    { const c3 = await pg.evaluate(() => { const c = [...document.querySelectorAll('#rk-prof .rk-gm')][2]; return c ? { t: c.textContent, raw: [...c.querySelectorAll('.mu .nm')].map(e => e.textContent.trim()).filter(n => /^\d+_|^DA_/.test(n)) } : null; });
+      if (!c3) fail('회귀 검사 ①: 19.1로 기록된 18시즌 유닛 판 카드가 안 그려짐');
+      else { if (/지금 패치 기준/.test(c3.t)) fail('회귀 검사 ①: 유닛이 18시즌인 판을 지금 시즌 판으로 그림 (19.1·season set19 기록만 보고 판단)');
+        if (c3.raw.length) fail('회귀 검사 ①: 18시즌 유닛 판에 ID 그대로 이름이 나옴 ' + c3.raw.slice(0, 3).join(', ')); } }
     if (s18res.s19imgs) fail(`회귀 검사 ①: 18시즌 모의 전적에 19시즌 아이콘(${s18res.s19imgs}개)이 섞임`);
     if (s18res.c0.some(x => /s-chromatic/.test(x.cls))) fail('회귀 검사 ②: 18시즌 비프리즘(style=4 금·style=3 고유·style=6 일월식)에 s-chromatic이 붙음 ' + JSON.stringify(s18res.c0));
     if (!s18res.c0.some(x => x.t === '싸움꾼' && /s-gold/.test(x.cls)) || !s18res.c0.some(x => x.t === '나무정령' && x.n === '7' && /s-gold/.test(x.cls))) fail('회귀 검사 ②: 18시즌 style=4 시너지가 s-gold로 표시되지 않음 ' + JSON.stringify(s18res.c0));
