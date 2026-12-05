@@ -240,7 +240,13 @@ function fresh(file, key, hours) {
     }
     {
       const navs = await q(() => [...document.querySelectorAll('.bnav a')].map(a => a.dataset.nav));
-      if (!navs || navs.join(',') !== 'home,decks,dex,rank,more') fail('아래 메뉴: v3.0 5탭(home,decks,dex,rank,more)이 아님 (' + (navs || []).join(',') + ')');
+      if (!navs || navs.join(',') !== 'home,decks,stats,rank,more') fail('아래 메뉴: 5탭(home,decks,stats,rank,more)이 아님 (' + (navs || []).join(',') + ')');
+      // 통계 묶음 (2026-12-05 사용자: "증강 티어를 도감보다 많이 보니까 통계 탭을 거기, 아이템 챔피언 증강"): 아래 메뉴 통계 → 증강부터, 위 탭 아이템·챔피언·증강·시너지
+      await q(() => document.querySelector('.bnav a[data-nav="stats"]').click()); await pg.waitForTimeout(500);
+      const st = await q(() => ({ vis: ['items', 'units', 'augments', 'traits'].filter(id => !document.getElementById(id).hidden), seg: [...document.querySelectorAll('section:not([hidden]) .stats-seg a')].map(a => a.textContent.trim()), on: !!document.querySelector('.bnav a[data-nav="stats"].on') }));
+      if (!st || st.seg.join(',') !== '아이템,챔피언,증강,시너지' || !st.on || !st.vis.length) fail('아래 메뉴 통계: 통계 묶음(아이템·챔피언·증강·시너지)이 안 열림 ' + JSON.stringify(st));
+      await q(() => { const a = document.querySelector('section:not([hidden]) .stats-seg a[href="#units"]'); a && a.click(); }); await pg.waitForTimeout(400);
+      if (await q(() => document.getElementById('units').hidden || !document.querySelector('.bnav a[data-nav="stats"].on'))) fail('통계 묶음: 챔피언 탭으로 안 넘어가거나 아래 메뉴 통계가 꺼짐');
       // 통합 스포트라이트 검색 (초성 포함)
       await q(() => document.getElementById('spot-btn').click()); await pg.waitForTimeout(300);
       await q(() => { const i = document.getElementById('spot-q'); i.value = 'ㅌㅁ'; i.dispatchEvent(new Event('input')); }); await pg.waitForTimeout(300);

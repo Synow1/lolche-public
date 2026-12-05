@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612051440">
+<meta name="lolche-web" content="202612051445">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -2183,7 +2183,7 @@ body.overlay .tfa-tabs { margin-left: -10px; margin-right: -10px; padding-left: 
 .wn-again { display: block; width: 100%; margin-top: 10px; font: inherit; font-size: var(--fs-m); font-weight: 700; padding: 10px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 /* ===== v2.0.0: 19시즌 프리즘 스튜디오 · 홈 허브 · 통합 스포트라이트 · 더보기 허브 ===== */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-.deck-seg, .rank-seg, .codex-seg { margin: 0 0 10px; }
+.deck-seg, .rank-seg, .codex-seg, .stats-seg { margin: 0 0 10px; }
 .deck-seg a { padding: 8px 4px; font-size: var(--fs-m); white-space: nowrap; }
 #mt-list-view > :first-child, #tfa-list > :first-child { margin-top: 0; }
 
@@ -3104,7 +3104,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 <nav class="bnav" aria-label="주요 메뉴">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M6 9.5v9.2a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V9.5"/></svg><span>홈</span></a>
   <a href="#meta" data-nav="decks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 20.5 7.4v9.2L12 21.5 3.5 16.6V7.4z"/><path d="M12 8.2 16.4 10.7v4.6L12 17.8l-4.4-2.5v-4.6z"/></svg><span>덱</span></a>
-  <a href="#s19" data-nav="dex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v17H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/><path d="M9 7.5h6"/></svg><span>도감</span></a>
+  <a href="#augments" data-nav="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5h17"/><path d="M5 16.5l4.5-5 3.5 3 6-7"/><path d="M15 7.5h4v4"/></svg><span>통계</span></a>
   <a href="#rank" data-nav="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>전적</span></a>
   <a href="#more" data-nav="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>더보기</span></a>
 </nav>
@@ -3282,7 +3282,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="meta">
   <div class="mt-list" id="mt-list-view">
-    <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" class="on" aria-selected="true">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#units" aria-selected="false">챔피언</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" aria-selected="false">상징</a></div>
+    <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" class="on" aria-selected="true">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" aria-selected="false">상징</a></div>
     <div class="mt-upd" id="mt-upd"><span id="mt-upd-t"></span><select id="mt-days" aria-label="통계 기간" hidden><option value="1">최근 1일</option><option value="2">최근 2일</option><option value="3" selected>최근 3일</option><option value="4">최근 4일</option><option value="5">최근 5일</option><option value="6">최근 6일</option><option value="7">최근 7일</option></select><button type="button" id="mt-upd-btn" hidden>새로고침</button></div>
     <div class="mt-bar">
       <div class="mt-frow">
@@ -3318,7 +3318,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 <section id="tfa">
   <h2 class="sr-title">TFT 아카데미</h2>
   <div id="tfa-list">
-    <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" class="on" aria-selected="true">아카데미</a><a href="#units" aria-selected="false">챔피언</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" aria-selected="false">상징</a></div>
+    <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" class="on" aria-selected="true">아카데미</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" aria-selected="false">상징</a></div>
     <div class="mt-upd"><span id="tfa-note"></span></div>
       <p class="emb-sub tfa-intro">북미 프로 Dishsoap과 Frodan의 TFT Academy 티어표예요. 덱을 누르면 배치, 아이템, 증강, 운영 방법을 볼 수 있어요.</p>
       <div class="seg2" id="tfa-view" role="group" aria-label="보기"><button type="button" data-v="comps">덱</button><button type="button" data-v="augs">증강</button><button type="button" data-v="items">아이템</button></div>
@@ -3344,7 +3344,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="traits">
   <h2 class="sr-title">시너지 통계</h2>
-  <div class="seg codex-seg" role="tablist" aria-label="도감"><a href="#items" aria-selected="false">아이템</a><a href="#augments" aria-selected="false">증강</a><a href="#traits" class="on" aria-selected="true">시너지</a></div>
+  <div class="seg stats-seg" role="tablist" aria-label="통계 메뉴"><a href="#items" aria-selected="false">아이템</a><a href="#units" aria-selected="false">챔피언</a><a href="#augments" aria-selected="false">증강</a><a href="#traits" class="on" aria-selected="true">시너지</a></div>
   <div class="mt-upd" id="tr-upd"><span id="tr-upd-t"></span><button type="button" id="tr-upd-btn" hidden>새로고침</button></div>
   <div class="seg2" id="tr-view" role="group" aria-label="보기"><button type="button" data-v="tier" class="on">단계별 통계</button><button type="button" data-v="group">시너지별 요약</button></div>
   <div class="tr-bar">
@@ -3541,7 +3541,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="parts">
   <h2 class="sr-title">재료 → 덱</h2>
-  <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#units" aria-selected="false">챔피언</a><a href="#parts" class="on" aria-selected="true">재료</a><a href="#emb" aria-selected="false">상징</a></div>
+  <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#parts" class="on" aria-selected="true">재료</a><a href="#emb" aria-selected="false">상징</a></div>
   <p class="emb-sub">보유한 재료, 기물, 상징을 고르면 가장 잘 맞는 덱과 최적 완성템 조합을 찾아드려요. 같은 재료는 여러 번 누르세요.</p>
   <div class="pt-pick" id="pt-pick"></div>
   <div class="pt-tray" id="pt-tray"></div>
@@ -3556,7 +3556,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="emb">
   <h2 class="sr-title">상징 → 덱</h2>
-  <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#units" aria-selected="false">챔피언</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" class="on" aria-selected="true">상징</a></div>
+  <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" class="on" aria-selected="true">상징</a></div>
   <p class="emb-sub">보유한 상징을 선택하면 추천 덱과 어울리는 챔피언을 보여드려요. 여러 개를 함께 선택할 수 있어요</p>
   <div class="emb-pick" id="emb-pick"></div>
   <div id="emb-out"><p class="empty">불러오는 중</p></div>
@@ -3606,7 +3606,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="items">
   <h2 class="sr-title">아이템</h2>
-  <div class="seg codex-seg" role="tablist" aria-label="도감"><a href="#items" class="on" aria-selected="true">아이템</a><a href="#augments" aria-selected="false">증강</a><a href="#traits" aria-selected="false">시너지</a></div>
+  <div class="seg stats-seg" role="tablist" aria-label="통계 메뉴"><a href="#items" class="on" aria-selected="true">아이템</a><a href="#units" aria-selected="false">챔피언</a><a href="#augments" aria-selected="false">증강</a><a href="#traits" aria-selected="false">시너지</a></div>
   <div class="mt-upd" id="it-upd"><span id="it-upd-t"></span><button type="button" id="it-upd-btn" hidden>새로고침</button></div>
   <div class="seg" id="it-seg" role="group" aria-label="보기">
     <button type="button" data-v="tier" class="on" aria-pressed="true">티어표</button>
@@ -3747,7 +3747,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
 <section id="augments">
   <h2 class="sr-title">증강</h2>
-  <div class="seg codex-seg" role="tablist" aria-label="도감"><a href="#items" aria-selected="false">아이템</a><a href="#augments" class="on" aria-selected="true">증강</a><a href="#traits" aria-selected="false">시너지</a></div>
+  <div class="seg stats-seg" role="tablist" aria-label="통계 메뉴"><a href="#items" aria-selected="false">아이템</a><a href="#units" aria-selected="false">챔피언</a><a href="#augments" class="on" aria-selected="true">증강</a><a href="#traits" aria-selected="false">시너지</a></div>
   <div class="mt-upd" id="ag-upd"><span id="ag-upd-t"></span></div>
   <div class="ag-cmp" id="ag-cmp">
     <div class="ag-cmp-head">
@@ -3972,7 +3972,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 </section>
 <section id="units">
   <h2 class="sr-title">챔피언 통계</h2>
-  <div class="seg deck-seg" role="tablist" aria-label="덱 메뉴"><a href="#meta" aria-selected="false">덱</a><a href="#tfa" aria-selected="false">아카데미</a><a href="#units" class="on" aria-selected="true">챔피언</a><a href="#parts" aria-selected="false">재료</a><a href="#emb" aria-selected="false">상징</a></div>
+  <div class="seg stats-seg" role="tablist" aria-label="통계 메뉴"><a href="#items" aria-selected="false">아이템</a><a href="#units" class="on" aria-selected="true">챔피언</a><a href="#augments" aria-selected="false">증강</a><a href="#traits" aria-selected="false">시너지</a></div>
   <div class="mt-upd" id="un-upd"><span id="un-upd-t"></span><button type="button" id="un-upd-btn" hidden>새로고침</button></div>
   <div class="un-bar">
     <div class="mt-chips" id="un-cost" role="group" aria-label="코스트 거르기">
@@ -14272,7 +14272,10 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     if (prev && prev !== id) navPush("tab", function () { applyTab(prev, false, y); });
     showTab(id, true);
   }
-  var DECK_TABS = ["meta", "units", "tfa", "parts", "emb"], DECK_KEY = "tft-guide-decktab", deckLast = "meta";
+  var DECK_TABS = ["meta", "tfa", "parts", "emb"], DECK_KEY = "tft-guide-decktab", deckLast = "meta";
+  // 통계 묶음 (2026-12-05 사용자: "증강 티어를 도감보다 훨씬 많이 보니까 통계 탭을 거기 넣어라, 아이템 챔피언 증강"): 아래 메뉴 도감 자리, 도감은 더보기로
+  var STATS_TABS = ["items", "units", "augments", "traits"], STATS_KEY = "tft-guide-statstab", statsLast = "augments";
+  try { var sl0 = localStorage.getItem(STATS_KEY); if (STATS_TABS.indexOf(sl0) >= 0) statsLast = sl0; } catch (e) {}
   var RANK_TABS = ["rank", "friends", "power"], RANK_KEY = "tft-guide-ranktab", rankLast = "rank";
   try { var dl = localStorage.getItem(DECK_KEY); if (DECK_TABS.indexOf(dl) >= 0) deckLast = dl; } catch (e) {}
   try { var rl = localStorage.getItem(RANK_KEY); if (RANK_TABS.indexOf(rl) >= 0) rankLast = rl; } catch (e) {}
@@ -14310,14 +14313,17 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       setTimeout(tfaRender, 0);
     }
     if (id === "s19") setTimeout(s19Render, 0);
-    var isDeck = DECK_TABS.indexOf(id) >= 0, isRank = RANK_TABS.indexOf(id) >= 0;
+    var isDeck = DECK_TABS.indexOf(id) >= 0, isRank = RANK_TABS.indexOf(id) >= 0, isStats = STATS_TABS.indexOf(id) >= 0;
+    if (isStats) { statsLast = id; try { localStorage.setItem(STATS_KEY, id); } catch (e) {} }
+    var sLink = document.querySelector('.bnav a[data-nav="stats"]');
+    if (sLink) sLink.setAttribute("href", "#" + statsLast);
     if (isDeck) { deckLast = id; try { localStorage.setItem(DECK_KEY, id); } catch (e) {} }
     if (isRank) { rankLast = id; try { localStorage.setItem(RANK_KEY, id); } catch (e) {} }
     var dLink = document.querySelector('.bnav a[data-nav="decks"]');
     if (dLink) dLink.setAttribute("href", "#" + deckLast);
     var rLink = document.querySelector('.bnav a[data-nav="rank"]');
     if (rLink) rLink.setAttribute("href", "#" + rankLast);
-    var navId = id === "home" ? "home" : id === "s19" ? "dex" : isDeck ? "decks" : isRank ? "rank" : "more";
+    var navId = id === "home" ? "home" : isStats ? "stats" : isDeck ? "decks" : isRank ? "rank" : "more";
     var isMT = id === "meta" || id === "tfa";
     var lab = links.filter(function (a) { return a.getAttribute("href") === "#" + id; })[0];
     document.getElementById("ab-title").textContent = (id === "home" || isMT) ? "롤체 노트" : lab ? lab.textContent : "롤체 노트";

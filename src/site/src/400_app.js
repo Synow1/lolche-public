@@ -381,7 +381,10 @@
     if (prev && prev !== id) navPush("tab", function () { applyTab(prev, false, y); });
     showTab(id, true);
   }
-  var DECK_TABS = ["meta", "units", "tfa", "parts", "emb"], DECK_KEY = "tft-guide-decktab", deckLast = "meta";
+  var DECK_TABS = ["meta", "tfa", "parts", "emb"], DECK_KEY = "tft-guide-decktab", deckLast = "meta";
+  // 통계 묶음 (2026-12-05 사용자: "증강 티어를 도감보다 훨씬 많이 보니까 통계 탭을 거기 넣어라, 아이템 챔피언 증강"): 아래 메뉴 도감 자리, 도감은 더보기로
+  var STATS_TABS = ["items", "units", "augments", "traits"], STATS_KEY = "tft-guide-statstab", statsLast = "augments";
+  try { var sl0 = localStorage.getItem(STATS_KEY); if (STATS_TABS.indexOf(sl0) >= 0) statsLast = sl0; } catch (e) {}
   var RANK_TABS = ["rank", "friends", "power"], RANK_KEY = "tft-guide-ranktab", rankLast = "rank";
   try { var dl = localStorage.getItem(DECK_KEY); if (DECK_TABS.indexOf(dl) >= 0) deckLast = dl; } catch (e) {}
   try { var rl = localStorage.getItem(RANK_KEY); if (RANK_TABS.indexOf(rl) >= 0) rankLast = rl; } catch (e) {}
@@ -419,14 +422,17 @@
       setTimeout(tfaRender, 0);
     }
     if (id === "s19") setTimeout(s19Render, 0);
-    var isDeck = DECK_TABS.indexOf(id) >= 0, isRank = RANK_TABS.indexOf(id) >= 0;
+    var isDeck = DECK_TABS.indexOf(id) >= 0, isRank = RANK_TABS.indexOf(id) >= 0, isStats = STATS_TABS.indexOf(id) >= 0;
+    if (isStats) { statsLast = id; try { localStorage.setItem(STATS_KEY, id); } catch (e) {} }
+    var sLink = document.querySelector('.bnav a[data-nav="stats"]');
+    if (sLink) sLink.setAttribute("href", "#" + statsLast);
     if (isDeck) { deckLast = id; try { localStorage.setItem(DECK_KEY, id); } catch (e) {} }
     if (isRank) { rankLast = id; try { localStorage.setItem(RANK_KEY, id); } catch (e) {} }
     var dLink = document.querySelector('.bnav a[data-nav="decks"]');
     if (dLink) dLink.setAttribute("href", "#" + deckLast);
     var rLink = document.querySelector('.bnav a[data-nav="rank"]');
     if (rLink) rLink.setAttribute("href", "#" + rankLast);
-    var navId = id === "home" ? "home" : id === "s19" ? "dex" : isDeck ? "decks" : isRank ? "rank" : "more";
+    var navId = id === "home" ? "home" : isStats ? "stats" : isDeck ? "decks" : isRank ? "rank" : "more";
     var isMT = id === "meta" || id === "tfa";
     var lab = links.filter(function (a) { return a.getAttribute("href") === "#" + id; })[0];
     document.getElementById("ab-title").textContent = (id === "home" || isMT) ? "롤체 노트" : lab ? lab.textContent : "롤체 노트";
