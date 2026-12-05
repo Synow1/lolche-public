@@ -76,6 +76,16 @@
 .fr-leg small { color: var(--muted); font-weight: 600; margin-left: 4px; }
 .frchart .frdot { stroke: var(--surface); stroke-width: 2; }
 #fr-view { margin-bottom: 10px; }
+.fr-day-n { font-size: var(--fs-xs); color: var(--muted); margin: 0 2px 10px; }
+.fr-day-d { background: var(--elev2); border: 1px solid var(--border-elev2); border-radius: var(--r-card); padding: 10px 12px; margin-bottom: 8px; }
+.fr-day-d h4 { margin: 0 0 6px; font-size: var(--fs-b); font-weight: 800; color: var(--ink); }
+.fr-day-none { margin: 0; font-size: var(--fs-s); color: var(--muted); }
+.fr-day-r { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 5px 0; border-top: 1px solid var(--border-subtle); font-size: var(--fs-s); }
+.fr-day-r:first-of-type { border-top: 0; }
+.fr-day-nm { color: var(--ink); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46%; }
+.fr-day-t { color: var(--muted); white-space: nowrap; }
+.fr-day-lp { font-weight: 800; white-space: nowrap; } .fr-day-lp.up { color: var(--moss); } .fr-day-lp.dn { color: #ff5a5f; }
+.fr-day-g { margin-left: auto; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #fr-tw { margin: 0 0 8px; }
 #fr-tlist { display: grid; gap: 8px; }
 .fr-leg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: var(--fs-m); font-weight: 600; padding: 0 4px 6px; }

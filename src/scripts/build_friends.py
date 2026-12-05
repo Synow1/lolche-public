@@ -66,7 +66,14 @@ def profile(riot_id):
         if me:
             matches.append({"riot_match_id": f"KR_{m['matchId']}", "queue_id": m["queueId"], "placement": me["placement"], "match_timestamp": m["gameCreatedAt"]})
     pts = sorted([x[0], num(x[1], x[2], x[3]), x[4]] for x in logs if num(x[1], x[2], x[3]) is not None)
+    try:  # 이번 시즌 전체 판수(모든 큐) — 일반 판수 = 전체 - 랭크
+        ov = get(f"{key}/overviews?season={season}")
+        all_plays = next((o.get("plays", 0) for o in ov.get("summonerSeasonOverviews") or [] if o.get("queueId") == 0), 0)
+    except Exception:
+        all_plays = None
+    ranked_n = max(sum(pl["values"]) if pl else 0, (ms.get("meta") or {}).get("totalCount") or 0)
     return {
+        "all_plays": all_plays, "ranked_n": ranked_n,
         "riot_id": riot_id,
         "ranked": {"rating_text": f"{lg['tier']} {lg['rank'] or 'I'} {lg['leaguePoints']} LP", "rating_numeric": num(lg["tier"], lg["rank"], lg["leaguePoints"])} if lg else {},
         "ranked_season_stats": {"1100": {"total": sum(pl["values"]), "placements": pl["values"]}} if pl else {},
@@ -84,6 +91,20 @@ def main():
         except Exception as e:
             print("실패", f, e)
     OUT.write_text(json.dumps({"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "players": players}, ensure_ascii=False, separators=(",", ":")))
+    # 매일 기록 (2026-12-05 사용자: "애들 티어 기록 매일 기록해 놓고, 판수도"): data/friends/<시즌>/<날짜 KST>.json 하나씩 쌓는다 (레포가 원본)
+    import setinfo
+    from datetime import timedelta
+    day = (datetime.now(timezone.utc) + timedelta(hours=9)).strftime("%Y-%m-%d")
+    snap = {}
+    for p in players:
+        rk = p.get("ranked") or {}
+        snap[p["riot_id"]] = {"tier": rk.get("rating_text") or "", "r": rk.get("rating_numeric"), "ranked": p.get("ranked_n") or 0,
+                              "normal": (max(0, p["all_plays"] - (p.get("ranked_n") or 0)) if p.get("all_plays") is not None else None)}
+    if snap:
+        d = ROOT / "data" / "friends" / setinfo.SEASON
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{day}.json").write_text(json.dumps({"date": day, "friends": snap}, ensure_ascii=False, indent=1))
+        print(f"친구 일별 기록 {d.relative_to(ROOT)}/{day}.json: {len(snap)}명")
     print(f"{OUT.relative_to(ROOT)}: {len(players)}명, {OUT.stat().st_size // 1024}KB")
 
 

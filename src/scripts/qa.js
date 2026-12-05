@@ -1067,7 +1067,8 @@ function fresh(file, key, hours) {
   });
   // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순, 랭크 생기면 랭크 값만"): 가짜 롤체지지 응답
   task(['friends'], async () => {
-    const F = { 'Ww#KR1': { tier: 'GOLD', rank: 'II', lp: 40, rk: 5, all: 9 }, 'Zz#KR1': { rk: 3, all: 3 }, 'Yy#KR1': { rk: 0, all: 5 }, 'Xx#KR1': { rk: 0, all: 2 }, 'Vv#KR1': { rk: 0, rkm: [2, 3], all: 2 }, 'Uu#KR1': { rk: 0, rkm: Array.from({ length: 25 }, (_, i) => (i % 8) + 1), all: 25 } };  // Uu: 랭크 25판(판 목록 2쪽)  // Vv: 시즌 성적은 비었는데 랭크 판 2개 (2026-12-05 다흰 가막새)  // 이름 가나다순(Ww,Xx,Yy,Zz)과 기대 순서가 달라야 검사가 의미 있음
+    const D0 = Date.parse(new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10) + 'T00:00:00+09:00');  // 오늘 0시(KST)
+    const F = { 'Ww#KR1': { tier: 'GOLD', rank: 'II', lp: 40, rk: 5, all: 9, logs: [[D0 - 86400000 + 60000, 'GOLD', 'III', 80, 3, 1], [D0 + 60000, 'GOLD', 'II', 40, 5, 2]] }, 'Zz#KR1': { rk: 3, all: 3 }, 'Yy#KR1': { rk: 0, all: 5 }, 'Xx#KR1': { rk: 0, all: 2 }, 'Vv#KR1': { rk: 0, rkm: [2, 3], all: 2 }, 'Uu#KR1': { rk: 0, rkm: Array.from({ length: 25 }, (_, i) => (i % 8) + 1), all: 25 } };  // Uu: 랭크 25판(판 목록 2쪽)  // Vv: 시즌 성적은 비었는데 랭크 판 2개 (2026-12-05 다흰 가막새)  // 이름 가나다순(Ww,Xx,Yy,Zz)과 기대 순서가 달라야 검사가 의미 있음
     const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     await pg.addInitScript((ids) => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
       try { localStorage.setItem('tft-guide-friends', JSON.stringify(ids)); } catch (e) {} }, ['Xx#KR1', 'Yy#KR1', 'Zz#KR1', 'Ww#KR1', 'Vv#KR1', 'Uu#KR1']);
@@ -1080,7 +1081,7 @@ function fresh(file, key, hours) {
         if (f) {
           const pu = 'p-' + m[1], body = m[2] === 'profile' ? { summoner: { puuid: pu, gameName: m[1], tagLine: 'KR1', syncedAt: new Date().toISOString() }, summonerLeagues: f.tier ? [{ queueId: 1100, tier: f.tier, rank: f.rank, leaguePoints: f.lp }] : [], summonerSeasonPlacements: f.rk ? [{ queueId: 1100, values: [1, 1, 1, 0, 0, 0, 0, f.rk - 3] }] : [], summonerSeasons: [] }
             : m[2] === 'overviews' ? { summonerSeasonOverviews: f.all ? [{ queueId: 0, plays: f.all }] : [] }
-            : m[2] === 'league-logs' ? { summonerLeagueLogs: [], meta: { totalCount: 0 } }
+            : m[2] === 'league-logs' ? { summonerLeagueLogs: f.logs || [], meta: { totalCount: (f.logs || []).length } }
             : { matches: (f.rkm || []).map((pl, i) => ({ pl, i })).slice(((+(new URL(t).searchParams.get('page') || 1)) - 1) * 20, (+(new URL(t).searchParams.get('page') || 1)) * 20).map(({ pl, i }) => ({ season: 'set19', shard: 'kr', matchId: 7000 + i, gameCreatedAt: Date.now() - (i + 1) * 3600000, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1', queueId: 1100, participants: [{ puuid: pu, placement: pl, level: 8, timeEliminated: 2000, units: [], traits: [] }] })), summoners: [{ puuid: pu, gameName: m[1], tagLine: 'KR1' }], meta: { totalCount: (f.rkm || []).length } };
           return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
         }
@@ -1113,6 +1114,14 @@ function fresh(file, key, hours) {
       if (!/Vv|Uu/.test(sum[3])) fail(`친구 합계: 가장 최근 판 친구가 틀림 (${sum[3]})`);
     }
     { const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 합계: 화면보다 넓음 ${sw}px`); }
+    // 일별 기록 (2026-12-05 사용자: "애들 티어 기록 매일 기록해 놓고, 판수도"): Ww 어제 골드3 80LP 3판 → 오늘 골드2 40LP 5판
+    await pg.evaluate(() => document.querySelector('#fr-view [data-v="day"]').click()); await pg.waitForTimeout(400);
+    const day = await pg.evaluate(() => [...document.querySelectorAll('#fr-day .fr-day-d')].slice(0, 2).map(d => ({ h: (d.querySelector('h4') || {}).textContent, rows: [...d.querySelectorAll('.fr-day-r')].map(r => r.textContent) })));
+    const ww0 = day[0] && day[0].rows.find(r => /^Ww/.test(r)), ww1 = day[1] && day[1].rows.find(r => /^Ww/.test(r));
+    if (!ww0 || !/\+60LP/.test(ww0) || !/랭크 2판/.test(ww0)) fail(`친구 일별 기록: 오늘 Ww 줄이 틀림 (${ww0}, +60LP · 랭크 2판이어야)`);
+    if (!ww1 || !/랭크 3판/.test(ww1)) fail(`친구 일별 기록: 어제 Ww 줄이 틀림 (${ww1}, LP 기록으로 랭크 3판이어야)`);
+    { const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 일별 기록: 화면보다 넓음 ${sw}px`); }
+    await pg.evaluate(() => document.querySelector('#fr-view [data-v="lp"]').click());
     const v0 = got.find(x => x.n === 'Vv');
     if (v0 && v0.plays !== '일반 0판') fail(`친구 카드: 시즌 성적이 비어도 랭크 판 목록으로 랭크 판수를 세야 함 (${v0 && v0.plays}, 랭크 2판·전체 2판)`);
     if (v0 && !/2판 · 평균 2\.50/.test(v0.st)) fail(`친구 카드: 시즌 성적이 비면 랭크 판으로 성적 줄을 만들어야 함 (${v0 && v0.st})`);

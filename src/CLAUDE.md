@@ -65,7 +65,7 @@ python3 scripts/build_items.py      # 아이템 티어표 -> site/items.json (�
 python3 scripts/fetch_icons.py      # 아이콘 -> site/icons (db.json에 나오는 템 아이콘까지)
 python3 scripts/build_esports.py    # 이스포츠 탭 -> site/esports.json (MetaTFT 대회 게임으로 이벤트별 순위, 프로 포인트, Liquipedia 국적)
 python3 scripts/snap_dist.py        # 그날 티어 분포 -> data/dist/<시즌>/<날짜>.json, site/dist.json (매일)
-python3 scripts/build_friends.py    # 친구 탭 스냅샷 -> site/friends.json (친구 목록은 스크립트 FRIENDS와 페이지 FRIENDS 둘 다)
+python3 scripts/build_friends.py    # 친구 탭 스냅샷 -> site/friends.json (친구 목록은 스크립트 FRIENDS와 페이지 FRIENDS 둘 다) + 매일 기록 `data/friends/<시즌>/<날짜>.json`(티어·랭크·일반 판수, 2026-12-05 사용자). 앱 친구 탭 '일별 기록'은 기기에 쌓은 기록(`frLogPut`/`frDay`, 사용자가 추가한 친구 전부)
 python3 scripts/build_rank.py       # 랭킹 탭 스냅샷 -> site/rank.json (claude.ai 페이지용. 앱은 실시간)
 python3 scripts/crawl_boards.py 300 80  # 덱파워 학습용 랭크 판 기록 (롤체지지, 티어 골고루, 보드마다 이름#태그, 최근 판 유저 우선 큐) -> data/power/boards.jsonl.gz (--pbe -> boards_s19.jsonl.gz, PBE는 14일 보관). 다른 세트·보관기간 넘은 판은 지움
 python3 scripts/build_power.py      # 덱파워 모델 -> site/power.json (--pbe -> site/power_s19.json). 가중 Plackett-Luce 순위 모델(라이브 패치 감쇠 0.40^age + 반감기 10일, PBE 최근 12일·반감기 3일, 랜덤+최신 20% 전향 검증 `score_recent`). 4·5·7코 3성+ 개수는 log2(1+n), 0코 소환물 제외, 성급·고코 3성 단조성·5/7코 3성 단독 승률 보정(`f5` 220~280)·퀘스트 프리즘 `tier_current+인원` 동시 검사·음수 보정 차단. 사전 지식(`ta/sk/up/ip/chroma`)은 `data/power/priors_s{N}.json`으로 세트별 격리(PBE 기간에 본섭 18시즌 모델 오염 방지). 재검토 결과는 `guide/kb/rules.md` '덱파워 재검토'. **페이지 boardPower()가 feats()·dominance()·cap5()를 그대로 따라 계산하니 둘 다 같이 고칠 것 (`check_power_parity.js` 검증)**. `update.sh`의 `refresh_power()`가 `friends`(매일 아침, 새 패치<4000판이면 2200/380 가속 + PBE 1200/180)·`quick`/`full`(패치 직후 2200/380)·`decks`(17:19 저녁 PBE/새 패치 직후 증분)·`newset`(새 시즌 초기화)에 자동 연계된다

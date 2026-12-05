@@ -181,7 +181,8 @@
       b.addEventListener("click", function () { frZoom = z[0]; frDraw(); }); zc.appendChild(b);
     });
     try { localStorage.setItem(FR_VIEW, JSON.stringify({ x: frX, z: frZoom })); } catch (e) {}
-    frSummary(); frChart(); frCards();
+    frLogPut(); frSummary(); frChart(); frCards();
+    if (frView === "day") frDay();
     if (frView === "top") frTop();
   }
   function frLoad(synced) {
@@ -272,8 +273,68 @@
   function frSetView(v) {
     frView = v;
     document.querySelectorAll("#fr-view button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === v); });
-    document.getElementById("fr-lp").hidden = v !== "lp"; document.getElementById("fr-top").hidden = v !== "top";
+    document.getElementById("fr-lp").hidden = v !== "lp"; document.getElementById("fr-top").hidden = v !== "top"; document.getElementById("fr-day").hidden = v !== "day";
     if (v === "top") frTop();
+    if (v === "day") frDay();
+  }
+  // 일별 기록 (2026-12-05 사용자: "애들 티어 기록 매일 기록해 놓고, 판수도"): 친구마다 날짜(KST)별 마지막 티어·랭크 판수·일반 판수를
+  // 이 기기에 시즌별로 쌓는다. 기록 전 날짜는 롤체지지 LP 기록(판마다 시각·점수·그때까지 판수)으로 채운다
+  var FR_LOG = "tft-guide-frlog";
+  function frDayKey(t) { return new Date(t + 9 * 36e5).toISOString().slice(0, 10); }
+  function frLogKey() { return FR_LOG + "-" + dakSeason(); }
+  function frLogGet() { try { return JSON.parse(localStorage.getItem(frLogKey()) || "{}") || {}; } catch (e) { return {}; } }
+  function frLogPut() {
+    if (!LIVE || !frData || !frData.length) return;
+    var L = frLogGet(), today = frDayKey(Date.now());
+    frData.forEach(function (f) {
+      var e = L[f.id] = L[f.id] || {};
+      (f.d._logs || []).forEach(function (x) { var k = frDayKey(x[0]); if (!e[k] || e[k].s === "log") e[k] = { r: x[1], rk: x[2], s: "log" }; });
+      e[today] = { r: f.d.ranked.rating_numeric != null ? f.d.ranked.rating_numeric : null, rk: frRankedN(f), nm: f.d.all_plays != null ? frNormalN(f) : null, s: "snap" };
+    });
+    try { localStorage.setItem(frLogKey(), JSON.stringify(L)); } catch (e) {}
+  }
+  function frDay() {
+    var box = document.getElementById("fr-day"); if (!box) return;
+    box.innerHTML = "";
+    var L = frLogGet(), days = {};
+    Object.keys(L).forEach(function (id) { Object.keys(L[id]).forEach(function (k) { days[k] = 1; }); });
+    var ks = Object.keys(days).sort().reverse().slice(0, 30);
+    if (!ks.length) { box.appendChild(el("p", "empty", LIVE ? "친구 기록이 아직 없어요. 친구 탭을 열 때마다 그날 기록이 쌓여요" : "앱에서 친구 탭을 열면 날마다 기록이 쌓여요")); return; }
+    box.appendChild(el("p", "fr-day-n", "친구 탭을 열 때마다 그날 티어와 판수를 이 기기에 기록해요. 기록 전 날짜는 랭크 LP 기록으로 채워요"));
+    var WD = ["일", "월", "화", "수", "목", "금", "토"];
+    ks.forEach(function (k) {
+      var rows = [];
+      Object.keys(L).forEach(function (id) {
+        var e = L[id], cur = e[k]; if (!cur) return;
+        var prevK = Object.keys(e).filter(function (x) { return x < k; }).sort().pop(), prev = prevK ? e[prevK] : null;
+        var drk = prev ? (cur.rk || 0) - (prev.rk || 0) : (cur.s === "log" ? cur.rk || 0 : null);
+        var dnm = prev && cur.nm != null && prev.nm != null ? cur.nm - prev.nm : null;
+        var dr = prev && cur.r != null && prev.r != null ? cur.r - prev.r : null;
+        if (prev && !drk && !dnm && !dr) return;  // 그날 안 한 친구는 빼기
+        if (!prev && drk == null && !(cur.rk || 0) && !(cur.nm || 0)) return;  // 첫 기록인데 판이 하나도 없으면 빼기
+        rows.push({ id: id, cur: cur, drk: drk, dnm: dnm, dr: dr });
+      });
+      var dt = new Date(k + "T12:00:00+09:00");
+      var sec = el("div", "fr-day-d");
+      var tot = rows.reduce(function (a, x) { return a + (x.drk || 0) + (x.dnm || 0); }, 0);
+      sec.appendChild(el("h4", null, (+k.slice(5, 7)) + "/" + (+k.slice(8)) + " (" + WD[dt.getUTCDay()] + ")" + (tot ? " · " + tot + "판" : "")));
+      if (!rows.length) sec.appendChild(el("p", "fr-day-none", "이날 판을 한 친구가 없어요"));
+      rows.sort(function (a, b) { return (b.cur.r != null ? b.cur.r : -1) - (a.cur.r != null ? a.cur.r : -1); }).forEach(function (x) {
+        var row = el("div", "fr-day-r");
+        row.appendChild(el("b", "fr-day-nm", x.id.split("#")[0]));
+        row.appendChild(el("span", "fr-day-t", x.cur.r != null ? tierText(numRating(x.cur.r), true) : "언랭"));
+        if (x.dr) row.appendChild(el("span", "fr-day-lp " + (x.dr > 0 ? "up" : "dn"), (x.dr > 0 ? "+" : "") + x.dr + "LP"));
+        var g = [];
+        if (x.drk != null) { if (x.drk) g.push("랭크 " + x.drk + "판"); if (x.dnm) g.push("일반 " + x.dnm + "판"); }
+        else {  // 이 기기 첫 기록: 그날 판수를 모르니 시즌 누적
+          if (x.cur.rk) g.push("랭크 누적 " + x.cur.rk + "판");
+          if (x.cur.nm) g.push("일반 누적 " + x.cur.nm + "판");
+        }
+        row.appendChild(el("span", "fr-day-g", g.join(" · ")));
+        sec.appendChild(row);
+      });
+      box.appendChild(sec);
+    });
   }
   function buildFriends() {
     try { var v = JSON.parse(localStorage.getItem(FR_VIEW) || "{}") || {}; if (v.x) frX = v.x; if (v.z != null) frZoom = v.z; } catch (e) {}
