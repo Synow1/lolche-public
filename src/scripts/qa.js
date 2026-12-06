@@ -2586,6 +2586,38 @@ function fresh(file, key, hours) {
         fail('v3.15.2 다중 해금 조건(라칸·내셔 남작) 표기 이상: ' + JSON.stringify(unlChk));
       }
     }
+    // 5f) v3.18.3 스미치 9특성 해금 루트 카드 검증 (#tfa 폭스트롯 아리 1라운드 교체 + #meta 스미치 덱)
+    {
+      await go('tfa'); await pg.waitForTimeout(450);
+      await pg.evaluate(() => {
+        const direct = document.querySelector('#tfa-out [data-slug="set-19-foxtrot-ahri"]');
+        if (direct) { direct.click(); return; }
+        const grp = [...document.querySelectorAll('#tfa-out .mt-row[data-slug]')].find(r => /아리|폭스트롯/.test(r.textContent || ''));
+        if (grp) grp.click();
+      });
+      await pg.waitForTimeout(300);
+      await pg.evaluate(() => {
+        const tb = [...document.querySelectorAll('#tfa-detail .tfa-tabs button')].find(b => /폭스트롯/.test(b.textContent || ''));
+        if (tb) tb.click();
+      });
+      await pg.waitForTimeout(300);
+      const tfaSm = await pg.evaluate(() => {
+        const b = document.querySelector('#tfa-detail .dk-sm');
+        return b ? { txt: b.innerText.trim(), chips: b.querySelectorAll('.dk-sm-u').length, sw: document.documentElement.scrollWidth } : null;
+      });
+      if (!tfaSm || !tfaSm.txt.includes('비에고') || !tfaSm.txt.includes('루시안') || tfaSm.chips < 3 || tfaSm.sw > 360) {
+        fail('v3.18.3 아카데미 폭스트롯 아리 스미치 해금 루트 이상: ' + JSON.stringify(tfaSm));
+      }
+      await go('meta'); await pg.waitForTimeout(450);
+      const mtSm = await pg.evaluate(() => {
+        const row = [...document.querySelectorAll('#mt-rows .mt-row.dk')].find(r => /안무가 아리 멜|재즈 징크스|신속타격대 케일/.test((r.querySelector('.mt-name') || {}).textContent || ''));
+        if (!row) return null;
+        row.click();
+        const b = document.querySelector('#mt-detail .dk-sm');
+        return { name: (row.querySelector('.mt-name') || {}).textContent || '', has: !!b, txt: b ? b.innerText.trim().slice(0, 120) : '', sw: document.documentElement.scrollWidth };
+      });
+      if (mtSm && (!mtSm.has || mtSm.sw > 360)) fail('v3.18.3 메타 덱 스미치 해금 루트 이상: ' + JSON.stringify(mtSm));
+    }
     // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
     const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');
     const cdRaw = fs.existsSync(cdPath) ? JSON.parse(fs.readFileSync(cdPath, 'utf8')) : null;

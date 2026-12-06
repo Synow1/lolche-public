@@ -302,6 +302,10 @@
     var tdp = typeof deckPwOf === "function" ? (deckPwOf("tfa", c.slug) || (mHit && deckPwOf("meta", mHit.d.id))) : null;
     var tpwBox = tdp && typeof dkPowerBox === "function" ? dkPowerBox(tdp) : null;
     if (tpwBox) box.appendChild(tpwBox);
+    var smBoard = ub.some(function (b) { return b.u === "스미치"; }) ? ub
+      : (((c.cap || []).some(function (x) { return x.u === "스미치"; }) || (c.tips || []).some(function (x) { return String(x[1] || "").indexOf("스미치") >= 0; })) ? ub.concat([{ u: "스미치" }]) : null);
+    var tsmBox = smBoard && typeof smeechRouteBox === "function" ? smeechRouteBox(smBoard) : null;
+    if (tsmBox) box.appendChild(tsmBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     // 배치: 메인 캐리 칸을 빛나게
     var hb = hexBoard(c.board);

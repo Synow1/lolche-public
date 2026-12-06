@@ -486,6 +486,146 @@
     return wrap;
   }
 
+  // 스미치(9렙 · 고유 특성 제외 9특성 이상) 해금 루트 자동 계산 카드 (#meta · #tfa 상세 공용)
+  function smeechRouteBox(board) {
+    if (!DB || !GUIDES || !board || !board.length) return null;
+    var hasSm = false, base = [], seen = {}, starMap = {}, hasItem = {};
+    board.forEach(function (b) {
+      if (!b || b.plant || !b.u) return;
+      if (b.u === "스미치") { hasSm = true; return; }
+      var du = DB.units[b.u];
+      if (!du || !du.cost) return;  // 0코 소환물 제외
+      if (!seen[b.u]) { seen[b.u] = 1; base.push(b.u); }
+      var st = Math.max(2, b.s || b.star || 2);
+      if (!starMap[b.u] || st > starMap[b.u]) starMap[b.u] = st;
+      if ((b.i || []).length) hasItem[b.u] = 1;
+    });
+    if (!hasSm || !base.length) return null;
+
+    var tMin = {};
+    Object.keys(GUIDES.styles || {}).forEach(function (t) {
+      if ((DB.info.t[t] || {}).type === "unique") return;
+      var steps = GUIDES.styles[t];
+      if (!steps || !steps.length) return;
+      tMin[t] = t === "비치 팝" ? 3 : steps[0][0];
+    });
+    function activeOf(names) {
+      var cnt = {}, list = [], map = {};
+      names.forEach(function (nm) {
+        var du = DB.units[nm]; if (!du) return;
+        var st = starMap[nm] || 1;
+        (du.traits || []).forEach(function (t) {
+          if (tMin[t] == null) return;
+          cnt[t] = (cnt[t] || 0) + (t === "K/DA" ? st : 1);
+        });
+      });
+      Object.keys(cnt).forEach(function (t) { if (cnt[t] >= tMin[t]) { list.push(t); map[t] = 1; } });
+      return { n: list.length, list: list, map: map };
+    }
+    var cur = activeOf(base);
+    var pool = Object.keys(DB.units).filter(function (nm) {
+      var du = DB.units[nm];
+      return du && du.cost >= 1 && du.cost <= 5 && nm !== "스미치" && !seen[nm] && !unlockOf(nm);
+    }).sort(function (a, b) { return (DB.units[a].cost - DB.units[b].cost) || a.localeCompare(b, "ko"); });
+
+    function uBtn(nm) {
+      var bt = el("button", "dk-sm-u"); bt.type = "button"; bt.dataset.unit = nm;
+      var ic = IDX && IDX.units[nm];
+      if (ic) { var im = img(ic.icon, nm); im.dataset.c = ic.cost || 1; bt.appendChild(im); }
+      bt.appendChild(document.createTextNode(nm));
+      bt.addEventListener("click", function () { openSheet("u", nm); });
+      return bt;
+    }
+
+    var wrap = el("div", "dk-sm");
+    var hd = el("div", "dk-sm-h");
+    var ht = el("div", "dk-sm-t");
+    if (IDX && IDX.units["스미치"]) ht.appendChild(img(IDX.units["스미치"].icon, "스미치"));
+    ht.appendChild(el("b", null, "스미치 해금 루트 (9렙 · 9특성)"));
+    hd.appendChild(ht);
+    hd.appendChild(el("span", "dk-sm-b", "기본 " + cur.n + "특성"));
+    wrap.appendChild(hd);
+
+    // 1) 기본 유닛만으로 이미 9특성 이상
+    if (cur.n >= 9) {
+      wrap.appendChild(el("p", "dk-sm-sub", "기본 " + base.length + "유닛으로 이미 " + cur.n + "특성이에요. 9레벨에 아무 기물 1장만 올리면 바로 해금돼요"));
+      return wrap;
+    }
+
+    // 2) 교체 없이 9레벨에 1장만 추가해서 9특성 달성
+    var addGroups = {}, addOrder = [];
+    pool.forEach(function (nm) {
+      var r = activeOf(base.concat([nm]));
+      if (r.n < 9) return;
+      var added = r.list.filter(function (t) { return !cur.map[t]; });
+      var key = added[0] || "추가";
+      if (!addGroups[key]) { addGroups[key] = []; addOrder.push(key); }
+      if (addGroups[key].length < 4) addGroups[key].push(nm);
+    });
+    if (addOrder.length) {
+      addOrder.sort(function (a, b) {
+        var ca = DB.units[addGroups[a][0]].cost, cb = DB.units[addGroups[b][0]].cost;
+        return (ca - cb) || (addGroups[b].length - addGroups[a].length);
+      });
+      var sub = el("p", "dk-sm-sub");
+      sub.appendChild(document.createTextNode("교체 없이 9레벨에 아래 중 "));
+      sub.appendChild(el("b", null, "1장만 추가"));
+      sub.appendChild(document.createTextNode("하면 바로 해금돼요"));
+      wrap.appendChild(sub);
+      var lst = el("div", "dk-sm-list");
+      addOrder.slice(0, 3).forEach(function (tr) {
+        var row = el("div", "dk-sm-r");
+        row.appendChild(el("span", "dk-sm-lbl", tr + (tMin[tr] === 1 ? " (1)" : "") + " :"));
+        addGroups[tr].forEach(function (nm) { row.appendChild(uBtn(nm)); });
+        lst.appendChild(row);
+      });
+      wrap.appendChild(lst);
+      return wrap;
+    }
+
+    // 3) 1라운드 임시 교체 (-1장, +2장): 기존 특성을 깨지 않는 비핵심 1장을 빼고 2장 투입
+    var outs = base.filter(function (nm) { return activeOf(base.filter(function (x) { return x !== nm; })).n === cur.n; })
+      .sort(function (a, b) { return ((hasItem[a] ? 1 : 0) - (hasItem[b] ? 1 : 0)) || (DB.units[a].cost - DB.units[b].cost); });
+    if (!outs.length) return null;
+    var outU = outs[0], rem = base.filter(function (x) { return x !== outU; });
+    // 1장 추가 시 1특성 이상 늘려주는 앵커 후보(저코스트·3특성 우선)
+    var anchors = pool.filter(function (nm) { return DB.units[nm].cost <= 4 && activeOf(rem.concat([nm])).n > cur.n; });
+    var comboMap = {}, comboOrder = [];
+    anchors.forEach(function (a) {
+      var ra = activeOf(rem.concat([a]));
+      var aAdded = ra.list.filter(function (t) { return !cur.map[t]; });
+      pool.forEach(function (b) {
+        if (b === a) return;
+        var rab = activeOf(rem.concat([a, b]));
+        if (rab.n < 9) return;
+        var bAdded = rab.list.filter(function (t) { return !ra.map[t]; });
+        var tr2 = bAdded[0] || "";
+        if (!tr2) return;
+        var key = a + "|" + tr2;
+        if (!comboMap[key]) { comboMap[key] = { a: a, tr1: aAdded[0] || "", tr2: tr2, bs: [], minC: DB.units[a].cost + DB.units[b].cost }; comboOrder.push(key); }
+        if (comboMap[key].bs.length < 4 && comboMap[key].bs.indexOf(b) < 0) comboMap[key].bs.push(b);
+      });
+    });
+    if (!comboOrder.length) return null;
+    comboOrder.sort(function (x, y) { return (comboMap[x].minC - comboMap[y].minC) || (comboMap[y].bs.length - comboMap[x].bs.length); });
+    var sub2 = el("p", "dk-sm-sub");
+    sub2.appendChild(document.createTextNode("9레벨 1라운드만 "));
+    sub2.appendChild(el("b", null, outU + " 빼고"));
+    sub2.appendChild(document.createTextNode(" 아래 2장을 올리세요"));
+    wrap.appendChild(sub2);
+    var lst2 = el("div", "dk-sm-list");
+    comboOrder.slice(0, 3).forEach(function (k) {
+      var g = comboMap[k], row = el("div", "dk-sm-r");
+      row.appendChild(uBtn(g.a));
+      row.appendChild(el("span", "dk-sm-lbl", "+ " + g.tr2 + " :"));
+      g.bs.forEach(function (nm) { row.appendChild(uBtn(nm)); });
+      lst2.appendChild(row);
+    });
+    wrap.appendChild(lst2);
+    wrap.appendChild(el("p", "dk-sm-ft", "해금되면 임시 2장 대신 스미치 · " + outU + " 투입 (K/DA는 별 합산 3★부터 활성)"));
+    return wrap;
+  }
+
   function metaShow(id, noScroll, subId) {
     var v = deckView(id, subId); if (!v) return;
     var wide = isWide();
@@ -609,6 +749,8 @@
     var mdp = deckPwMeta(d, v.id);
     var mpwBox = mdp && typeof dkPowerBox === "function" ? dkPowerBox(mdp) : null;
     if (mpwBox) box.appendChild(mpwBox);
+    var smBox = smeechRouteBox(detailBoard);
+    if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     A.appendChild(levelBoards(dv, d));
     A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
