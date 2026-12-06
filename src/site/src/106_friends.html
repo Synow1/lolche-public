@@ -1,7 +1,20 @@
 <section id="friends">
   <h2 class="sr-title">친구 티어 비교</h2>
   <div class="seg rank-seg" role="tablist" aria-label="전적 메뉴"><a href="#rank" aria-selected="false">랭킹·전적</a><a href="#friends" class="on" aria-selected="true">친구</a><a href="#power" aria-selected="false">덱파워</a></div>
-  <div class="mt-upd" id="fr-upd"><span id="fr-note"></span><button type="button" id="fr-refresh">갱신</button></div>
+  <div class="mt-upd" id="fr-upd"><span id="fr-note"></span><button type="button" id="fr-share" class="fr-share-btn" hidden>옮기기</button><button type="button" id="fr-refresh">갱신</button></div>
+  <div class="fcard fr-sync" id="fr-sync" hidden>
+    <div class="fr-sync-h"><b>폰 · PC 친구 목록 옮기기</b><button type="button" id="fr-sync-x" aria-label="닫기">닫기</button></div>
+    <p class="fr-sync-sub">공유 링크를 PC 브라우저에서 열면 친구 목록이 바로 들어가요</p>
+    <div class="fr-sync-row">
+      <button type="button" class="fr-sync-pri" id="fr-copy-url">PC 공유 링크 복사</button>
+      <button type="button" id="fr-copy-txt">목록 텍스트 복사</button>
+    </div>
+    <div class="fr-sync-imp">
+      <input id="fr-imp-q" type="text" placeholder="공유 링크 또는 이름#태그 목록 붙여넣기" autocomplete="off" aria-label="친구 목록 가져오기">
+      <button type="button" id="fr-imp-add">합치기</button>
+      <button type="button" id="fr-imp-rep">덮어쓰기</button>
+    </div>
+  </div>
   <div class="fr-sum" id="fr-sum" hidden></div>
   <div class="seg2" id="fr-view" role="group" aria-label="보기"><button type="button" data-v="lp" class="on">티어 비교</button><button type="button" data-v="top">고점 판</button><button type="button" data-v="day">일별 기록</button></div>
   <div id="fr-lp">

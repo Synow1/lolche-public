@@ -336,12 +336,91 @@
       box.appendChild(sec);
     });
   }
+  var FR_WEB_BASE = "https://synow1.github.io/lolche-public/";
+  function frParseIds(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return [];
+    // 공유 링크 전체(?friends=...)를 그대로 붙여넣어도 파라미터만 추출
+    var m = s.match(/[?&](?:friends|fr)=([^&#]+)/i);
+    if (m) { try { s = decodeURIComponent(m[1].replace(/\+/g, " ")); } catch (e) { s = m[1]; } }
+    var out = [], seen = {};
+    s.split(/[\n,;]+/).forEach(function (part) {
+      var id = part.trim();
+      if (id.indexOf("#") < 1 || id.indexOf("#") === id.length - 1) return;
+      var k = id.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; out.push(id); }
+    });
+    return out;
+  }
+  function frShareUrl(list) {
+    var base = WEB && /^https?:/.test(location.protocol) ? (location.origin + location.pathname) : FR_WEB_BASE;
+    return base + "?friends=" + encodeURIComponent((list || []).join(",")) + "#friends";
+  }
+  function frMerge(addIds, replace) {
+    var cur = replace ? [] : frList(), seen = {}, added = 0;
+    cur.forEach(function (x) { seen[x.toLowerCase()] = 1; });
+    addIds.forEach(function (id) {
+      var k = id.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; cur.push(id); added++; }
+    });
+    frSave(cur);
+    return { total: cur.length, added: added };
+  }
+  function frApplyUrl() {
+    if (!LIVE || !location.search) return;
+    try {
+      var sp = new URLSearchParams(location.search);
+      var raw = sp.get("friends") || sp.get("fr");
+      if (!raw) return;
+      var ids = frParseIds(raw);
+      if (ids.length) {
+        var r = frMerge(ids, false);
+        toast(r.added ? "공유 링크에서 친구 " + r.added + "명을 불러왔어요" : "공유 링크의 친구 " + ids.length + "명이 이미 목록에 있어요");
+      }
+      sp.delete("friends"); sp.delete("fr");
+      var q = sp.toString();
+      var nextUrl = location.pathname + (q ? "?" + q : "") + (location.hash || "#friends");
+      if (history && history.replaceState) history.replaceState(history.state || { nav: 0 }, "", nextUrl);
+    } catch (e) {}
+  }
   function buildFriends() {
+    frApplyUrl();
     try { var v = JSON.parse(localStorage.getItem(FR_VIEW) || "{}") || {}; if (v.x) frX = v.x; if (v.z != null) frZoom = v.z; } catch (e) {}
     document.querySelectorAll("#fr-view button").forEach(function (b) { b.addEventListener("click", function () { frSetView(b.dataset.v); }); });
     document.querySelectorAll("#fr-x button").forEach(function (b) { b.addEventListener("click", function () { frX = b.dataset.x; frZoom = 0; frDraw(); }); });
     var add = document.getElementById("fr-add"), inp = document.getElementById("fr-q");
     add.hidden = !LIVE;
+    var shBtn = document.getElementById("fr-share"), syncBox = document.getElementById("fr-sync");
+    if (shBtn && syncBox) {
+      shBtn.hidden = !LIVE;
+      var closeSync = function () { syncBox.hidden = true; shBtn.classList.remove("on"); };
+      shBtn.addEventListener("click", function () { syncBox.hidden = !syncBox.hidden; shBtn.classList.toggle("on", !syncBox.hidden); });
+      document.getElementById("fr-sync-x").addEventListener("click", closeSync);
+      document.getElementById("fr-copy-url").addEventListener("click", function () {
+        var list = frList();
+        if (!list.length) { toast("먼저 친구를 1명 이상 추가해 주세요"); return; }
+        var url = frShareUrl(list);
+        copyText(url).then(function () { toast("PC 공유 링크를 복사했어요 (친구 " + list.length + "명)"); }, function () { toast("아래 링크를 길게 눌러 복사하세요", url); });
+      });
+      document.getElementById("fr-copy-txt").addEventListener("click", function () {
+        var list = frList();
+        if (!list.length) { toast("먼저 친구를 1명 이상 추가해 주세요"); return; }
+        var txt = list.join(", ");
+        copyText(txt).then(function () { toast("친구 " + list.length + "명 목록을 복사했어요"); }, function () { toast("아래 목록을 복사하세요", txt); });
+      });
+      var impInp = document.getElementById("fr-imp-q");
+      function doImp(replace) {
+        var ids = frParseIds(impInp.value);
+        if (!ids.length) { toast("공유 링크나 이름#태그 형식으로 붙여넣어 주세요"); impInp.focus(); return; }
+        var r = frMerge(ids, replace);
+        impInp.value = "";
+        closeSync();
+        frLoad();
+        toast(replace ? "친구 " + r.total + "명으로 덮어썼어요" : (r.added ? "친구 " + r.added + "명을 추가했어요" : "이미 모두 목록에 있어요"));
+      }
+      document.getElementById("fr-imp-add").addEventListener("click", function () { doImp(false); });
+      document.getElementById("fr-imp-rep").addEventListener("click", function () { doImp(true); });
+    }
     function doAdd() {
       var v = inp.value.trim(); if (v.indexOf("#") < 1) { inp.focus(); return; }
       var f = frList(); if (f.indexOf(v) < 0) f.push(v); frSave(f); inp.value = ""; frLoad();

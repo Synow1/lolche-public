@@ -2405,10 +2405,10 @@ function fresh(file, key, hours) {
     await pw.close();
   });
   // v3.14.2 19.1b·본섭 전환 후속 정리 회귀 검사 (rank_hist 시즌 격리·8렙 60XP·도감 보상표/아칼리/야수의 두루마리·패치 탭 19.1b)
-  task(['rank', 's19', 'numbers', 'patch'], async () => {
+  task(['rank', 's19', 'numbers', 'patch', 'friends'], async () => {
     const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     const errs = []; pg.on('pageerror', e => errs.push(String(e)));
-    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; });
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy(t) { window.__qaCopy = t; }, hidePanel() {} }; });
     await pg.route('https://lolche.local/**', async (r) => {
       const u = new URL(r.request().url());
       if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
@@ -2605,6 +2605,7 @@ function fresh(file, key, hours) {
       await pg.unroute('https://lolche.local/**');
       await pg.route('https://lolche.local/**', async (r) => {
         const u = new URL(r.request().url());
+        if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
         if (u.pathname === '/proxy') {
           const tgt = u.searchParams.get('u') || u.searchParams.get('url') || '';
           if (tgt.includes('comps_data')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cdMock) });
@@ -2623,6 +2624,48 @@ function fresh(file, key, hours) {
         has999: [...document.querySelectorAll('#mt-rows .mt-row.dk')].some(r => String(r.dataset.id || '').startsWith('999')),
       }));
       if (/다음 .*업데이트 때 반영/.test(rot.lbl) || rot.rows < 5 || !rot.has999) fail('v3.14.5 실시간 묶음 교체 실패: ' + JSON.stringify(rot));
+    }
+    // 7) v3.18.1 친구 목록 폰 ↔ PC 옮기기 (공유 링크 자동 불러오기 · 링크 복사 · 합치기/덮어쓰기)
+    {
+      await pg.goto('https://lolche.local/index.html?friends=Synow%23KR1,TestSync%23KR1');
+      await pg.waitForTimeout(1500);
+      const sync1 = await pg.evaluate(() => ({
+        onFriends: !document.getElementById('friends')?.hidden,
+        search: location.search,
+        list: JSON.parse(localStorage.getItem('tft-guide-friends') || '[]'),
+        shareVis: !document.getElementById('fr-share')?.hidden,
+      }));
+      if (!sync1.onFriends || sync1.search !== '' || !sync1.shareVis || !sync1.list.includes('TestSync#KR1')) {
+        fail('v3.18.1 친구 공유 링크 자동 불러오기 이상: ' + JSON.stringify(sync1));
+      }
+      await pg.evaluate(() => document.getElementById('fr-share')?.click());
+      await pg.waitForTimeout(150);
+      const syncBox = await pg.evaluate(() => ({
+        open: !document.getElementById('fr-sync')?.hidden,
+        sw: document.documentElement.scrollWidth,
+      }));
+      if (!syncBox.open || syncBox.sw > 360) fail('v3.18.1 친구 옮기기 패널 열림/가로 밀림 이상: ' + JSON.stringify(syncBox));
+      await pg.evaluate(() => document.getElementById('fr-copy-url')?.click());
+      await pg.waitForTimeout(150);
+      const copied = await pg.evaluate(() => window.__qaCopy || '');
+      if (!copied.startsWith('https://synow1.github.io/lolche-public/?friends=') || !copied.includes('TestSync%23KR1') || !copied.endsWith('#friends')) {
+        fail('v3.18.1 PC 공유 링크 복사 이상: ' + copied);
+      }
+      await pg.fill('#fr-imp-q', 'https://synow1.github.io/lolche-public/?friends=MergeOne%23KR1#friends');
+      await pg.evaluate(() => document.getElementById('fr-imp-add')?.click());
+      await pg.waitForTimeout(200);
+      const merged = await pg.evaluate(() => JSON.parse(localStorage.getItem('tft-guide-friends') || '[]'));
+      if (!merged.includes('TestSync#KR1') || !merged.includes('MergeOne#KR1')) {
+        fail('v3.18.1 친구 목록 합치기 실패: ' + JSON.stringify(merged));
+      }
+      await pg.evaluate(() => document.getElementById('fr-share')?.click());
+      await pg.fill('#fr-imp-q', 'OnlyA#KR1, OnlyB#KR1');
+      await pg.evaluate(() => document.getElementById('fr-imp-rep')?.click());
+      await pg.waitForTimeout(200);
+      const replaced = await pg.evaluate(() => JSON.parse(localStorage.getItem('tft-guide-friends') || '[]'));
+      if (replaced.length !== 2 || replaced[0] !== 'OnlyA#KR1' || replaced[1] !== 'OnlyB#KR1') {
+        fail('v3.18.1 친구 목록 덮어쓰기 실패: ' + JSON.stringify(replaced));
+      }
     }
     if (errs.length) fail('v3.14.2 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();

@@ -518,6 +518,7 @@
     a.addEventListener("click", function (e) { e.preventDefault(); showTab(a.getAttribute("href").slice(1), true); });
   });
   var start = (location.hash || "").slice(1);
+  if (!start && /[?&](?:friends|fr)=/i.test(location.search || "")) start = "friends";
   if (!start) { try { start = localStorage.getItem(TAB_KEY) || ""; } catch (e) {} }
   v2ThemeInit();
   setupApp();

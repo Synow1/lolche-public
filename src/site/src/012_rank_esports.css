@@ -113,6 +113,18 @@
 .fr-card .plstr span { height: 24px; font-size: var(--fs-s); }
 .fr-add { display: flex; gap: 6px; margin-top: 10px; }
 .fr-add input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-b); padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface); color: var(--ink); }
+.mt-upd > button.fr-share-btn { color: var(--ink); border-color: var(--border-subtle); background: var(--surface); }
+.mt-upd > button.fr-share-btn.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.fr-sync { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 10px; padding: 11px 12px; }
+.fr-sync-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fr-sync-h b { font-size: var(--fs-m); font-weight: 800; color: var(--ink); }
+.fr-sync-h button { all: unset; cursor: pointer; font-size: var(--fs-s); color: var(--muted); font-weight: 600; padding: 2px 6px; }
+.fr-sync-sub { margin: 0; font-size: var(--fs-s); color: var(--muted); line-height: 1.4; }
+.fr-sync-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-sync-row button, .fr-sync-imp button { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--fs-s); font-weight: 700; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border-subtle); background: var(--sunk); color: var(--ink); white-space: nowrap; text-align: center; }
+.fr-sync-row button.fr-sync-pri { background: var(--accent); border-color: var(--accent); color: #fff; flex: 1 1 auto; }
+.fr-sync-imp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fr-sync-imp input { flex: 1 1 140px; min-width: 0; width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-s); padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border-subtle); background: var(--sunk); color: var(--ink); }
 .rk-regchips { margin-bottom: 6px; }
 .rk-sbox { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 5px 5px 5px 8px; }
 .rk-sbox:focus-within { border-color: var(--accent); }

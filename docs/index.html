@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612060057">
+<meta name="lolche-web" content="202612060115">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -630,7 +630,7 @@ html { overflow-x: hidden; }
 .tbar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 110px; background: linear-gradient(90deg, var(--tc) -70%, transparent); opacity: .16; pointer-events: none; z-index: -1; }
 .tbar::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
 .mt-row.dk { grid-template-columns: 54px minmax(0, 1fr) auto; gap: 11px; padding: 12px 14px 12px 12px; position: relative; overflow: hidden; --tc: var(--c1); }
-@media (max-width: 380px) { .mt-row.dk { gap: 8px; } } /* 360px 폰: 윗줄(운영·난이도·선택률)이 잘리지 않게 칸 사이를 좁힘 (2026-12-02) */
+@media (max-width: 380px) { .mt-row.dk { gap: 8px; padding-left: 10px; padding-right: 10px; } .dk-meta { gap: 4px; } .stc-gap { width: 3px; } } /* 360px 폰: 윗줄(운영·난이도·선택률)이 잘리지 않게 칸 사이를 좁힘 */
 .mt-row.dk::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 140px; background: linear-gradient(90deg, var(--tc) -75%, transparent); opacity: .18; pointer-events: none; z-index: -1; }
 .mt-row.dk::after { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
 .dk.t-S, .dk-hero.t-S, .dk-tbadge.t-S { --tc: #ff5a5f; } .dk.t-A, .dk-hero.t-A, .dk-tbadge.t-A { --tc: #ff9f1a; } .dk.t-B, .dk-hero.t-B, .dk-tbadge.t-B { --tc: #2fbf7f; } .dk.t-C, .dk-hero.t-C, .dk-tbadge.t-C { --tc: #4b9dff; } .dk-tbadge.t-X { --tc: var(--c1); }
@@ -1340,6 +1340,18 @@ img[data-r="프리즘"] { filter: saturate(1.3) brightness(1.1) hue-rotate(-25de
 .fr-card .plstr span { height: 24px; font-size: var(--fs-s); }
 .fr-add { display: flex; gap: 6px; margin-top: 10px; }
 .fr-add input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-b); padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface); color: var(--ink); }
+.mt-upd > button.fr-share-btn { color: var(--ink); border-color: var(--border-subtle); background: var(--surface); }
+.mt-upd > button.fr-share-btn.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.fr-sync { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 10px; padding: 11px 12px; }
+.fr-sync-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fr-sync-h b { font-size: var(--fs-m); font-weight: 800; color: var(--ink); }
+.fr-sync-h button { all: unset; cursor: pointer; font-size: var(--fs-s); color: var(--muted); font-weight: 600; padding: 2px 6px; }
+.fr-sync-sub { margin: 0; font-size: var(--fs-s); color: var(--muted); line-height: 1.4; }
+.fr-sync-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-sync-row button, .fr-sync-imp button { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--fs-s); font-weight: 700; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border-subtle); background: var(--sunk); color: var(--ink); white-space: nowrap; text-align: center; }
+.fr-sync-row button.fr-sync-pri { background: var(--accent); border-color: var(--accent); color: #fff; flex: 1 1 auto; }
+.fr-sync-imp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fr-sync-imp input { flex: 1 1 140px; min-width: 0; width: 0; box-sizing: border-box; font: inherit; font-size: var(--fs-s); padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border-subtle); background: var(--sunk); color: var(--ink); }
 .rk-regchips { margin-bottom: 6px; }
 .rk-sbox { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 5px 5px 5px 8px; }
 .rk-sbox:focus-within { border-color: var(--accent); }
@@ -3404,7 +3416,20 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 <section id="friends">
   <h2 class="sr-title">친구 티어 비교</h2>
   <div class="seg rank-seg" role="tablist" aria-label="전적 메뉴"><a href="#rank" aria-selected="false">랭킹·전적</a><a href="#friends" class="on" aria-selected="true">친구</a><a href="#power" aria-selected="false">덱파워</a></div>
-  <div class="mt-upd" id="fr-upd"><span id="fr-note"></span><button type="button" id="fr-refresh">갱신</button></div>
+  <div class="mt-upd" id="fr-upd"><span id="fr-note"></span><button type="button" id="fr-share" class="fr-share-btn" hidden>옮기기</button><button type="button" id="fr-refresh">갱신</button></div>
+  <div class="fcard fr-sync" id="fr-sync" hidden>
+    <div class="fr-sync-h"><b>폰 · PC 친구 목록 옮기기</b><button type="button" id="fr-sync-x" aria-label="닫기">닫기</button></div>
+    <p class="fr-sync-sub">공유 링크를 PC 브라우저에서 열면 친구 목록이 바로 들어가요</p>
+    <div class="fr-sync-row">
+      <button type="button" class="fr-sync-pri" id="fr-copy-url">PC 공유 링크 복사</button>
+      <button type="button" id="fr-copy-txt">목록 텍스트 복사</button>
+    </div>
+    <div class="fr-sync-imp">
+      <input id="fr-imp-q" type="text" placeholder="공유 링크 또는 이름#태그 목록 붙여넣기" autocomplete="off" aria-label="친구 목록 가져오기">
+      <button type="button" id="fr-imp-add">합치기</button>
+      <button type="button" id="fr-imp-rep">덮어쓰기</button>
+    </div>
+  </div>
   <div class="fr-sum" id="fr-sum" hidden></div>
   <div class="seg2" id="fr-view" role="group" aria-label="보기"><button type="button" data-v="lp" class="on">티어 비교</button><button type="button" data-v="top">고점 판</button><button type="button" data-v="day">일별 기록</button></div>
   <div id="fr-lp">
@@ -10946,12 +10971,91 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       box.appendChild(sec);
     });
   }
+  var FR_WEB_BASE = "https://synow1.github.io/lolche-public/";
+  function frParseIds(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return [];
+    // 공유 링크 전체(?friends=...)를 그대로 붙여넣어도 파라미터만 추출
+    var m = s.match(/[?&](?:friends|fr)=([^&#]+)/i);
+    if (m) { try { s = decodeURIComponent(m[1].replace(/\+/g, " ")); } catch (e) { s = m[1]; } }
+    var out = [], seen = {};
+    s.split(/[\n,;]+/).forEach(function (part) {
+      var id = part.trim();
+      if (id.indexOf("#") < 1 || id.indexOf("#") === id.length - 1) return;
+      var k = id.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; out.push(id); }
+    });
+    return out;
+  }
+  function frShareUrl(list) {
+    var base = WEB && /^https?:/.test(location.protocol) ? (location.origin + location.pathname) : FR_WEB_BASE;
+    return base + "?friends=" + encodeURIComponent((list || []).join(",")) + "#friends";
+  }
+  function frMerge(addIds, replace) {
+    var cur = replace ? [] : frList(), seen = {}, added = 0;
+    cur.forEach(function (x) { seen[x.toLowerCase()] = 1; });
+    addIds.forEach(function (id) {
+      var k = id.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; cur.push(id); added++; }
+    });
+    frSave(cur);
+    return { total: cur.length, added: added };
+  }
+  function frApplyUrl() {
+    if (!LIVE || !location.search) return;
+    try {
+      var sp = new URLSearchParams(location.search);
+      var raw = sp.get("friends") || sp.get("fr");
+      if (!raw) return;
+      var ids = frParseIds(raw);
+      if (ids.length) {
+        var r = frMerge(ids, false);
+        toast(r.added ? "공유 링크에서 친구 " + r.added + "명을 불러왔어요" : "공유 링크의 친구 " + ids.length + "명이 이미 목록에 있어요");
+      }
+      sp.delete("friends"); sp.delete("fr");
+      var q = sp.toString();
+      var nextUrl = location.pathname + (q ? "?" + q : "") + (location.hash || "#friends");
+      if (history && history.replaceState) history.replaceState(history.state || { nav: 0 }, "", nextUrl);
+    } catch (e) {}
+  }
   function buildFriends() {
+    frApplyUrl();
     try { var v = JSON.parse(localStorage.getItem(FR_VIEW) || "{}") || {}; if (v.x) frX = v.x; if (v.z != null) frZoom = v.z; } catch (e) {}
     document.querySelectorAll("#fr-view button").forEach(function (b) { b.addEventListener("click", function () { frSetView(b.dataset.v); }); });
     document.querySelectorAll("#fr-x button").forEach(function (b) { b.addEventListener("click", function () { frX = b.dataset.x; frZoom = 0; frDraw(); }); });
     var add = document.getElementById("fr-add"), inp = document.getElementById("fr-q");
     add.hidden = !LIVE;
+    var shBtn = document.getElementById("fr-share"), syncBox = document.getElementById("fr-sync");
+    if (shBtn && syncBox) {
+      shBtn.hidden = !LIVE;
+      var closeSync = function () { syncBox.hidden = true; shBtn.classList.remove("on"); };
+      shBtn.addEventListener("click", function () { syncBox.hidden = !syncBox.hidden; shBtn.classList.toggle("on", !syncBox.hidden); });
+      document.getElementById("fr-sync-x").addEventListener("click", closeSync);
+      document.getElementById("fr-copy-url").addEventListener("click", function () {
+        var list = frList();
+        if (!list.length) { toast("먼저 친구를 1명 이상 추가해 주세요"); return; }
+        var url = frShareUrl(list);
+        copyText(url).then(function () { toast("PC 공유 링크를 복사했어요 (친구 " + list.length + "명)"); }, function () { toast("아래 링크를 길게 눌러 복사하세요", url); });
+      });
+      document.getElementById("fr-copy-txt").addEventListener("click", function () {
+        var list = frList();
+        if (!list.length) { toast("먼저 친구를 1명 이상 추가해 주세요"); return; }
+        var txt = list.join(", ");
+        copyText(txt).then(function () { toast("친구 " + list.length + "명 목록을 복사했어요"); }, function () { toast("아래 목록을 복사하세요", txt); });
+      });
+      var impInp = document.getElementById("fr-imp-q");
+      function doImp(replace) {
+        var ids = frParseIds(impInp.value);
+        if (!ids.length) { toast("공유 링크나 이름#태그 형식으로 붙여넣어 주세요"); impInp.focus(); return; }
+        var r = frMerge(ids, replace);
+        impInp.value = "";
+        closeSync();
+        frLoad();
+        toast(replace ? "친구 " + r.total + "명으로 덮어썼어요" : (r.added ? "친구 " + r.added + "명을 추가했어요" : "이미 모두 목록에 있어요"));
+      }
+      document.getElementById("fr-imp-add").addEventListener("click", function () { doImp(false); });
+      document.getElementById("fr-imp-rep").addEventListener("click", function () { doImp(true); });
+    }
     function doAdd() {
       var v = inp.value.trim(); if (v.indexOf("#") < 1) { inp.focus(); return; }
       var f = frList(); if (f.indexOf(v) < 0) f.push(v); frSave(f); inp.value = ""; frLoad();
@@ -14409,6 +14513,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     a.addEventListener("click", function (e) { e.preventDefault(); showTab(a.getAttribute("href").slice(1), true); });
   });
   var start = (location.hash || "").slice(1);
+  if (!start && /[?&](?:friends|fr)=/i.test(location.search || "")) start = "friends";
   if (!start) { try { start = localStorage.getItem(TAB_KEY) || ""; } catch (e) {} }
   v2ThemeInit();
   setupApp();
