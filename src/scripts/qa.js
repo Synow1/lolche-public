@@ -2618,6 +2618,23 @@ function fresh(file, key, hours) {
       });
       if (mtSm && (!mtSm.has || mtSm.sw > 360)) fail('v3.18.3 메타 덱 스미치 해금 루트 이상: ' + JSON.stringify(mtSm));
     }
+    // 5g) v3.18.4 덱파워 배지 색깔 단조성 검증 (높은 덱파워가 낮은 덱파워보다 낮은 색 등급이 나오면 안 됨)
+    {
+      await go('power'); await pg.waitForTimeout(550);
+      const mono = await pg.evaluate(() => {
+        const rk = { q0: 6, q1: 5, r1: 4, r2: 3, r3: 2, r4: 1, r5: 0 };
+        const cards = [...document.querySelectorAll('#pw-list .pwc-big')].map(b => ({
+          pw: +b.textContent.trim(),
+          cls: Object.keys(rk).find(k => b.classList.contains(k)) || 'r5',
+        }));
+        const inv = [];
+        for (let i = 1; i < cards.length; i++) {
+          if (cards[i - 1].pw > cards[i].pw && rk[cards[i - 1].cls] < rk[cards[i].cls]) inv.push([cards[i - 1], cards[i]]);
+        }
+        return { n: cards.length, inv };
+      });
+      if (!mono.n || mono.inv.length) fail('v3.18.4 덱파워 배지 색깔 서열 역전: ' + JSON.stringify(mono));
+    }
     // 6) v3.14.5 MetaTFT cluster_id가 바뀌었을 때 comps_data까지 바로 받아 실시간 갱신되는지 검증
     const cdPath = path.join(SITE, '..', 'raw', 'comps_data.json');
     const cdRaw = fs.existsSync(cdPath) ? JSON.parse(fs.readFileSync(cdPath, 'utf8')) : null;

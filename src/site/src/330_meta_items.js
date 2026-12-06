@@ -221,7 +221,7 @@
     var dp = deckPwMeta(d, v.id);
     var chips = (areq ? [[areq.n, "ch-hero"]] : []).concat(d ? [d.style ? [styleKo(d.style), styleCls(d.style)] : null,
       d.level ? [d.level + "렙 완성", "ch-lv"] : null, d.diff ? [DIFF[d.diff], "ch-d" + d.diff] : null] : [])
-      .concat([dp && dp.std ? (function (mn) { return [(mn.src === "g" ? "순방 판" : mn.lab) + " " + mn.pw + (mn.src !== "std" ? " · 완성 " + dp.std.pw : ""), "ch-pw " + pwClsP(mn.pred)]; })(deckPwMain(dp)) : null,
+      .concat([dp && dp.std ? (function (mn) { return [(mn.src === "g" ? "순방 판" : mn.lab) + " " + mn.pw + (mn.src !== "std" ? " · 완성 " + dp.std.pw : ""), "ch-pw " + pwClsP(mn.pred, mn.pw)]; })(deckPwMain(dp)) : null,
         v.guide ? ["가이드", "gd-badge"] : null, v.subs && v.subs.length > 1 ? ["비슷한 덱 " + v.subs.length, "ch-var"] : null]).filter(Boolean);
     var units = starOrder(v.board, mc && mc.u).map(function (b) {
       var ic = IDX.units[b.u] || {};
@@ -278,7 +278,7 @@
     var num = el("div", "mt-num dk-kpi2");
     if (mtSort === "pw" && dp && dp.std) {
       var mnp = deckPwMain(dp);
-      num.appendChild(el("b", "dk-pwkpi " + pwClsP(mnp.pred), String(mnp.pw)));
+      num.appendChild(el("b", "dk-pwkpi " + pwClsP(mnp.pred, mnp.pw), String(mnp.pw)));
       num.appendChild(el("span", "dk-top4", mnp.src === "g" ? "순방 판" : mnp.src === "cap" ? "고점" : "완성"));
     } else if (bs) {
       if (mtSort === "win") {

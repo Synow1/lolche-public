@@ -786,7 +786,8 @@ def build_top(allm, setn, w_out, b0, mu, sd, cal, calp, base_syn, f5=None):
                 has5 = any(cost.get(u[0], 1) >= 5 and u[1] >= 3 for u in b[3])
                 pw = max(pw, f5) if has5 else cap5(pw, f5)
             pw = max(0, pw)
-            rows.append((pw, m, b, sc))
+            s_out = mu - (pw - 100) * sd / SCALE if f5 is not None else sc
+            rows.append((pw, m, b, s_out))
     rows.sort(key=lambda r: -r[0])
     bands = [("all", "전체", 0, 9)] if PBE else BAND
     out = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "set": setn, "pbe": PBE, "bands": [[k, nm] for k, nm, _, _ in bands], "top": {}}

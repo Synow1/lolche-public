@@ -94,12 +94,12 @@
     }
     var big = [];  // 4코·5코·7코 3성+ (극고점)
     units.forEach(function (u) { var id = pwKey(u.character_id), c = C[id] != null ? C[id] : ((apiUnit(u.character_id, setNum) || {}).cost || 1); if (c >= 4 && (u.tier || 1) >= 3) big.push({ name: (apiUnit(u.character_id, setNum) || {}).name || id, cost: c, star: u.tier || 3 }); });
-    var pred = pwPredOf(s, M);
     var power = Math.round(Math.round((100 + (M.scale || 24) * (M.mu - s) / M.sd) * 1e6) / 1e6);  // build_power.py와 같게 (소수 6자리에서 자르고 반올림)
     if (M.f5 != null) power = big.some(function (b) { return b.cost >= 5; }) ? Math.max(power, M.f5) : pwCap5(power, M.f5, M);  // 5코+ 3성 덱은 항상 위
     power = Math.max(0, power);
     var sOut = M.f5 != null ? M.mu - (power - 100) * M.sd / (M.scale || 24) : s;
-    var pr = pwProbOf(s, M);
+    var pred = pwPredOf(sOut, M);
+    var pr = pwProbOf(sOut, M);
     return { val: val, pred: pred, power: power, top: top, big: big, parts: parts, p1: pr[0], p4: pr[1], s: sOut,
       vtop: Math.max(1, 100 - M.vq.filter(function (x) { return x <= val; }).length + 1) };
   }
@@ -205,9 +205,14 @@
     var M = pwModel(sn);
     return !!(patch && M && !M.off && M.patch && M.patch.indexOf(patch) < 0);
   }
-  // 덱파워 색 = 예상 등수: 1.0등 특별 · 1.3등까지 무지개 · 1.5등까지 1등 색 · 2.5등까지 2등 색 · 3.5등 3등 색 · 4.5등 4등 색 · 그 밑 회색
-  function pwClsP(pred) { var v = Math.round(pred * 10) / 10; return v <= 1.0 ? "q0" : v <= 1.3 ? "q1" : v <= 1.5 ? "r1" : v <= 2.5 ? "r2" : v <= 3.5 ? "r3" : v <= 4.5 ? "r4" : "r5"; }
-  function pwCls(pw, M) { return pwClsP(pwPredOfPower(pw, M)); }  // 색은 예상 등수 기준이라 척도(표준편차)와 상관없다
+  // 덱파워 색 = 5코+ 3성 경계(f5) 이상 또는 예상 1.0등 특별(q0) · 1.3등까지 무지개(q1) · 1.5등 금(r1) · 2.5등 은(r2) · 3.5등 동(r3) · 4.5등 청록(r4) · 그 밑 회색(r5)
+  function pwClsP(pred, pw, M) {
+    M = M || POWER;
+    if (pw != null && M && M.f5 != null && pw >= M.f5) return "q0";
+    var v = Math.round(pred * 10) / 10;
+    return v <= 1.0 ? "q0" : v <= 1.3 ? "q1" : v <= 1.5 ? "r1" : v <= 2.5 ? "r2" : v <= 3.5 ? "r3" : v <= 4.5 ? "r4" : "r5";
+  }
+  function pwCls(pw, M) { return pwClsP(pwPredOfPower(pw, M), pw, M); }  // 색은 덱파워·예상 등수 기준이라 항상 단조 증가한다
   var POWER_S19 = null, PW_TOP_S19 = null;
   var PW_WAIT = [];
   function pwFlushWait() {
@@ -261,7 +266,7 @@
     var bar = el("span", "pw-bar"); var fill = el("i"); fill.style.width = Math.max(4, 100 - r.vtop) + "%"; bar.appendChild(fill); v.appendChild(bar);
     w.appendChild(v);
     if (r.power != null) {
-      var p = el("button", "pw-p " + pwClsP(r.pred)); p.type = "button"; p.appendChild(el("b", null, r.power));
+      var p = el("button", "pw-p " + pwClsP(r.pred, r.power, M)); p.type = "button"; p.appendChild(el("b", null, r.power));
       var sm = el("small"); if (!small) sm.appendChild(el("span", "pw-lbl", "덱파워 · "));
       sm.appendChild(document.createTextNode(pwProbTxt(r))); p.appendChild(sm);
       w.appendChild(p);
@@ -297,7 +302,7 @@
     var c = el("article", "pwc"), hd = el("div", "pwc-hd"), r = boardPower(g.units, g.traits, g.level, mSet) || {};
     hd.appendChild(el("span", "pwc-rk", i + 1));
     var pw = r.power != null ? r.power : g.pw;
-    var bigB = el("button", "pwc-big " + (r.pred != null ? pwClsP(r.pred) : pwCls(pw, M)), pw); bigB.type = "button"; bigB.setAttribute("aria-label", "덱파워 " + pw + ", 항목별 점수 보기");
+    var bigB = el("button", "pwc-big " + (r.pred != null ? pwClsP(r.pred, pw, M) : pwCls(pw, M)), pw); bigB.type = "button"; bigB.setAttribute("aria-label", "덱파워 " + pw + ", 항목별 점수 보기");
     hd.appendChild(bigB);
     var tx = el("div", "pwc-tx");
     if (g.who) { var w = el("button", "who", g.who.split("#")[0]); w.type = "button"; w.addEventListener("click", function () { openProfile(g.who, g.reg || (isGuideSet(mSet) && META && META.pbe ? "pbe1" : "kr")); }); tx.appendChild(w); }
@@ -541,7 +546,7 @@
   function deckPwChip(dp) {
     var mn = deckPwMain(dp); if (!mn) return null;
     var s = dp.std, c = dp.cap, e = dp.emp;
-    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred), mn.lab + " " + mn.pw);
+    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred, mn.pw), mn.lab + " " + mn.pw);
     var tip = (mn.src === "g" ? "순방 판 덱파워 " + mn.pw + " (이 덱으로 4등 안에 든 실제 " + mn.n + "판 중앙값) · " : "") + "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
     if (c && c.pw != null) tip += " · 현실 고점 " + c.pw + " (" + c.lv + "렙)";
     if (e && e.n >= 10) tip += " · 실전 완성 " + e.med + "~" + e.p75 + " (" + e.n + "판)";
@@ -559,7 +564,7 @@
     row.appendChild(el("span", "dk-pwlbl", "덱파워"));
     function val(k, title, obj, big) {
       var v = el("span", "dk-pwv" + (big ? " main" : "")); v.dataset.k = k;
-      v.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred), String(obj.pw)));
+      v.appendChild(el("b", "dk-pwbig " + pwClsP(obj.pred, obj.pw), String(obj.pw)));
       v.appendChild(el("span", "dk-pwt", title + (big && obj.p1 != null ? " · 1등 " + pctTxt(obj.p1) : "")));  // 순방 판은 순방률이 늘 95% 넘어서 1등만
       return v;
     }
