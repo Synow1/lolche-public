@@ -508,6 +508,7 @@
         if (tl && td && !tl.hidden && !td.hidden) td.hidden = true;
       }
       if (current === "s19" && S19) s19Render();
+      if (current === "friends" && frData && frData.length) frChart();
     };
     if (wideMQ.addEventListener) wideMQ.addEventListener("change", onWideChange);
     else if (wideMQ.addListener) wideMQ.addListener(onWideChange);

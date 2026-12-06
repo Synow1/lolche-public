@@ -461,7 +461,7 @@
     for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
       var edge = v < 2800 ? v % 400 === 0 : v === 2800;
       mk("line", { x1: x1, x2: x2, y1: Y(v), y2: Y(v), class: edge ? "band" : "band sub" });
-      mk("text", { x: 4, y: Y(v) + 6, class: "ylab", fill: LINE_COLOR[tierAt(v)] }, axisLab(v));
+      mk("text", { x: 4, y: Y(v) + (isWide() ? 4 : 6), class: "ylab", fill: LINE_COLOR[tierAt(v)] }, axisLab(v));
     }
   }
   function smoothPath(xy) {  // 점을 지나치지 않게 묶은 곡선 (위아래·앞뒤 모두)
@@ -527,7 +527,8 @@
     var pd = lp._pending;
     if (pd && games.length && games[games.length - 1] === lp._newest) pts.push({ i: games.length - 1 + pd.n, v: pd.after, m: { match_timestamp: pd.t, placement: 0 }, diff: pd.diff, pend: true });
     if (pts.length < 2) return null;
-    var W = 600, H = 250, pad = { l: 74, r: 14, t: 22, b: 26 }, n = games.length + (pd && pts[pts.length - 1].pend ? pd.n : 0);
+    var wide = isWide();
+    var W = wide ? 920 : 600, H = 250, pad = { l: wide ? 52 : 74, r: 14, t: 20, b: 24 }, n = games.length + (pd && pts[pts.length - 1].pend ? pd.n : 0);
     var ys = pts.map(function (p) { return p.v; });
     // 그마·챌 컷 선: 마스터 이상 구간이 있는 그래프에서만. 챌 컷은 그마 근처까지 왔을 때만 (아니면 그래프가 납작해짐)
     var cuts = [], hiP = Math.max.apply(null, ys);
@@ -566,9 +567,9 @@
     mk("path", { d: path, class: "glow", stroke: "url(#" + gid + ")" });  // 번진 빛
     mk("path", { d: path, class: "line", stroke: "url(#" + gid + ")" });
     var real = pts.filter(function (p) { return p.m; });
-    var dr = n <= 20 ? 4.5 : n <= 40 ? 3.8 : n <= 60 ? 3 : 0;  // 판마다 점 (선과 같은 티어 색)
+    var dr = wide ? (n <= 20 ? 3.5 : n <= 40 ? 3 : n <= 60 ? 2.4 : 0) : (n <= 20 ? 4.5 : n <= 40 ? 3.8 : n <= 60 ? 3 : 0);  // 판마다 점 (선과 같은 티어 색)
     if (dr) real.forEach(function (p) { if (!p.pend && !p.gap && !p.est) mk("circle", { cx: X(p.i), cy: Y(p.v), r: dr, fill: LINE_COLOR[tierAt(p.v)], class: "gdot" }); });
-    real.forEach(function (p) { if (p.gap || p.est) mk("circle", { cx: X(p.i), cy: Y(p.v), r: Math.max(dr, 3.5), class: "gapdot" }); });
+    real.forEach(function (p) { if (p.gap || p.est) mk("circle", { cx: X(p.i), cy: Y(p.v), r: Math.max(dr, wide ? 3 : 3.5), class: "gapdot" }); });
     // 라벨 자리: 선·점을 가장 적게 가리는 곳 (위 / 아래 / 왼쪽), 그래프 밖으로 안 나가게
     var samp = [];
     for (var q = 1; q < xy.length; q++) for (var t = 0; t <= 8; t++) samp.push([xy[q - 1][0] + (xy[q][0] - xy[q - 1][0]) * t / 8, xy[q - 1][1] + (xy[q][1] - xy[q - 1][1]) * t / 8]);
@@ -590,17 +591,18 @@
     var known = real.filter(function (p) { return !p.gap; });
     var top = known.reduce(function (a, p) { return p.v > a.v ? p : a; }, known[0]), last = real[real.length - 1];
     var lc = LINE_COLOR[tierAt(last.v)];
-    mk("circle", { cx: X(last.i), cy: Y(last.v), r: 11, fill: lc, "fill-opacity": .18 });
-    mk("circle", { cx: X(last.i), cy: Y(last.v), r: 6, fill: lc, class: "lastdot" });
-    var lv = shortTier(last.v), lw = lv.length * 12.5 + 18;
-    var lr = place(X(last.i), Y(last.v), lw, 30, null);
+    mk("circle", { cx: X(last.i), cy: Y(last.v), r: wide ? 8.5 : 11, fill: lc, "fill-opacity": .18 });
+    mk("circle", { cx: X(last.i), cy: Y(last.v), r: wide ? 4.5 : 6, fill: lc, class: "lastdot" });
+    var lv = shortTier(last.v), lw = lv.length * (wide ? 8.2 : 12.5) + (wide ? 14 : 18), lh = wide ? 22 : 30;
+    var lr = place(X(last.i), Y(last.v), lw, lh, null);
     if (top !== last && top.v > last.v) {  // 최고점 (마지막이 아니면)
-      mk("circle", { cx: X(top.i), cy: Y(top.v), r: 4.5, class: "peakdot" });
-      var pt = "최고 " + shortTier(top.v), pr = place(X(top.i), Y(top.v), pt.replace(/[^가-힣]/g, "").length * 17 + pt.replace(/[가-힣]/g, "").length * 10.5 + 6, 18, lr);
-      if (pr.s < 50) mk("text", { x: pr.x + pr.w / 2, y: pr.y + 14, class: "peaklab", "text-anchor": "middle" }, pt);
+      mk("circle", { cx: X(top.i), cy: Y(top.v), r: wide ? 3.5 : 4.5, class: "peakdot" });
+      var pt = "최고 " + shortTier(top.v), pw = pt.replace(/[^가-힣]/g, "").length * (wide ? 12 : 17) + pt.replace(/[가-힣]/g, "").length * (wide ? 7.5 : 10.5) + 6, ph = wide ? 15 : 18;
+      var pr = place(X(top.i), Y(top.v), pw, ph, lr);
+      if (pr.s < 50) mk("text", { x: pr.x + pr.w / 2, y: pr.y + (wide ? 12 : 14), class: "peaklab", "text-anchor": "middle" }, pt);
     }
-    mk("rect", { x: lr.x, y: lr.y, width: lw, height: 30, rx: 15, fill: lc });
-    mk("text", { x: lr.x + lw / 2, y: lr.y + 21, class: "lastlab", "text-anchor": "middle" }, lv);
+    mk("rect", { x: lr.x, y: lr.y, width: lw, height: lh, rx: lh / 2, fill: lc });
+    mk("text", { x: lr.x + lw / 2, y: lr.y + (wide ? 15 : 21), class: "lastlab", "text-anchor": "middle" }, lv);
     var d0 = new Date(real[0].m.match_timestamp), d1 = new Date(last.m.match_timestamp), dm = new Date((real[0].m.match_timestamp + last.m.match_timestamp) / 2);
     var fd = fmtMD;
     mk("text", { x: pad.l, y: H - 6, class: "axis" }, fd(d0));

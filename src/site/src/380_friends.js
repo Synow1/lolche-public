@@ -33,7 +33,8 @@
     if (x1 === x0) x1 = x0 + 1;
     var ys = all.map(function (p) { return p.v; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), span = Math.max(150, hi - lo);
     lo = Math.max(0, lo - span * 0.12); hi = hi + span * 0.12;
-    var W = 640, H = 300, pad = { l: 74, r: 12, t: 14, b: 26 }, ns = "http://www.w3.org/2000/svg";
+    var wide = isWide();
+    var W = wide ? 960 : 640, H = wide ? 260 : 300, pad = { l: wide ? 52 : 74, r: 14, t: 14, b: 24 }, ns = "http://www.w3.org/2000/svg";
     var X = function (v) { return pad.l + (W - pad.l - pad.r) * (v - x0) / (x1 - x0); };
     var Y = function (v) { return pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo)); };
     var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "lpchart frchart");
@@ -42,14 +43,14 @@
     tierBg(mk, Y, lo, hi, pad.l, W - pad.r);
     tierAxis(mk, Y, lo, hi, pad.l, W - pad.r, Math.max.apply(null, ys));
     var fmtX = function (v) { if (frX === "game") return v + "판"; return fmtMD(new Date(v)); };
-    mk("text", { x: pad.l, y: H - 7, class: "axis" }, fmtX(x0));
-    mk("text", { x: W - pad.r, y: H - 7, class: "axis", "text-anchor": "end" }, fmtX(x1));
+    mk("text", { x: pad.l, y: H - 6, class: "axis" }, fmtX(x0));
+    mk("text", { x: W - pad.r, y: H - 6, class: "axis", "text-anchor": "end" }, fmtX(x1));
     lines.forEach(function (l) {
       var d = smoothPath(l.pts.map(function (p) { return [X(p[key]), Y(p.v)]; }));
       mk("path", { d: d, class: "frglow", stroke: l.c });
       mk("path", { d: d, class: "frline", stroke: l.c });
       var last = l.pts[l.pts.length - 1];
-      mk("circle", { cx: X(last[key]), cy: Y(last.v), r: 5, fill: l.c, class: "frend" });
+      mk("circle", { cx: X(last[key]), cy: Y(last.v), r: wide ? 4 : 5, fill: l.c, class: "frend" });
     });
     // 그래프를 가리지 않게: 위 범례에 지금 LP, 그래프를 누르면 그 시점 LP로 바꾼다 (떠 있는 설명 상자는 그래프를 다 가렸다)
     var head = el("div", "fr-legh"), hl = el("span", null, "지금"), leg = el("div", "fr-leg");
@@ -57,7 +58,7 @@
     lines.forEach(function (l) {
       var it = el("span"), dot = el("i"); dot.style.background = l.c; it.appendChild(dot);
       it.appendChild(document.createTextNode(l.f.id.split("#")[0])); l.val = el("small"); it.appendChild(l.val); leg.appendChild(it);
-      l.dot = mk("circle", { r: 5.5, fill: l.c, class: "frdot", visibility: "hidden" });
+      l.dot = mk("circle", { r: wide ? 4.5 : 5.5, fill: l.c, class: "frdot", visibility: "hidden" });
     });
     box.appendChild(leg);
     function setLeg(xv) {

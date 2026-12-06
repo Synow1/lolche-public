@@ -2667,6 +2667,31 @@ function fresh(file, key, hours) {
         fail('v3.18.1 친구 목록 덮어쓰기 실패: ' + JSON.stringify(replaced));
       }
     }
+    // 8) v3.18.2 PC(1920px) 친구 LP 그래프 과대 확대 방지 (높이 <= 320px, 축 글자 <= 22px)
+    {
+      const pgpc = await b.newPage({ viewport: { width: 1920, height: 1080 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+      const pcErrs = []; pgpc.on('pageerror', e => pcErrs.push(String(e)));
+      await pgpc.addInitScript(() => { window.claude = { use() { return Promise.resolve(); } }; });
+      await pgpc.route('https://lolche.local/**', async (r) => {
+        const u = new URL(r.request().url());
+        if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+        const f = path.join(SITE, decodeURIComponent(u.pathname));
+        return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+      });
+      await pgpc.goto('https://lolche.local/index.html#friends');
+      await pgpc.waitForTimeout(1500);
+      const ch = await pgpc.evaluate(() => {
+        const s = document.querySelector('#fr-chart svg.frchart');
+        const y = s && s.querySelector('text.ylab');
+        if (!s || !y) return null;
+        return { vb: s.getAttribute('viewBox'), h: Math.round(s.getBoundingClientRect().height), yh: Math.round(y.getBoundingClientRect().height) };
+      });
+      if (!ch || !ch.vb.startsWith('0 0 960 ') || ch.h > 320 || ch.yh > 22) {
+        fail('v3.18.2 PC 친구 LP 그래프 비율 이상: ' + JSON.stringify(ch));
+      }
+      if (pcErrs.length) fail('v3.18.2 PC 친구 탭 오류: ' + pcErrs.slice(0, 2).join(' ; '));
+      await pgpc.close();
+    }
     if (errs.length) fail('v3.14.2 회귀 검사: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
     await pg.close();
   });

@@ -249,7 +249,19 @@
   body:not(.overlay) #more .more-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   body:not(.overlay) #s19-out .s19-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   body:not(.overlay) #s19-out .s19-bpool { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-  body:not(.overlay) #friends .fr-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  body:not(.overlay) #friends { max-width: 1040px; margin-left: auto; margin-right: auto; }
+  body:not(.overlay) #friends .fr-chartbox { padding: 14px 16px; }
+  body:not(.overlay) #friends .fr-leg { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px 14px; font-size: var(--fs-s); padding: 0 2px 10px; }
+  body:not(.overlay) #friends .fr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  body:not(.overlay) .lpchart .ylab { font-size: 13px; }
+  body:not(.overlay) .lpchart .axis { font-size: 12px; }
+  body:not(.overlay) .lpchart .lastlab { font-size: 12.5px; }
+  body:not(.overlay) .lpchart .peaklab { font-size: 12px; }
+  body:not(.overlay) .lpchart .cutlab { font-size: 11.5px; }
+  body:not(.overlay) .frchart .frline { stroke-width: 2.2; }
+  body:not(.overlay) .frchart .frglow { stroke-width: 7; opacity: .12; }
+  body:not(.overlay) .lpchart .line { stroke-width: 2.4; }
+  body:not(.overlay) .lpchart .glow { stroke-width: 7; opacity: .13; }
   body:not(.overlay) #power #pw-chart { max-width: 660px; margin: 0 auto 14px; }
   body:not(.overlay) #power #pw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   body:not(.overlay) #esports #esp-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
