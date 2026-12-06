@@ -947,8 +947,9 @@ function fresh(file, key, hours) {
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#rank'; document.body.appendChild(a); a.click(); }); await pg.waitForTimeout(800);
     await pg.evaluate(() => { document.querySelector('#rk-seg [data-v=search]').click(); const i = document.getElementById('rk-q'); i.value = 'Synow#KR1'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); });
     await pg.waitForSelector('.rk-gm', { timeout: 90000 }).catch(() => {}); await pg.waitForTimeout(2500);
-    const g = await pg.evaluate(() => { const c = [...document.querySelectorAll('.rk-gm')].find(x => /랭크/.test((x.querySelector('.gm-l1 b') || {}).textContent || '')); return c ? [c.querySelector('.gm-pl').textContent, [...c.querySelectorAll('.gm-l1 .lpd')].map(x => x.textContent)] : null; });
+    const g = await pg.evaluate(() => { const c = [...document.querySelectorAll('.rk-gm')].find(x => /랭크/.test((x.querySelector('.gm-l1 b') || {}).textContent || '')); return c ? [c.querySelector('.gm-pl').textContent, [...c.querySelectorAll('.gm-l1 .lpd')].map(x => x.textContent), !!document.querySelector('.rk-pend')] : null; });
     if (!inj || !g) notes.push('휴면 감소: 랭크 판이 모자라거나 전적을 못 받아 검사 건너뜀');
+    else if (g[2]) notes.push('휴면 감소: 마지막 LP 기록의 판이 아직 판 목록에 없어(기록 대기 중) 검사 건너뜀');
     else if (inj[3] < base[3]) {
       const pl = +g[0].replace('#', ''), lp = g[1][0] || '';
       if (!g[1].some(x => /휴면/.test(x))) fail('휴면 감소: 판 없이 깎인 LP가 "이후 휴면"으로 따로 안 나옴 (' + g[1].join(' / ') + ')');
