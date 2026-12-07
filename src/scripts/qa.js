@@ -1090,7 +1090,9 @@ function fresh(file, key, hours) {
     const F = { 'Ww#KR1': { tier: 'GOLD', rank: 'II', lp: 40, rk: 5, all: 9, logs: [[D0 - 86400000 + 60000, 'GOLD', 'III', 80, 3, 1], [D0 + 60000, 'GOLD', 'II', 40, 5, 2]] }, 'Zz#KR1': { rk: 3, all: 3 }, 'Yy#KR1': { rk: 0, all: 5 }, 'Xx#KR1': { rk: 0, all: 2 }, 'Vv#KR1': { rk: 0, rkm: [2, 3], all: 2 }, 'Uu#KR1': { rk: 0, rkm: Array.from({ length: 25 }, (_, i) => (i % 8) + 1), all: 25 } };  // Uu: 랭크 25판(판 목록 2쪽)  // Vv: 시즌 성적은 비었는데 랭크 판 2개 (2026-12-05 다흰 가막새)  // 이름 가나다순(Ww,Xx,Yy,Zz)과 기대 순서가 달라야 검사가 의미 있음
     const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     await pg.addInitScript((ids) => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
-      try { localStorage.setItem('tft-guide-friends', JSON.stringify(ids)); } catch (e) {} }, ['Xx#KR1', 'Yy#KR1', 'Zz#KR1', 'Ww#KR1', 'Vv#KR1', 'Uu#KR1']);
+      try { localStorage.setItem('tft-guide-friends', JSON.stringify(ids)); } catch (e) {}
+      // 어제 판을 하기 전에 친구 탭을 열어 둔 기록 (2026-12-07 사용자: 위 '오늘 랭크 3판'인데 일별 기록 오늘은 8판)
+      try { const yk = new Date(Date.now() - 864e5 + 9 * 36e5).toISOString().slice(0, 10); ['set19', 'set20', 'set21'].forEach(sn => localStorage.setItem('tft-guide-frlog-' + sn, JSON.stringify({ 'Uu#KR1': { [yk]: { r: null, rk: 0, nm: 0, s: 'snap' } } }))); } catch (e) {} }, ['Xx#KR1', 'Yy#KR1', 'Zz#KR1', 'Ww#KR1', 'Vv#KR1', 'Uu#KR1']);
     await pg.route('https://lolche.local/**', async (r) => {
       const u = new URL(r.request().url());
       if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
@@ -1139,6 +1141,12 @@ function fresh(file, key, hours) {
     const ww0 = day[0] && day[0].rows.find(r => /^Ww/.test(r)), ww1 = day[1] && day[1].rows.find(r => /^Ww/.test(r));
     if (!ww0 || !/\+60LP/.test(ww0) || !/랭크 2판/.test(ww0)) fail(`친구 일별 기록: 오늘 Ww 줄이 틀림 (${ww0}, +60LP · 랭크 2판이어야)`);
     if (!ww1 || !/랭크 3판/.test(ww1)) fail(`친구 일별 기록: 어제 Ww 줄이 틀림 (${ww1}, LP 기록으로 랭크 3판이어야)`);
+    // 어제 탭을 연 뒤 한 판이 오늘로 넘어오면 안 된다: Uu 판 25개는 1시간 간격, 오늘(KST 0시 뒤) 판만 오늘 칸에
+    { const nU = Array.from({ length: 25 }, (_, i) => Date.now() - (i + 1) * 3600000).filter(t => t >= D0).length;
+      const uu0 = day[0] && day[0].rows.find(r => /^Uu/.test(r)) || '';
+      if (nU ? !new RegExp('랭크 ' + nU + '판').test(uu0) : /랭크/.test(uu0)) fail(`친구 일별 기록: 오늘 Uu 랭크 판수가 판 시각과 다름 (${uu0 || '줄 없음'}, 오늘 판 ${nU}판이어야 · 어제 저장 기록과의 차이로 세면 25판)`);
+      const rkSum = (day[0] ? day[0].rows : []).reduce((a, r) => a + (+((/랭크 (\d+)판/.exec(r) || [])[1] || 0)), 0), top = +((/(\d+)판/.exec((sum || [])[1] || '') || [])[1]);
+      if (sum && top !== rkSum) fail(`친구 일별 기록: 맨 위 '오늘 랭크' ${top}판과 일별 기록 오늘 랭크 합 ${rkSum}판이 다름`); }
     { const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 일별 기록: 화면보다 넓음 ${sw}px`); }
     await pg.evaluate(() => document.querySelector('#fr-view [data-v="lp"]').click());
     const v0 = got.find(x => x.n === 'Vv');

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612070823">
+<meta name="lolche-web" content="202612070936">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -10971,7 +10971,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
       var r = frRankedN(f); rk += r;
       if (f.d.all_plays != null) { nm += frNormalN(f); nmKnown = true; }
       var ts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; });
-      var t = ts.filter(function (x) { return x >= day0; }).length, w = ts.filter(function (x) { return x >= wk0; }).length;
+      var tk = frDayLive(f)(frDayKey(now)).rk;  // 일별 기록 오늘 칸과 같은 셈 (판 목록 + LP 기록)
+      var t = tk != null ? tk : ts.filter(function (x) { return x >= day0; }).length, w = ts.filter(function (x) { return x >= wk0; }).length;
       today += t; week += w; if (t) todayP++; if (w) weekP++;
       if (ts.length && w === ts.length && ts.length < r) more = true;  // 받아 둔 판이 전부 7일 안인데 더 있음
       var lt = ts.length ? Math.max.apply(null, ts) : 0;
@@ -11112,23 +11113,49 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     });
     try { localStorage.setItem(frLogKey(), JSON.stringify(L)); } catch (e) {}
   }
+  // 그날(KST) 실제로 한 랭크 판수와 그날 끝 점수 (2026-12-07 사용자: 위 '오늘 랭크 3판'인데 일별 기록 오늘은 8판).
+  // 저장해 둔 기록끼리 빼면 어제 마지막으로 친구 탭을 연 뒤에 한 판이 오늘로 넘어온다 → 판 시각으로 센다.
+  // 판 목록(queueId=1100)이 그날을 다 덮으면 판 목록, 아니면 LP 기록(탈락 시각 · 그때까지 판수). 둘 다 있으면 큰 쪽 (방금 끝난 판은 판 목록에 늦게 들어옴)
+  function frDayLive(f) {
+    var ts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; }).sort(function (a, b) { return a - b; });
+    var tmin = ts.length >= frRankedN(f) ? -Infinity : ts.length ? ts[0] : Infinity;
+    var lg = (f.d._logs || []).slice().sort(function (a, b) { return a[0] - b[0]; });
+    var cur = f.d.ranked && f.d.ranked.rating_numeric != null ? f.d.ranked.rating_numeric : null, today = frDayKey(Date.now());
+    return function (k) {
+      var d0 = Date.parse(k + "T00:00:00+09:00"), d1 = d0 + 864e5, o = {};
+      var inD = lg.filter(function (x) { return x[0] >= d0 && x[0] < d1; }), bef = lg.filter(function (x) { return x[0] < d0; });
+      if (d0 >= tmin) o.rk = ts.filter(function (x) { return x >= d0 && x < d1; }).length;
+      if (inD.length) { var rl = inD[inD.length - 1][2] - (bef.length ? bef[bef.length - 1][2] : 0); o.rk = o.rk != null ? Math.max(o.rk, rl) : rl; }
+      else if (o.rk == null && bef.length && lg.some(function (x) { return x[0] >= d1; })) o.rk = 0;
+      o.r = k === today && cur != null ? cur : inD.length ? inD[inD.length - 1][1] : null;
+      if (bef.length) o.r0 = bef[bef.length - 1][1];
+      return o;
+    };
+  }
   function frDay() {
     var box = document.getElementById("fr-day"); if (!box) return;
     box.innerHTML = "";
-    var L = frLogGet(), days = {};
+    var L = frLogGet(), days = {}, live = {};
+    (frData || []).forEach(function (f) { live[f.id] = frDayLive(f); });
     Object.keys(L).forEach(function (id) { Object.keys(L[id]).forEach(function (k) { days[k] = 1; }); });
     var ks = Object.keys(days).sort().reverse().slice(0, 30);
     if (!ks.length) { box.appendChild(el("p", "empty", LIVE ? "친구 기록이 아직 없어요. 친구 탭을 열 때마다 그날 기록이 쌓여요" : "앱에서 친구 탭을 열면 날마다 기록이 쌓여요")); return; }
-    box.appendChild(el("p", "fr-day-n", "친구 탭을 열 때마다 그날 티어와 판수를 이 기기에 기록해요. 기록 전 날짜는 랭크 LP 기록으로 채워요"));
+    box.appendChild(el("p", "fr-day-n", "친구 탭을 열 때마다 그날 티어와 판수를 이 기기에 기록해요. 랭크 판수는 판이 끝난 시각 기준이고, 일반 판수는 탭을 연 때 사이의 차이예요"));
     var WD = ["일", "월", "화", "수", "목", "금", "토"];
     ks.forEach(function (k) {
       var rows = [];
       Object.keys(L).forEach(function (id) {
-        var e = L[id], cur = e[k]; if (!cur) return;
+        var e = L[id], cur = e[k];
+        if (!cur) { var lo = live[id] && live[id](k); if (!lo || !lo.rk) return; cur = { r: lo.r, s: "live" }; }  // 탭을 안 연 날이어도 판 기록이 있으면
         var prevK = Object.keys(e).filter(function (x) { return x < k; }).sort().pop(), prev = prevK ? e[prevK] : null;
         var drk = prev ? (cur.rk || 0) - (prev.rk || 0) : (cur.s === "log" ? cur.rk || 0 : null);
         var dnm = prev && cur.nm != null && prev.nm != null ? cur.nm - prev.nm : null;
         var dr = prev && cur.r != null && prev.r != null ? cur.r - prev.r : null;
+        if (live[id]) {  // 판 시각으로 다시 센다 (저장 기록끼리 빼면 전날 밤 판이 다음 날로 넘어옴)
+          var o = live[id](k);
+          if (o.rk != null) drk = o.rk;
+          if (o.r != null) { cur = Object.assign({}, cur, { r: o.r }); var r0 = o.r0 != null ? o.r0 : prev && prev.r != null ? prev.r : null; dr = r0 != null ? o.r - r0 : dr; }
+        }
         if (prev && !drk && !dnm && !dr) return;  // 그날 안 한 친구는 빼기
         if (!prev && drk == null && !(cur.rk || 0) && !(cur.nm || 0)) return;  // 첫 기록인데 판이 하나도 없으면 빼기
         rows.push({ id: id, cur: cur, drk: drk, dnm: dnm, dr: dr });
