@@ -819,18 +819,6 @@
    "icon": "icons/i/da_chaliceofpower.webp",
    "recipe": []
   },
-  "란두인의 예언": {
-   "icon": "icons/i/da_randuinsomen.webp",
-   "recipe": []
-  },
-  "지크의 전령": {
-   "icon": "icons/i/da_zekesherald.webp",
-   "recipe": []
-  },
-  "즈롯 차원문": {
-   "icon": "icons/i/da_zzrotportal.webp",
-   "recipe": []
-  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
    "recipe": []
@@ -1109,10 +1097,6 @@
   },
   "안무가 상징": {
    "icon": "icons/i/da_choreographer19_emblem.webp",
-   "recipe": []
-  },
-  "하이퍼팝 상징": {
-   "icon": "icons/i/da_glitterbomb19_emblem.webp",
    "recipe": []
   },
   "야수의 두루마리": {
@@ -1456,7 +1440,6 @@
   "행운의 장갑": "icons/s19/a/t_augmenticon_luckygloves.webp",
   "돈 폭풍": "icons/a/t_augmenticon_money-hungry-1.webp",
   "행운의 장갑+": "icons/s19/a/t_augmenticon_luckygloves.webp",
-  "학살자 왕관": "icons/s19/a/t_augmenticon_slayer_crown.webp",
   "기묘한 이중주 III": "icons/s19/a/t_augmenticon_duet.webp",
   "출세가도": "icons/s19/a/t_augmenticon_upwardmobility.webp",
   "우르프의 꾸러미": "icons/s19/a/t_augmenticon_urfsgrabbag.webp",
@@ -1474,6 +1457,7 @@
   "특성 사다리": "icons/s19/a/t_augmenticon_trait_ladder.webp",
   "최적화": "icons/s19/a/t_augmenticon_minmax_prismatic.webp",
   "신속타격대 왕관": "icons/s19/a/t_augmenticon_swiftstriker_crown.webp",
+  "학살자 왕관": "icons/s19/a/t_augmenticon_slayer_crown.webp",
   "간이 대장간": "icons/s19/a/t_augmenticon_livingforge_gold_big.webp",
   "스타 제조기 왕관": "icons/s19/a/t_augmenticon_hitmaker_crown.webp",
   "일류 비트 왕관": "icons/s19/a/t_augmenticon_illbeats_crown.webp",
@@ -1489,7 +1473,6 @@
   "도둑 무리": "icons/s19/a/t_augmenticon_bandofthieves.webp",
   "K/DA 왕관": "icons/s19/a/t_augmenticon_kda_crown.webp",
   "K/DA 머리띠": "icons/s19/a/t_augmenticon_kda_crown.webp",
-  "저주받은 왕관": "icons/s19/a/t_augmenticon_cursedcrown.webp",
   "펜타킬 왕관": "icons/s19/a/t_augmenticon_pentakill_crown.webp",
   "안무가 머리띠": "icons/s19/a/t_augmenticon_choreographer_crown.webp",
   "안무가 왕관": "icons/s19/a/t_augmenticon_choreographer_crown.webp",
@@ -1543,6 +1526,7 @@
   "짜릿한 사나이": "icons/s19/a/t_augmenticon_forever_hes_electric.webp",
   "락 왕관": "icons/s19/a/t_augmenticon_rock_crown.webp",
   "비전 마법사 왕관": "icons/s19/a/t_augmenticon_arcanist_crown.webp",
+  "저주받은 왕관": "icons/s19/a/t_augmenticon_cursedcrown.webp",
   "불멸의 영웅": "icons/s19/a/t_augmenticon_the_immortal_journey.webp",
   "펜타킬 프리즘 투어": "icons/s19/a/t_augmenticon_pentakill_prismatic_tour.webp",
   "펜타킬 프리즘 투어+": "icons/s19/a/t_augmenticon_pentakill_prismatic_tour.webp",
