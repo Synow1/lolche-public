@@ -111,6 +111,7 @@
 .fr-act { font-size: var(--fs-s); color: var(--muted); }
 .fr-act b { color: var(--ink); font-weight: 700; } .fr-act b.on { color: var(--moss); } .fr-act b.zero { color: var(--muted); font-weight: 600; }
 .fr-card .plstr span { height: 24px; font-size: var(--fs-s); }
+.fr-card.fr-miss { opacity: .78; } .fr-card.fr-miss .fr-name { cursor: default; color: var(--muted); }
 .fr-add { display: flex; gap: 6px; margin-top: 10px; }
 .fr-add input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-b); padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface); color: var(--ink); }
 .mt-upd > button.fr-share-btn { color: var(--ink); border-color: var(--border-subtle); background: var(--surface); }

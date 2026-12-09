@@ -134,52 +134,73 @@
     });
     return h;
   }
-  // opt: { queue: "1100" 이면 랭크 판만, pages: 받을 판 목록 페이지 수, history: MetaTFT 지난 시즌도, reg: "kr" | "pbe1" }
+  // 소환사 이름#태그 -> PUUID 캐시 (닉네임 변경 시 by-puuid로 동기화·프로필 자동 추적)
+  var DAK_PUUID = "tft-guide-puuid";
+  function dakPuuidMap() { try { return JSON.parse(localStorage.getItem(DAK_PUUID) || "{}") || {}; } catch (e) { return {}; } }
+  function dakPuuidOf(riotId) { return riotId ? dakPuuidMap()[riotId.toLowerCase()] || "" : ""; }
+  function dakPuuidSet(riotId, puuid, oldId) {
+    if (!riotId || !puuid) return;
+    try {
+      var m = dakPuuidMap(), k = riotId.toLowerCase();
+      if (oldId && oldId.toLowerCase() !== k) delete m[oldId.toLowerCase()];
+      m[k] = puuid;
+      var ks = Object.keys(m); if (ks.length > 80) ks.slice(0, ks.length - 80).forEach(function (x) { delete m[x]; });
+      localStorage.setItem(DAK_PUUID, JSON.stringify(m));
+    } catch (e) {}
+  }
+  // opt: { queue: "1100" 이면 랭크 판만, pages: 받을 판 목록 페이지 수, history: MetaTFT 지난 시즌도, reg: "kr" | "pbe1", puuid: 닉변 폴백용 }
   function dakProfile(riotId, opt) {
     opt = opt || {};
     var reg = opt.reg === "pbe1" ? "pbe1" : "kr", isPbe = reg === "pbe1";
-    var base = dakKey(riotId, reg), season = opt.season || (isPbe ? "set" + guideSetNum() : dakSeason()), q = opt.queue ? "&queueId=" + opt.queue : "";
-    function logsFrom(page, acc) {
+    var base = dakKey(riotId, reg), puuidHint = opt.puuid || (!isPbe ? dakPuuidOf(riotId) : "");
+    var season = opt.season || (isPbe ? "set" + guideSetNum() : dakSeason()), q = opt.queue ? "&queueId=" + opt.queue : "";
+    function logsFrom(b, page, acc) {
       if (isPbe) return Promise.resolve([]);
-      return dakGet(base + "/league-logs?queueId=1100&season=" + season + "&page=" + page + "&size=200&sort=desc").then(function (r) {
+      return dakGet(b + "/league-logs?queueId=1100&season=" + season + "&page=" + page + "&size=200&sort=desc").then(function (r) {
         acc = acc.concat(r.summonerLeagueLogs || []);
         if (page === 1 && !opt.season) applyCutNow(r.summonerTierCutoffs);
-        return r.meta && r.meta.totalCount > acc.length && page < 5 && (r.summonerLeagueLogs || []).length ? logsFrom(page + 1, acc) : acc;
+        return r.meta && r.meta.totalCount > acc.length && page < 5 && (r.summonerLeagueLogs || []).length ? logsFrom(b, page + 1, acc) : acc;
       });
     }
     var mt = !isPbe && opt.history ? getMT("public/profile/lookup_by_riotid/KR/" + encodeURIComponent(riotId.split("#")[0]) + "/" + encodeURIComponent(riotId.split("#")[1] || "KR1") + "?source=full_profile&tft_set=" + LIVE_SET_ID).catch(function () { return null; }) : Promise.resolve(null);
-    function fetchAll() {
-      return Promise.all([dakGet(base + "/profile?season=" + season), logsFrom(1, []).catch(function () { return []; }), dakGet(base + "/matches?season=" + season + "&page=1" + q).catch(function () { return null; }), mt]);
+    function fetchAll(b) {
+      return Promise.all([dakGet(b + "/profile?season=" + season), logsFrom(b, 1, []).catch(function () { return []; }), dakGet(b + "/matches?season=" + season + "&page=1" + q).catch(function () { return null; }), mt]).then(function (r) {
+        if (!r[0] || !r[0].summoner) throw new Error("소환사를 찾을 수 없어요");
+        r._base = b;
+        return r;
+      });
     }
-    var req = isPbe
-      ? fetchAll().catch(function () { return dakSync(riotId, reg).then(fetchAll); })
-      : fetchAll();
+    var req = fetchAll(base).catch(function (err) {
+      if (!isPbe && puuidHint) return fetchAll("summoners/" + reg + "/" + encodeURIComponent(puuidHint));
+      if (isPbe) return dakSync(riotId, reg).then(function () { return fetchAll(base); });
+      throw err;
+    });
     return req.then(function (r) {
-      if ((!r[0] || !r[0].summoner) && isPbe) return dakSync(riotId, reg).then(fetchAll);
-      return r;
-    }).then(function (r) {
-        var pf = r[0], logs = r[1], m1 = r[2], mtp = r[3];
-        if (!pf || !pf.summoner) throw new Error("소환사를 찾을 수 없어요");
+        var pf = r[0], logs = r[1], m1 = r[2], mtp = r[3], activeBase = r._base || base;
         var puuid = pf.summoner.puuid, L = (pf.summonerLeagues || []).filter(function (x) { return x.queueId === 1100; })[0];
+        var realId = pf.summoner.gameName && pf.summoner.tagLine ? pf.summoner.gameName + "#" + pf.summoner.tagLine : riotId;
+        if (!isPbe && puuid) dakPuuidSet(realId, puuid, riotId);
         var lg = logs.map(function (x) { return [x[0], dakNum(x[1], x[2], x[3]), x[4]]; }).filter(function (x) { return x[1] != null; }).sort(function (a, b) { return a[0] - b[0]; });
         var cur = L ? dakNum(L.tier, L.rank, L.leaguePoints) : null, peak = lg.reduce(function (a, x) { return Math.max(a, x[1]); }, cur || 0);
         var pl = (pf.summonerSeasonPlacements || []).filter(function (x) { return x.queueId === 1100; })[0];
         var d = {
-          summoner: { puuid: puuid, profile_icon_url: pf.summoner.profileIconUrl, summoner_level: pf.summoner.summonerLevel, last_refreshed: Date.parse(pf.summoner.syncedAt) / 1000 },
+          summoner: { puuid: puuid, riot_id: realId, profile_icon_url: pf.summoner.profileIconUrl, summoner_level: pf.summoner.summonerLevel, last_refreshed: Date.parse(pf.summoner.syncedAt) / 1000 },
           ranked: L ? { rating_text: numRating(cur), rating_numeric: cur, peak_rating: peak > cur ? numRating(peak) : null, timestamp: lg.length ? new Date(lg[lg.length - 1][0]).toISOString().slice(0, 23) : "" } : {},
+          ranked_plays: L && L.plays != null ? L.plays : 0,
+          ranked_league: L && L.plays ? { plays: L.plays || 0, wins: L.wins || 0, tops: L.tops || 0, avg: +L.avgPlacement || 0 } : null,
           server_rank: L && L.rating && L.rating.tier ? { rank: L.rating.tier.rank, total: L.rating.tier.total } : null,
           _pct: L && L.rating ? L.rating : null,  // 롤체지지: 판수·승리·순방·승률·순방률의 한국 상위 %
           ranked_season_stats: pl ? { "1100": { total: pl.values.reduce(function (a, b) { return a + b; }, 0), placements: pl.values } } : {},
           rating_history: mtp && mtp.rating_history ? mtp.rating_history : dakHist(pf.summonerSeasons),
           ranked_rating_changes: lg.map(function (x) { return { queue_id: 1100, rating_numeric: x[1], num_games: x[2], created_timestamp: new Date(x[0]).toISOString().slice(0, 23) }; }),
-          matches: m1 ? dakMatches(m1, puuid, reg) : [], _logs: lg, _total: m1 && m1.meta ? m1.meta.totalCount : 0, _reg: reg
+          matches: m1 ? dakMatches(m1, puuid, reg) : [], _logs: lg, _total: m1 && m1.meta ? m1.meta.totalCount : 0, _reg: reg, _base: activeBase, _viaPuuid: activeBase !== base
         };
         var got = 1;
         function needPages(want) { return Math.min(Math.ceil(Math.min(want, d._total) / 20), 25); }  // 20판씩, 최대 500판
         d._canMore = function (want) { return got < needPages(want); };
         d._more = function (want) {  // 판 목록 더 받기
           var need = needPages(want), ps = [];
-          for (var p = got + 1; p <= need; p++) ps.push(dakGet(base + "/matches?season=" + season + "&page=" + p + q).then(function (x) { return dakMatches(x, puuid, reg); }).catch(function () { return []; }));
+          for (var p = got + 1; p <= need; p++) ps.push(dakGet(activeBase + "/matches?season=" + season + "&page=" + p + q).then(function (x) { return dakMatches(x, puuid, reg); }).catch(function () { return []; }));
           got = Math.max(got, need);
           return Promise.all(ps).then(function (rs) { rs.forEach(function (a) { d.matches = d.matches.concat(a); }); return d; });
         };
@@ -213,17 +234,38 @@
     return step().catch(function () { return null; });
   }
   // 롤체지지 갱신: 처음엔 {retry_after: ms}만 오고, 그만큼 기다렸다 다시 부르면 {done: true}. done까지 기다려야 새 LP·판이 보인다 (최대 ~15초)
-  function dakSync(riotId, reg) {
+  // 닉변한 계정은 by-name이 HTTP 200 {"error":{"status_code":404}}를 주므로 PUUID가 있으면 by-puuid로, 없으면 캐시 프로필에서 PUUID를 찾아 재시도한다
+  function dakSync(riotId, reg, puuid) {
     var sh = reg === "pbe1" ? "pbe1" : "kr";
     var slug = dakKey(riotId, sh).replace("summoners/" + sh + "/", "");
-    var path = "rpc/summoner-sync/by-name/" + sh + "/" + slug + "?web=1", tries = 0;
-    function step() {
-      return dakGet(path).then(function (r) {
-        if (r && r.retry_after && ++tries < 12) return new Promise(function (res) { setTimeout(res, Math.min(3000, Math.max(500, r.retry_after))); }).then(step);
-        return r;
-      });
+    var pu = puuid || (sh === "kr" ? dakPuuidOf(riotId) : "");
+    function poll(path) {
+      var tries = 0;
+      function step() {
+        return dakGet(path).then(function (r) {
+          if (r && r.retry_after && ++tries < 12) return new Promise(function (res) { setTimeout(res, Math.min(3000, Math.max(500, r.retry_after))); }).then(step);
+          return r;
+        });
+      }
+      return step();
     }
-    return step().catch(function () {});
+    var byName = "rpc/summoner-sync/by-name/" + sh + "/" + slug + "?web=1";
+    if (pu) {
+      return poll("rpc/summoner-sync/by-puuid/" + sh + "/" + encodeURIComponent(pu) + "?web=1")
+        .then(function (r) { return r && r.error ? poll(byName) : r; })
+        .catch(function () { return poll(byName).catch(function () {}); });
+    }
+    return poll(byName).then(function (r) {
+      if (r && r.error && sh === "kr") {
+        return dakGet("summoners/" + sh + "/" + slug + "/profile?season=" + dakSeason()).then(function (pf) {
+          var p2 = pf && pf.summoner && pf.summoner.puuid;
+          if (!p2) return r;
+          dakPuuidSet(riotId, p2);  // 동기화 직후 구 닉네임이 404로 바뀌므로 미리 PUUID를 저장해 둔다
+          return poll("rpc/summoner-sync/by-puuid/" + sh + "/" + encodeURIComponent(p2) + "?web=1");
+        }).catch(function () { return r; });
+      }
+      return r;
+    }).catch(function () {});
   }
 
   // 다른 탭에서 전적 열기: 기록 하나로 (뒤로가기 한 번이면 보던 탭·위치로)
@@ -239,8 +281,8 @@
     navQuiet = true; try { rkProfile(id, null, targetReg); } finally { navQuiet = false; }
     window.scrollTo(0, 0);
   }
-  var rkCur = null, rkCurReg = "kr", RK_RETRY = {};
-  function rkProfile(riotId, season, reg) {
+  var rkCur = null, rkCurReg = "kr", RK_RETRY = {}, RK_AUTOSYNC = {};
+  function rkProfile(riotId, season, reg, opt) {
     var targetReg = reg || rkReg || "kr", isPbe = targetReg === "pbe1";
     var sea = !isPbe && season && season !== dakSeason() ? season : null;  // 지난 시즌 기록 보기 (롤체지지 season=set15 등)
     if (riotId !== rkCur || sea !== RK_SEASON || targetReg !== rkCurReg) {  // 뒤로가기: 앞에 보던 전적(로비에서 넘어온 경우·이번 시즌) 또는 검색 첫 화면으로
@@ -252,7 +294,7 @@
         window.scrollTo(0, prev ? 0 : py);
       });
     }
-    if (!isPbe && (sea || LIVE_SET_ID !== SET_ID) && !OLD) { RK_SEASON = sea; rkCur = riotId; rkCurReg = targetReg; rkSetReg(targetReg, false); document.getElementById("rk-prof").innerHTML = ""; document.getElementById("rk-prof").appendChild(el("p", "sub", "불러오는 중")); loadOld().then(function () { if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg); }); return; }
+    if (!isPbe && (sea || LIVE_SET_ID !== SET_ID) && !OLD) { RK_SEASON = sea; rkCur = riotId; rkCurReg = targetReg; rkSetReg(targetReg, false); document.getElementById("rk-prof").innerHTML = ""; document.getElementById("rk-prof").appendChild(el("p", "sub", "불러오는 중")); loadOld().then(function () { if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg, opt); }); return; }
     RK_SEASON = sea;
     rkCur = riotId;
     rkCurReg = targetReg;
@@ -264,11 +306,26 @@
     out.appendChild(el("p", "sub", (isPbe ? "[PBE] " : "") + riotId + " 불러오는 중"));
     var parts = riotId.split("#");
     if (!isPbe && !rkCut) getMT("public/promotion_thresholds/latest").then(function (d) { rkCut = d.filter(function (c) { return c.region.toLowerCase() === "kr"; })[0] || null; }).catch(function () {});
-    dakProfile(riotId, { history: !isPbe, season: sea, reg: targetReg }).then(function (d) {
+    dakProfile(riotId, { history: !isPbe, season: sea, reg: targetReg, puuid: opt && opt.puuid }).then(function (d) {
       if (rkCur !== riotId || RK_SEASON !== sea || rkCurReg !== targetReg) return;
       // 지난 세트 판이 섞여 있으면 그 세트 이름·시너지 사전(oldsets.json)을 먼저 받는다
       // (2026-12-02: 본섭과 공략 세트가 같아지자 선로딩이 꺼져 18시즌 판의 시너지가 비어 나왔다)
-      if (!OLD && (d.matches || []).some(function (m) { return m.summary && !isGuideSet(detectMatchSet(m)); })) { loadOld().then(function () { if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg); }); return; }
+      if (!OLD && (d.matches || []).some(function (m) { return m.summary && !isGuideSet(detectMatchSet(m)); })) { loadOld().then(function () { if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg, opt); }); return; }
+      var me = (d.summoner || {}).puuid;
+      if (!isPbe && d._viaPuuid && d.summoner && d.summoner.riot_id && d.summoner.riot_id.toLowerCase() !== riotId.toLowerCase()) {
+        var oldId = riotId;
+        riotId = d.summoner.riot_id;
+        rkCur = riotId;
+        parts = riotId.split("#");
+        document.getElementById("rk-q").value = riotId;
+        try {
+          var st = stars(), si = st.findIndex(function (x) { return x.toLowerCase() === oldId.toLowerCase(); });
+          if (si >= 0) { st[si] = riotId; localStorage.setItem(RK_STAR, JSON.stringify(st.filter(function (x, i, a) { return a.findIndex(function (y) { return y.toLowerCase() === x.toLowerCase(); }) === i; }))); }
+        } catch (e) {}
+        setFavs(favs().filter(function (x) { return x.toLowerCase() !== oldId.toLowerCase(); }));
+        if (typeof frMigrateId === "function") frMigrateId(oldId, riotId, me);
+        toast(oldId.split("#")[0] + "님의 새 닉네임 " + riotId + "으로 불러왔어요");
+      }
       out.innerHTML = "";
       if (sea) {  // 지난 시즌 보는 중: 맨 위 띠
         var sb = el("div", "rk-sea"); sb.appendChild(el("b", null, "S" + sea.replace("set", "") + " 기록"));
@@ -277,7 +334,6 @@
       }
       if (isPbe) { var pf = pbeFavs().filter(function (x) { return x !== riotId; }); pf.unshift(riotId); setPbeFavs(pf); }
       else { var f = favs().filter(function (x) { return x !== riotId; }); f.unshift(riotId); setFavs(f); }
-      var me = (d.summoner || {}).puuid;
       var rk = d.ranked || {}, sr = d.server_rank;
 
       // 머리: 소환사 · 랭크 문장 · 시즌 성적 (롤체지지처럼)
@@ -298,9 +354,17 @@
       rf.addEventListener("click", function () {
         rf.disabled = true; rf.textContent = "갱신 중";
         if (!isPbe) getMT("public/profile/refresh_by_riotid/KR/" + encodeURIComponent(parts[0]) + "/" + encodeURIComponent(parts[1]) + "?source=full_profile&tier=1").catch(function () {});  // 지난 시즌 기록용
-        dakSync(riotId, targetReg).then(function () { rkProfile(riotId, RK_SEASON, targetReg); });
+        dakSync(riotId, targetReg, me).then(function () { rkProfile(riotId, RK_SEASON, targetReg, { puuid: me }); });
       });
       top.appendChild(rf); card.appendChild(top);
+      // 리그 판수보다 판 목록이 2판 이상 적으면 롤체지지 판 동기화가 밀린 상태 → PUUID로 한 번 자동 동기화
+      if (!sea && !isPbe && me && d.ranked_plays && (d.ranked_plays - d._total >= 2 || (d._total === 0 && d.ranked_plays > 0)) && !RK_AUTOSYNC[me]) {
+        RK_AUTOSYNC[me] = 1;
+        rf.disabled = true; rf.textContent = "갱신 중";
+        dakSync(riotId, targetReg, me).then(function () {
+          if (rkCur === riotId && RK_SEASON === sea && rkCurReg === targetReg) rkProfile(riotId, sea, targetReg, { puuid: me });
+        });
+      }
 
       var tp = isPbe ? null : tierParts(rk.rating_text);
       var rb = el("div", "rk-rank"); if (tp) rb.style.setProperty("--tc", TIER_COLOR[tp[0]]);
@@ -324,12 +388,19 @@
         d.matches.forEach(function (m) { if (m.placement >= 1 && m.placement <= 8) { ppl[m.placement - 1]++; ptot++; } });
         if (ptot) ss = { total: ptot, placements: ppl };
       }
-      if (ss && ss.total) {
-        var pl = ss.placements, tot = ss.total, t4 = pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0);
-        var avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
+      if ((ss && ss.total) || (!isPbe && d.ranked_league && d.ranked_league.plays > 0)) {
         var gr = el("div", "rk-grid");
         var R = isPbe ? {} : (d._pct || {}), pct = function (k) { var r = R[k]; return r && r.percent != null ? "상위 " + (r.percent < 1 ? r.percent.toFixed(2) : r.percent < 10 ? r.percent.toFixed(1) : Math.round(r.percent)) + "%" : ""; };
-        [[isPbe && d._total > tot ? "최근 판수" : "판수", tot, pct("plays")], ["평균 등수", avg.toFixed(2), ""], ["1등", pl[0], pct("wins")], ["승률", (pl[0] / tot * 100).toFixed(1) + "%", pct("winrate")], ["순방", t4, pct("tops")], ["순방률", (t4 / tot * 100).toFixed(1) + "%", pct("toprate")]].forEach(function (x) {
+        var statRows;
+        if (ss && ss.total) {
+          var pl = ss.placements, tot = ss.total, t4 = pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0);
+          var avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
+          statRows = [[isPbe && d._total > tot ? "최근 판수" : "판수", tot, pct("plays")], ["평균 등수", avg.toFixed(2), ""], ["1등", pl[0], pct("wins")], ["승률", (pl[0] / tot * 100).toFixed(1) + "%", pct("winrate")], ["순방", t4, pct("tops")], ["순방률", (t4 / tot * 100).toFixed(1) + "%", pct("toprate")]];
+        } else {
+          var rl0 = d.ranked_league;
+          statRows = [["판수", rl0.plays, pct("plays")], ["평균 등수", rl0.avg > 0 ? rl0.avg.toFixed(2) : "-", ""], ["1등", rl0.wins, pct("wins")], ["승률", (rl0.wins / rl0.plays * 100).toFixed(1) + "%", pct("winrate")], ["순방", rl0.tops, pct("tops")], ["순방률", (rl0.tops / rl0.plays * 100).toFixed(1) + "%", pct("toprate")]];
+        }
+        statRows.forEach(function (x) {
           var c = el("div"); c.appendChild(el("span", null, x[0])); c.appendChild(el("b", null, x[1]));
           if (x[2]) c.appendChild(el("small", "rk-pct", x[2]));
           gr.appendChild(c);
@@ -478,7 +549,7 @@
       // 판 기록이 아직 안 왔으면 1분마다 롤체지지 갱신 후 다시 (최대 8번)
       if (lp._pending && !sea && !isPbe) {
         RK_RETRY[riotId] = (RK_RETRY[riotId] || 0) + 1;
-        if (RK_RETRY[riotId] <= 8) setTimeout(function () { if (rkCur === riotId && rkCurReg === "kr" && current === "rank") dakSync(riotId, "kr").then(function () { if (rkCur === riotId && rkCurReg === "kr") rkProfile(riotId, null, "kr"); }); }, 60000);
+        if (RK_RETRY[riotId] <= 8) setTimeout(function () { if (rkCur === riotId && rkCurReg === "kr" && current === "rank") dakSync(riotId, "kr", me).then(function () { if (rkCur === riotId && rkCurReg === "kr") rkProfile(riotId, null, "kr", { puuid: me }); }); }, 60000);
       } else delete RK_RETRY[riotId];
       var pref = {}; try { pref = JSON.parse(localStorage.getItem(RK_RANGE) || "{}") || {}; } catch (e) {}
       var range = pref.n != null ? pref.n : 50, queue = isPbe ? "all" : (pref.q || "1100");

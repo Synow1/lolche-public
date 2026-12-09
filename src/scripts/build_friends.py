@@ -71,9 +71,9 @@ def profile(riot_id):
         all_plays = next((o.get("plays", 0) for o in ov.get("summonerSeasonOverviews") or [] if o.get("queueId") == 0), 0)
     except Exception:
         all_plays = None
-    ranked_n = max(sum(pl["values"]) if pl else 0, (ms.get("meta") or {}).get("totalCount") or 0)
+    ranked_n = max(sum(pl["values"]) if pl else 0, (lg.get("plays") or 0) if lg else 0, (ms.get("meta") or {}).get("totalCount") or 0)
     return {
-        "all_plays": all_plays, "ranked_n": ranked_n,
+        "all_plays": all_plays, "ranked_n": ranked_n, "ranked_plays": (lg.get("plays") or 0) if lg else 0,
         "riot_id": riot_id,
         "ranked": {"rating_text": f"{lg['tier']} {lg['rank'] or 'I'} {lg['leaguePoints']} LP", "rating_numeric": num(lg["tier"], lg["rank"], lg["leaguePoints"])} if lg else {},
         "ranked_season_stats": {"1100": {"total": sum(pl["values"]), "placements": pl["values"]}} if pl else {},

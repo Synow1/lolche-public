@@ -85,13 +85,17 @@
   }
   // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순"): 랭크 있는 사람이 먼저 티어순,
   // 언랭은 랭크 판수 → 일반 판수(전체 판 - 랭크 판, 롤체지지 overviews) 순
-  // 랭크 판수: 시즌 성적(summonerSeasonPlacements)이 랭크가 정해지기 전엔 비어 있어서(2026-12-05 다흰 가막새: 랭크 2판인데 0판·일반 2판)
-  // 랭크 판 목록 수(queueId=1100 totalCount)와 큰 쪽을 쓴다
-  function frRankedN(f) { var ss = (f.d.ranked_season_stats || {})["1100"]; return Math.max(ss && ss.total || 0, f.d._total || 0); }
+  // 랭크 판수: 시즌 성적(summonerSeasonPlacements)이 랭크가 정해지기 전·미동기화 상태에서 비어 있어서
+  // 리그 판수(summonerLeagues.plays)·랭크 판 목록 수(queueId=1100 totalCount)·LP 기록 누적 판수 중 큰 쪽을 쓴다
+  function frRankedN(f) {
+    var ss = (f.d.ranked_season_stats || {})["1100"];
+    var lp = f.d._logs && f.d._logs.length ? (f.d._logs[f.d._logs.length - 1][2] || 0) : 0;
+    return Math.max(ss && ss.total || 0, f.d.ranked_plays || 0, f.d._total || 0, lp);
+  }
   function frSeasonPl(f) {  // 시즌 성적이 비면 받아 둔 랭크 판(전부 받았을 때만)으로 등수 분포를 만든다
     var ss = (f.d.ranked_season_stats || {})["1100"]; if (ss && ss.total) return ss;
     var ms = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100" && m.placement >= 1; });
-    if (!ms.length || ms.length < (f.d._total || 0)) return null;
+    if (!ms.length || ms.length < Math.max(f.d._total || 0, f.d.ranked_plays || 0)) return null;
     var pl = [0, 0, 0, 0, 0, 0, 0, 0]; ms.forEach(function (m) { pl[m.placement - 1]++; });
     return { total: ms.length, placements: pl };
   }
@@ -100,6 +104,29 @@
     var ra = a.d.ranked.rating_numeric, rb = b.d.ranked.rating_numeric;
     if (ra != null || rb != null) { if (ra == null) return 1; if (rb == null) return -1; if (rb !== ra) return rb - ra; }
     return (frRankedN(b) - frRankedN(a)) || (frNormalN(b) - frNormalN(a)) || a.id.localeCompare(b.id, "ko");
+  }
+  var frMiss = [];
+  function frMigrateId(oldId, newId, puuid) {
+    if (!oldId || !newId || oldId.toLowerCase() === newId.toLowerCase()) return false;
+    if (puuid) dakPuuidSet(newId, puuid, oldId);
+    var list = frList(), changed = false, seen = {}, out = [];
+    list.forEach(function (x) {
+      var next = x.toLowerCase() === oldId.toLowerCase() ? (changed = true, newId) : x;
+      var k = next.toLowerCase();
+      if (!seen[k]) { seen[k] = 1; out.push(next); }
+    });
+    if (changed) frSave(out);
+    try {
+      var L = frLogGet();
+      if (L[oldId]) {
+        var cur = L[newId] || {};
+        Object.keys(L[oldId]).forEach(function (day) { if (!cur[day]) cur[day] = L[oldId][day]; });
+        L[newId] = cur;
+        delete L[oldId];
+        localStorage.setItem(frLogKey(), JSON.stringify(L));
+      }
+    } catch (e) {}
+    return changed;
   }
   function frCards() {
     var box = document.getElementById("fr-cards"); box.innerHTML = "";
@@ -124,22 +151,40 @@
       if (ss && ss.total) {
         var pl = ss.placements, tot = ss.total, avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
         c.appendChild(el("div", "fr-st", tot + "판 · 평균 " + avg.toFixed(2) + " · 순방 " + Math.round(pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0) / tot * 100) + "% · 승률 " + Math.round(pl[0] / tot * 100) + "%"));
+      } else if (f.d.ranked_league && f.d.ranked_league.plays > 0) {
+        var rl = f.d.ranked_league;
+        c.appendChild(el("div", "fr-st", rl.plays + "판" + (rl.avg > 0 ? " · 평균 " + rl.avg.toFixed(2) : "") + " · 순방 " + Math.round(rl.tops / rl.plays * 100) + "% · 승률 " + Math.round(rl.wins / rl.plays * 100) + "%"));
       }
       // 마지막 랭크 판이 언제였는지 + 최근 7일 랭크 판 수 (불러온 판이 전부 7일 안이면 더 받아서 센다, 최대 100판)
       var rts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; });
-      if (rts.length || (ss && ss.total)) {
+      if (rts.length || (ss && ss.total) || frRankedN(f)) {
         var last = rts.length ? Math.max.apply(null, rts) : 0, wk = rts.filter(function (t) { return t >= Date.now() - 7 * 864e5; }).length;
         var more = rts.length && wk === rts.length && f.d._canMore && f.d._canMore(rts.length + 20) && rts.length < 100;
         var act = el("div", "fr-act");
         if (last) { act.appendChild(document.createTextNode("마지막 판 ")); act.appendChild(el("b", Date.now() - last < 864e5 ? "on" : null, ago(last))); act.appendChild(document.createTextNode(" · ")); }
         act.appendChild(document.createTextNode("최근 7일 ")); act.appendChild(el("b", wk ? null : "zero", wk + (more ? "판+" : "판")));
         c.appendChild(act);
-        if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); frSummary(); /* 맨 위 합계도 다시 (2026-12-05: 첫 쪽 20판만 세어 '최근 7일 88판+'가 시즌 랭크 108판보다 적게 나옴) */ }).catch(function () { f._moreBusy = false; }); }
+        if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); frSummary(); if (frView === "day") frDay(); /* 맨 위 합계·일별 기록도 다시 */ }).catch(function () { f._moreBusy = false; }); }
       }
       var recent = f.s.ranked.slice(0, 10);
       if (recent.length) c.appendChild(plStr(recent));
       box.appendChild(c);
     });
+    if (LIVE && frMiss.length) {
+      frMiss.forEach(function (id) {
+        var c = el("div", "fr-card fr-miss");
+        c.style.setProperty("--fc", "var(--muted)");
+        var top = el("div", "fr-top");
+        top.appendChild(el("span", "fr-rk", "-"));
+        top.appendChild(el("span", "fr-name", id));
+        var x = el("button", "fr-x", "✕"); x.type = "button"; x.setAttribute("aria-label", id + " 빼기");
+        x.addEventListener("click", function () { frSave(frList().filter(function (y) { return y !== id; })); frLoad(); });
+        top.appendChild(x);
+        c.appendChild(top);
+        c.appendChild(el("div", "fr-st", "소환사를 찾을 수 없어요. 닉네임이 바뀌었을 수 있어요"));
+        box.appendChild(c);
+      });
+    }
   }
   // 맨 위 합계 (2026-12-05 사용자: "맨 위쪽에 합쳐서 총 판수, 최근 게임 판수 등등"): 친구 전체 판수·오늘·최근 7일·가장 최근 판
   // 판 시각은 랭크 판만 받아 와서(롤체지지 판 목록 queueId=1100) 오늘·7일은 랭크 판 기준
@@ -192,7 +237,7 @@
     var cbox = document.querySelector("#friends .fr-chartbox");
     if (rf) rf.hidden = !LIVE || !ids.length;
     if (LIVE && !ids.length) {
-      frData = [];
+      frData = []; frMiss = [];
       if (cbox) cbox.hidden = true;
       document.getElementById("fr-chart").innerHTML = "";
       var cards = document.getElementById("fr-cards"); cards.innerHTML = "";
@@ -205,18 +250,32 @@
     if (!synced) { document.getElementById("fr-chart").innerHTML = ""; document.getElementById("fr-cards").innerHTML = ""; note.textContent = "불러오는 중"; }
     var p;
     if (LIVE) p = Promise.all(ids.map(function (id) {
-      return Promise.all([dakProfile(id, { queue: "1100" }), dakGet(dakKey(id, "kr") + "/overviews?season=" + dakSeason()).catch(function () { return null; })]).then(function (x) {
-        var ov = ((x[1] || {}).summonerSeasonOverviews || []).filter(function (o) { return o.queueId === 0; })[0];
-        x[0].all_plays = ov ? ov.plays || 0 : (x[1] ? 0 : null);  // 롤체지지 전체 판수(모든 큐). 못 받으면 null
-        return { id: id, d: x[0] };
-      }).catch(function () { return null; });
+      var base0 = dakKey(id, "kr");
+      return Promise.all([dakProfile(id, { queue: "1100", puuid: dakPuuidOf(id) }), dakGet(base0 + "/overviews?season=" + dakSeason()).catch(function () { return null; })]).then(function (x) {
+        var d = x[0], ovResp = x[1], realId = d._viaPuuid && d.summoner && d.summoner.riot_id ? d.summoner.riot_id : id;
+        if (realId.toLowerCase() !== id.toLowerCase()) frMigrateId(id, realId, d.summoner && d.summoner.puuid);
+        var ovP = !ovResp && d._base && d._base !== base0 ? dakGet(d._base + "/overviews?season=" + dakSeason()).catch(function () { return null; }) : Promise.resolve(ovResp);
+        return ovP.then(function (ovR) {
+          var ov = ((ovR || {}).summonerSeasonOverviews || []).filter(function (o) { return o.queueId === 0; })[0];
+          d.all_plays = ov ? ov.plays || 0 : (ovR ? 0 : null);  // 롤체지지 전체 판수(모든 큐). 못 받으면 null
+          return { id: realId, d: d };
+        });
+      }).catch(function () { return { id: id, err: true }; });
     })).then(function (r) { return { list: r.filter(Boolean), note: "" }; });
     else p = fetch("friends.json").then(function (r) { return r.json(); }).then(function (j) {
       return { list: j.players.map(function (d) { return { id: d.riot_id, d: d }; }), note: updAt(j.updated) + " · 출처 롤체지지" };
     });
     p.then(function (r) {
-      frData = r.list.map(function (x) { x.d.ranked = x.d.ranked || {}; x.s = frSeries(x.d); return x; })
-        .sort(frCmp);
+      var seen = {}, ok = [], miss = [];
+      r.list.forEach(function (x) {
+        if (x.err) { miss.push(x.id); return; }
+        var k = x.id.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = 1;
+        x.d.ranked = x.d.ranked || {}; x.s = frSeries(x.d); ok.push(x);
+      });
+      frMiss = miss;
+      frData = ok.sort(frCmp);
       note.textContent = LIVE ? (frSyncing ? "갱신 중" : updAt(new Date())) + " · 출처 롤체지지" : r.note;
       frDraw();
     }).catch(function (e) { note.textContent = "불러오지 못했어요. 잠시 후 다시 시도해 주세요"; });
@@ -229,7 +288,8 @@
     frSyncing = true; frSyncAt = Date.now();
     var rf = document.getElementById("fr-refresh"), note = document.getElementById("fr-note"), done = 0;
     rf.disabled = true; rf.textContent = "갱신 중 0/" + ids.length;
-    Promise.all(ids.map(function (id) { return dakSync(id).then(function () { rf.textContent = "갱신 중 " + (++done) + "/" + ids.length; }); })).then(function () {
+    var puMap = {}; (frData || []).forEach(function (f) { if (f.d && f.d.summoner && f.d.summoner.puuid) puMap[f.id.toLowerCase()] = f.d.summoner.puuid; });
+    Promise.all(ids.map(function (id) { return dakSync(id, "kr", puMap[id.toLowerCase()] || dakPuuidOf(id)).then(function () { rf.textContent = "갱신 중 " + (++done) + "/" + ids.length; }); })).then(function () {
       frSyncing = false; rf.disabled = false; rf.textContent = "갱신"; frLoad(true);
     });
   }
@@ -307,7 +367,9 @@
       var d0 = Date.parse(k + "T00:00:00+09:00"), d1 = d0 + 864e5, o = {};
       var inD = lg.filter(function (x) { return x[0] >= d0 && x[0] < d1; }), bef = lg.filter(function (x) { return x[0] < d0; });
       if (d0 >= tmin) o.rk = ts.filter(function (x) { return x >= d0 && x < d1; }).length;
-      if (inD.length) { var rl = inD[inD.length - 1][2] - (bef.length ? bef[bef.length - 1][2] : 0); o.rk = o.rk != null ? Math.max(o.rk, rl) : rl; }
+      // 배치 5판이 여러 날에 걸쳐 끝나면 첫 LP 기록 전에 bef가 비어 이전 날 배치 판이 몰릴 수 있다 → 판 목록이 그날 전을 덮으면 이전 날 판수를 뺀다
+      var befN = bef.length ? bef[bef.length - 1][2] : (d0 >= tmin ? ts.filter(function (x) { return x < d0; }).length : 0);
+      if (inD.length) { var rl = Math.max(0, inD[inD.length - 1][2] - befN); o.rk = o.rk != null ? Math.max(o.rk, rl) : rl; }
       else if (o.rk == null && bef.length && lg.some(function (x) { return x[0] >= d1; })) o.rk = 0;
       o.r = k === today && cur != null ? cur : inD.length ? inD[inD.length - 1][1] : null;
       if (bef.length) o.r0 = bef[bef.length - 1][1];
@@ -318,7 +380,10 @@
     var box = document.getElementById("fr-day"); if (!box) return;
     box.innerHTML = "";
     var L = frLogGet(), days = {}, live = {};
-    (frData || []).forEach(function (f) { live[f.id] = frDayLive(f); });
+    (frData || []).forEach(function (f) {
+      live[f.id] = frDayLive(f);
+      (f.d.matches || []).forEach(function (m) { if (String(m.queue_id) === "1100" && m.match_timestamp) days[frDayKey(m.match_timestamp)] = 1; });
+    });
     Object.keys(L).forEach(function (id) { Object.keys(L[id]).forEach(function (k) { days[k] = 1; }); });
     var ks = Object.keys(days).sort().reverse().slice(0, 30);
     if (!ks.length) { box.appendChild(el("p", "empty", LIVE ? "친구 기록이 아직 없어요. 친구 탭을 열 때마다 그날 기록이 쌓여요" : "앱에서 친구 탭을 열면 날마다 기록이 쌓여요")); return; }

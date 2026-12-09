@@ -1154,6 +1154,71 @@ function fresh(file, key, hours) {
     if (v0 && !/2판 · 평균 2\.50/.test(v0.st)) fail(`친구 카드: 시즌 성적이 비면 랭크 판으로 성적 줄을 만들어야 함 (${v0 && v0.st})`);
     await pg.close();
   });
+  // 친구 닉변 by-puuid 자동 동기화·목록 이전 + 배치 여러 날 분산 시 일별 판수 + 404 친구 안내 (2026-12-09 8MILER0AD 사건)
+  task(['friends', 'rank'], async () => {
+    const D0 = Date.parse(new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10) + 'T00:00:00+09:00');
+    let synced = false, puuidSyncHit = 0;
+    const mkM = (pu, id, t, pl) => ({ season: 'set19', shard: 'kr', matchId: id, gameCreatedAt: t, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1c', queueId: 1100, participants: [{ puuid: pu, placement: pl, level: 8, timeEliminated: 2000, units: [], traits: [] }] });
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    await pg.addInitScript((ids) => {
+      window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
+      try { localStorage.clear(); localStorage.setItem('tft-guide-friends', JSON.stringify(ids)); } catch (e) {}
+    }, ['OldName#KR1', 'Place#KR1', 'Gone#KR1']);
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/proxy') {
+        const t = decodeURIComponent(u.searchParams.get('u') || '');
+        if (/rpc\/summoner-sync\/by-name\/kr\/OldName-KR1/.test(t)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"error":{"status_code":404,"message":"Data not found"}}' });
+        if (/rpc\/summoner-sync\/by-puuid\/kr\/p-renamed/.test(t)) { synced = true; puuidSyncHit++; return r.fulfill({ status: 200, contentType: 'application/json', body: '{"done":true}' }); }
+        if (/rpc\/summoner-sync/.test(t)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"done":true}' });
+        if (/summoners\/kr\/Gone-KR1\//.test(t)) return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"status_code":404}}' });
+        if (/summoners\/kr\/OldName-KR1\//.test(t) && synced) return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"status_code":404}}' });
+        if (/summoners\/kr\/(OldName-KR1|p-renamed|NewName-Tag1)\/(\w[\w-]*)/.test(t)) {
+          const ep = /\/(\w[\w-]*)(?:\?|$)/.exec(t)[1], pu = 'p-renamed';
+          const nm = synced ? 'NewName' : 'OldName', tg = synced ? 'Tag1' : 'KR1';
+          const ms = synced ? Array.from({ length: 8 }, (_, i) => mkM(pu, 9100 + i, D0 + (i + 1) * 1800000, (i % 4) + 1)) : [mkM(pu, 9100, D0 + 1800000, 3), mkM(pu, 9101, D0 + 3600000, 6)];
+          const body = ep === 'profile' ? { summoner: { puuid: pu, gameName: nm, tagLine: tg, syncedAt: new Date().toISOString() }, summonerLeagues: [{ queueId: 1100, tier: 'BRONZE', rank: 'IV', leaguePoints: 75, plays: 8, wins: 0, tops: 4, avgPlacement: '0.00' }], summonerSeasonPlacements: synced ? [{ queueId: 1100, values: [2, 2, 2, 2, 0, 0, 0, 0] }] : [], summonerSeasons: [] }
+            : ep === 'league-logs' ? { summonerLeagueLogs: [[D0 + 14400000, 'BRONZE', 'IV', 75, 8, 4], [D0 + 10800000, 'BRONZE', 'IV', 31, 5, 3]], meta: { totalCount: 2 } }
+            : ep === 'overviews' ? { summonerSeasonOverviews: synced ? [{ queueId: 0, plays: 8 }] : [] }
+            : { matches: ms, summoners: [{ puuid: pu, gameName: nm, tagLine: tg }], meta: { totalCount: ms.length } };
+          return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+        }
+        if (/summoners\/kr\/(Place-KR1|p-place)\/(\w[\w-]*)/.test(t)) {
+          const ep = /\/(\w[\w-]*)(?:\?|$)/.exec(t)[1], pu = 'p-place';
+          // 어제 배치 3판 + 오늘 2판(5번째 배치 완료) → LP 로그는 오늘 처음 생김(plays=5, bef=[])
+          const ms = [mkM(pu, 9201, D0 - 7200000, 2), mkM(pu, 9202, D0 - 5400000, 4), mkM(pu, 9203, D0 - 3600000, 5), mkM(pu, 9204, D0 + 3600000, 1), mkM(pu, 9205, D0 + 7200000, 3)];
+          const body = ep === 'profile' ? { summoner: { puuid: pu, gameName: 'Place', tagLine: 'KR1', syncedAt: new Date().toISOString() }, summonerLeagues: [{ queueId: 1100, tier: 'SILVER', rank: 'IV', leaguePoints: 20, plays: 5, wins: 1, tops: 4 }], summonerSeasonPlacements: [{ queueId: 1100, values: [1, 1, 1, 1, 1, 0, 0, 0] }], summonerSeasons: [] }
+            : ep === 'league-logs' ? { summonerLeagueLogs: [[D0 + 7200000, 'SILVER', 'IV', 20, 5, 4]], meta: { totalCount: 1 } }
+            : ep === 'overviews' ? { summonerSeasonOverviews: [{ queueId: 0, plays: 5 }] }
+            : { matches: ms, summoners: [{ puuid: pu, gameName: 'Place', tagLine: 'KR1' }], meta: { totalCount: 5 } };
+          return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+        }
+        return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      }
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1000);
+    await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2200);
+    const st = await pg.evaluate(() => ({
+      list: JSON.parse(localStorage.getItem('tft-guide-friends') || '[]'),
+      cards: [...document.querySelectorAll('#fr-cards .fr-card:not(.fr-miss)')].map(c => ({ n: (c.querySelector('.fr-name') || {}).textContent, st: (c.querySelector('.fr-st') || {}).textContent })),
+      miss: [...document.querySelectorAll('#fr-cards .fr-card.fr-miss')].map(c => c.textContent),
+      sw: document.documentElement.scrollWidth
+    }));
+    if (!puuidSyncHit) fail('친구 닉변 동기화: by-name 404 뒤 by-puuid 동기화를 시도하지 않음');
+    if (!st.list.includes('NewName#Tag1') || st.list.includes('OldName#KR1')) fail(`친구 닉변 이전: 친구 목록이 새 닉네임으로 바뀌지 않음 (${st.list.join(', ')})`);
+    const nc = st.cards.find(x => x.n === 'NewName');
+    if (!nc || !/8판/.test(nc.st || '')) fail(`친구 닉변 동기화: 새 닉네임 카드가 8판으로 갱신되지 않음 (${JSON.stringify(nc)})`);
+    if (!st.miss.some(t => /Gone#KR1/.test(t) && /찾을 수 없어요/.test(t))) fail(`친구 404 안내: 못 찾은 친구 카드가 안 보임 (${st.miss.join(' | ')})`);
+    if (st.sw > 360) fail(`친구 닉변/404 화면: 가로 넘침 ${st.sw}px`);
+    await pg.evaluate(() => document.querySelector('#fr-view [data-v="day"]').click()); await pg.waitForTimeout(400);
+    const day = await pg.evaluate(() => [...document.querySelectorAll('#fr-day .fr-day-d')].slice(0, 2).map(d => [...d.querySelectorAll('.fr-day-r')].map(r => r.textContent)));
+    const pToday = (day[0] || []).find(r => /^Place/.test(r)) || '', pYest = (day[1] || []).find(r => /^Place/.test(r)) || '';
+    if (!/랭크 2판/.test(pToday)) fail(`친구 일별 배치 판수: 어제 3판+오늘 2판(배치 완료)인데 오늘이 2판이 아님 (${pToday})`);
+    if (!/랭크 3판/.test(pYest)) fail(`친구 일별 배치 판수: 어제 배치 3판이 어제 칸에 없음 (${pYest})`);
+    await pg.close();
+  });
   // 덱 자동 새로고침 + 새 시즌 초기 전체 티어 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
   task(['meta'], async () => {
     const M = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8'));
@@ -2521,6 +2586,7 @@ function fresh(file, key, hours) {
       await pg.unroute('https://lolche.local/**');
       await pg.route('https://lolche.local/**', async (r) => {
         const u = new URL(r.request().url());
+        if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
         if (u.pathname === '/proxy') {
           const tgt = u.searchParams.get('u') || u.searchParams.get('url') || '';
           if (tgt.includes('dakgg.io')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dakMock) });
@@ -2685,6 +2751,14 @@ function fresh(file, key, hours) {
     }
     // 7) v3.18.1 친구 목록 폰 ↔ PC 옮기기 (공유 링크 자동 불러오기 · 링크 복사 · 합치기/덮어쓰기)
     {
+      await pg.unroute('https://lolche.local/**');
+      await pg.route('https://lolche.local/**', async (r) => {
+        const u = new URL(r.request().url());
+        if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+        if (u.pathname === '/proxy') return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        const f = path.join(SITE, decodeURIComponent(u.pathname));
+        return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+      });
       await pg.goto('https://lolche.local/index.html?friends=Synow%23KR1,TestSync%23KR1');
       await pg.waitForTimeout(1500);
       const sync1 = await pg.evaluate(() => ({
