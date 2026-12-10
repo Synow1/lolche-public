@@ -99,7 +99,11 @@
     var pl = [0, 0, 0, 0, 0, 0, 0, 0]; ms.forEach(function (m) { pl[m.placement - 1]++; });
     return { total: ms.length, placements: pl };
   }
-  function frNormalN(f) { return f.d.all_plays != null ? Math.max(0, f.d.all_plays - frRankedN(f)) : 0; }
+  function frNormalKnown(f) { return f.d.normal_plays != null || f.d.all_plays != null; }
+  function frNormalN(f) {
+    if (f.d.normal_plays != null) return Math.max(0, f.d.normal_plays);
+    return f.d.all_plays != null ? Math.max(0, f.d.all_plays - frRankedN(f)) : 0;
+  }
   function frCmp(a, b) {
     var ra = a.d.ranked.rating_numeric, rb = b.d.ranked.rating_numeric;
     if (ra != null || rb != null) { if (ra == null) return 1; if (rb == null) return -1; if (rb !== ra) return rb - ra; }
@@ -147,7 +151,7 @@
       c.appendChild(top);
       var ss = frSeasonPl(f), hasRank = f.d.ranked.rating_numeric != null;
       // 판 성적·마지막 판·최근 판 등수는 늘 그대로 (2026-12-04 사용자: 지우지 말 것). 언랭이면 순서 기준인 판수 줄만 덧붙인다
-      if (!hasRank) c.appendChild(el("div", "fr-st fr-plays", (frRankedN(f) ? "" : "랭크 0판 · ") + "일반 " + (f.d.all_plays != null ? frNormalN(f) + "판" : "-")));
+      if (!hasRank) c.appendChild(el("div", "fr-st fr-plays", (frRankedN(f) ? "" : "랭크 0판 · ") + "일반 " + (frNormalKnown(f) ? frNormalN(f) + "판" : "-")));
       if (ss && ss.total) {
         var pl = ss.placements, tot = ss.total, avg = pl.reduce(function (a, n, i) { return a + n * (i + 1); }, 0) / tot;
         c.appendChild(el("div", "fr-st", tot + "판 · 평균 " + avg.toFixed(2) + " · 순방 " + Math.round(pl.slice(0, 4).reduce(function (a, b) { return a + b; }, 0) / tot * 100) + "% · 승률 " + Math.round(pl[0] / tot * 100) + "%"));
@@ -196,7 +200,7 @@
     var rk = 0, nm = 0, nmKnown = false, today = 0, week = 0, todayP = 0, weekP = 0, last = null, most = null, more = false;
     frData.forEach(function (f) {
       var r = frRankedN(f); rk += r;
-      if (f.d.all_plays != null) { nm += frNormalN(f); nmKnown = true; }
+      if (frNormalKnown(f)) { nm += frNormalN(f); nmKnown = true; }
       var ts = (f.d.matches || []).filter(function (m) { return String(m.queue_id) === "1100"; }).map(function (m) { return m.match_timestamp; });
       var tk = frDayLive(f)(frDayKey(now)).rk;  // 일별 기록 오늘 칸과 같은 셈 (판 목록 + LP 기록)
       var t = tk != null ? tk : ts.filter(function (x) { return x >= day0; }).length, w = ts.filter(function (x) { return x >= wk0; }).length;
@@ -204,7 +208,7 @@
       if (ts.length && w === ts.length && ts.length < r) more = true;  // 받아 둔 판이 전부 7일 안인데 더 있음
       var lt = ts.length ? Math.max.apply(null, ts) : 0;
       if (lt && (!last || lt > last.t)) last = { t: lt, n: f.id.split("#")[0] };
-      var tot = r + (f.d.all_plays != null ? frNormalN(f) : 0);
+      var tot = r + (frNormalKnown(f) ? frNormalN(f) : 0);
       if (tot && (!most || tot > most.v)) most = { v: tot, n: f.id.split("#")[0] };
     });
     function tile(lbl, big, sub) {
@@ -256,8 +260,14 @@
         if (realId.toLowerCase() !== id.toLowerCase()) frMigrateId(id, realId, d.summoner && d.summoner.puuid);
         var ovP = !ovResp && d._base && d._base !== base0 ? dakGet(d._base + "/overviews?season=" + dakSeason()).catch(function () { return null; }) : Promise.resolve(ovResp);
         return ovP.then(function (ovR) {
-          var ov = ((ovR || {}).summonerSeasonOverviews || []).filter(function (o) { return o.queueId === 0; })[0];
-          d.all_plays = ov ? ov.plays || 0 : (ovR ? 0 : null);  // 롤체지지 전체 판수(모든 큐). 못 받으면 null
+          var ovs = (ovR || {}).summonerSeasonOverviews || [];
+          var ovAll = ovs.filter(function (o) { return o.queueId === 0; })[0];
+          var ovParts = ovs.filter(function (o) { return o.queueId > 0; });
+          var ovRk = ovParts.filter(function (o) { return o.queueId === 1100; })[0];
+          var ovAllN = ovAll ? (ovAll.plays || 0) : ovParts.reduce(function (a, o) { return a + (o.plays || 0); }, 0);
+          d.all_plays = ovR ? ovAllN : null;  // 롤체지지 전체 판수(모든 큐). 못 받으면 null
+          // 일반(비랭크) 판수는 같은 overviews 응답 안에서 뺀다 (랭크 탈락 직후 profile/league-logs가 먼저 올라가면 all_plays - frRankedN이 -1판으로 줄어듦)
+          d.normal_plays = ovR ? (ovParts.length ? Math.max(0, ovAllN - (ovRk ? ovRk.plays || 0 : 0)) : (!ovAll ? 0 : null)) : null;
           return { id: realId, d: d };
         });
       }).catch(function () { return { id: id, err: true }; });
@@ -351,7 +361,9 @@
     frData.forEach(function (f) {
       var e = L[f.id] = L[f.id] || {};
       (f.d._logs || []).forEach(function (x) { var k = frDayKey(x[0]); if (!e[k] || e[k].s === "log") e[k] = { r: x[1], rk: x[2], s: "log" }; });
-      e[today] = { r: f.d.ranked.rating_numeric != null ? f.d.ranked.rating_numeric : null, rk: frRankedN(f), nm: f.d.all_plays != null ? frNormalN(f) : null, s: "snap" };
+      var prevToday = e[today];
+      var nmNow = frNormalKnown(f) ? frNormalN(f) : (prevToday && prevToday.nm != null ? prevToday.nm : null);
+      e[today] = { r: f.d.ranked.rating_numeric != null ? f.d.ranked.rating_numeric : null, rk: frRankedN(f), nm: nmNow, s: "snap" };
     });
     try { localStorage.setItem(frLogKey(), JSON.stringify(L)); } catch (e) {}
   }
@@ -394,9 +406,12 @@
       Object.keys(L).forEach(function (id) {
         var e = L[id], cur = e[k];
         if (!cur) { var lo = live[id] && live[id](k); if (!lo || !lo.rk) return; cur = { r: lo.r, s: "live" }; }  // 탭을 안 연 날이어도 판 기록이 있으면
-        var prevK = Object.keys(e).filter(function (x) { return x < k; }).sort().pop(), prev = prevK ? e[prevK] : null;
-        var drk = prev ? (cur.rk || 0) - (prev.rk || 0) : (cur.s === "log" ? cur.rk || 0 : null);
-        var dnm = prev && cur.nm != null && prev.nm != null ? cur.nm - prev.nm : null;
+        var prevKs = Object.keys(e).filter(function (x) { return x < k; }).sort();
+        var prevK = prevKs.length ? prevKs[prevKs.length - 1] : null, prev = prevK ? e[prevK] : null;
+        var prevNm = null;
+        prevKs.forEach(function (x) { if (e[x] && e[x].nm != null && (prevNm == null || e[x].nm > prevNm)) prevNm = e[x].nm; });
+        var drk = prev ? Math.max(0, (cur.rk || 0) - (prev.rk || 0)) : (cur.s === "log" ? cur.rk || 0 : null);
+        var dnm = cur.nm != null && prevNm != null ? Math.max(0, cur.nm - prevNm) : null;
         var dr = prev && cur.r != null && prev.r != null ? cur.r - prev.r : null;
         if (live[id]) {  // 판 시각으로 다시 센다 (저장 기록끼리 빼면 전날 밤 판이 다음 날로 넘어옴)
           var o = live[id](k);
@@ -409,7 +424,7 @@
       });
       var dt = new Date(k + "T12:00:00+09:00");
       var sec = el("div", "fr-day-d");
-      var tot = rows.reduce(function (a, x) { return a + (x.drk || 0) + (x.dnm || 0); }, 0);
+      var tot = rows.reduce(function (a, x) { return a + (x.drk > 0 ? x.drk : 0) + (x.dnm > 0 ? x.dnm : 0); }, 0);
       sec.appendChild(el("h4", null, (+k.slice(5, 7)) + "/" + (+k.slice(8)) + " (" + WD[dt.getUTCDay()] + ")" + (tot ? " · " + tot + "판" : "")));
       if (!rows.length) sec.appendChild(el("p", "fr-day-none", "이날 판을 한 친구가 없어요"));
       rows.sort(function (a, b) { return (b.cur.r != null ? b.cur.r : -1) - (a.cur.r != null ? a.cur.r : -1); }).forEach(function (x) {
@@ -418,7 +433,7 @@
         row.appendChild(el("span", "fr-day-t", x.cur.r != null ? tierText(numRating(x.cur.r), true) : "언랭"));
         if (x.dr) row.appendChild(el("span", "fr-day-lp " + (x.dr > 0 ? "up" : "dn"), (x.dr > 0 ? "+" : "") + x.dr + "LP"));
         var g = [];
-        if (x.drk != null) { if (x.drk) g.push("랭크 " + x.drk + "판"); if (x.dnm) g.push("일반 " + x.dnm + "판"); }
+        if (x.drk != null) { if (x.drk > 0) g.push("랭크 " + x.drk + "판"); if (x.dnm > 0) g.push("일반 " + x.dnm + "판"); }
         else {  // 이 기기 첫 기록: 그날 판수를 모르니 시즌 누적
           if (x.cur.rk) g.push("랭크 누적 " + x.cur.rk + "판");
           if (x.cur.nm) g.push("일반 누적 " + x.cur.nm + "판");

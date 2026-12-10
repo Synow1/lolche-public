@@ -1219,6 +1219,77 @@ function fresh(file, key, hours) {
     if (!/랭크 3판/.test(pYest)) fail(`친구 일별 배치 판수: 어제 배치 3판이 어제 칸에 없음 (${pYest})`);
     await pg.close();
   });
+  // 친구 일별 기록 일반 -1판 방지 (2026-12-10 이렐꼴1픽 사건: 랭크 탈락 직후 profile=43, overviews=44(42+2) 시차 + 기존 저장 기록 딥/반등 방어)
+  task(['friends'], async () => {
+    const D0 = Date.parse(new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10) + 'T00:00:00+09:00');
+    const dayKey = (t) => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
+    const kYest = dayKey(D0 - 86400000), k2Ago = dayKey(D0 - 2 * 86400000);
+    const mkM = (pu, id, t, pl) => ({ season: 'set19', shard: 'kr', matchId: id, gameCreatedAt: t, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1c', queueId: 1100, participants: [{ puuid: pu, placement: pl, level: 8, timeEliminated: 2000, units: [], traits: [] }] });
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+    await pg.addInitScript(({ ids, kYest, k2Ago }) => {
+      window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
+      try {
+        localStorage.clear();
+        localStorage.setItem('tft-guide-friends', JSON.stringify(ids));
+        const seed = {
+          // Lag: 어제 nm=2, 오늘 profile 랭크 43판인데 overviews는 아직 44(1100:42, 1090:1, 1160:1)
+          'Lag#KR1': { [kYest]: { r: 1186, rk: 39, nm: 2, s: 'snap' } },
+          // Dip: 2일 전 nm=2, 어제 구버전 버그로 nm=1로 꺾여 저장됨, 오늘 정상 nm=2 (어제 -1판도, 오늘 +1판 반등도 없어야 함)
+          'Dip#KR1': { [k2Ago]: { r: 1000, rk: 8, nm: 2, s: 'snap' }, [kYest]: { r: 1020, rk: 9, nm: 1, s: 'snap' } }
+        };
+        ['set19', 'set20', 'set21'].forEach(sn => localStorage.setItem('tft-guide-frlog-' + sn, JSON.stringify(seed)));
+      } catch (e) {}
+    }, { ids: ['Lag#KR1', 'Dip#KR1'], kYest, k2Ago });
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/proxy') {
+        const t = decodeURIComponent(u.searchParams.get('u') || '');
+        if (/rpc\/summoner-sync/.test(t)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"done":true}' });
+        if (/summoners\/kr\/Lag-KR1\/(\w[\w-]*)/.test(t)) {
+          const ep = /\/(\w[\w-]*)(?:\?|$)/.exec(t)[1], pu = 'p-lag';
+          const ms = [mkM(pu, 9301, D0 + 3600000, 4), mkM(pu, 9302, D0 + 7200000, 2), mkM(pu, 9303, D0 + 10800000, 6)];
+          const body = ep === 'profile' ? { summoner: { puuid: pu, gameName: 'Lag', tagLine: 'KR1', syncedAt: new Date().toISOString() }, summonerLeagues: [{ queueId: 1100, tier: 'SILVER', rank: 'I', leaguePoints: 59, plays: 43, wins: 2, tops: 24, avgPlacement: '4.30' }], summonerSeasonPlacements: [{ queueId: 1100, values: [2, 7, 5, 10, 8, 5, 4, 2] }], summonerSeasons: [] }
+            : ep === 'league-logs' ? { summonerLeagueLogs: [[D0 + 14400000, 'SILVER', 'I', 59, 43, 24], [D0 - 3600000, 'SILVER', 'I', 86, 39, 22], [D0 - 90000000, 'SILVER', 'I', 19, 35, 19]], meta: { totalCount: 3 } }
+            : ep === 'overviews' ? { summonerSeasonOverviews: [{ queueId: 0, plays: 44 }, { queueId: 1090, plays: 1 }, { queueId: 1100, plays: 42 }, { queueId: 1160, plays: 1 }] }
+            : { matches: ms, summoners: [{ puuid: pu, gameName: 'Lag', tagLine: 'KR1' }], meta: { totalCount: 42 } };
+          return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+        }
+        if (/summoners\/kr\/Dip-KR1\/(\w[\w-]*)/.test(t)) {
+          const ep = /\/(\w[\w-]*)(?:\?|$)/.exec(t)[1], pu = 'p-dip';
+          const ms = [mkM(pu, 9401, D0 + 3600000, 3)];
+          const body = ep === 'profile' ? { summoner: { puuid: pu, gameName: 'Dip', tagLine: 'KR1', syncedAt: new Date().toISOString() }, summonerLeagues: [{ queueId: 1100, tier: 'SILVER', rank: 'II', leaguePoints: 50, plays: 10, wins: 1, tops: 5 }], summonerSeasonPlacements: [{ queueId: 1100, values: [1, 1, 1, 2, 2, 1, 1, 1] }], summonerSeasons: [] }
+            : ep === 'league-logs' ? { summonerLeagueLogs: [[D0 + 3600000, 'SILVER', 'II', 50, 10, 5], [D0 - 3600000, 'SILVER', 'II', 20, 9, 4], [D0 - 90000000, 'SILVER', 'II', 0, 8, 3]], meta: { totalCount: 3 } }
+            : ep === 'overviews' ? { summonerSeasonOverviews: [{ queueId: 0, plays: 12 }, { queueId: 1090, plays: 2 }, { queueId: 1100, plays: 10 }] }
+            : { matches: ms, summoners: [{ puuid: pu, gameName: 'Dip', tagLine: 'KR1' }], meta: { totalCount: 10 } };
+          return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+        }
+        return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      }
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1000);
+    await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2000);
+    const sum0 = await pg.evaluate(() => (document.querySelector('#fr-sum .fr-sum-t') || {}).textContent || '');
+    if (!/57판/.test(sum0) || !/랭크 53 · 일반 4/.test(sum0)) fail(`친구 합계 시차 보정: overviews 지연 시 일반 판수가 줄어듦 (${sum0}, 57판 · 랭크 53 · 일반 4여야)`);
+    await pg.evaluate(() => document.querySelector('#fr-view [data-v="day"]').click()); await pg.waitForTimeout(400);
+    const dayRes = await pg.evaluate(() => ({
+      all: (document.getElementById('fr-day') || {}).textContent || '',
+      secs: [...document.querySelectorAll('#fr-day .fr-day-d')].slice(0, 2).map(d => ({ h: (d.querySelector('h4') || {}).textContent || '', rows: [...d.querySelectorAll('.fr-day-r')].map(r => r.textContent || '') }))
+    }));
+    if (/일반\s*-|랭크\s*-/.test(dayRes.all)) fail(`친구 일별 기록: 음수 판수가 표시됨 (${dayRes.all.slice(0, 160)})`);
+    const todayH = dayRes.secs[0] && dayRes.secs[0].h || '';
+    const yestH = dayRes.secs[1] && dayRes.secs[1].h || '';
+    const lagRow = (dayRes.secs[0] && dayRes.secs[0].rows || []).find(r => /^Lag/.test(r)) || '';
+    const dipRow = (dayRes.secs[0] && dayRes.secs[0].rows || []).find(r => /^Dip/.test(r)) || '';
+    const dipYest = (dayRes.secs[1] && dayRes.secs[1].rows || []).find(r => /^Dip/.test(r)) || '';
+    if (!/· 5판$/.test(todayH)) fail(`친구 일별 기록: 오늘 총 판수가 틀림 (${todayH}, 5판이어야)`);
+    if (!/· 5판$/.test(yestH)) fail(`친구 일별 기록: 어제 총 판수가 음수 일반 판수로 줄어듦 (${yestH}, 5판이어야)`);
+    if (!/랭크 4판/.test(lagRow) || /일반/.test(lagRow)) fail(`친구 일별 기록 Lag: overviews 지연 시 일반 판수가 표시되면 안 됨 (${lagRow})`);
+    if (!/랭크 1판/.test(dipRow) || /일반/.test(dipRow)) fail(`친구 일별 기록 Dip: 어제 꺾인 기록 뒤 오늘 일반 +1판으로 반등하면 안 됨 (${dipRow})`);
+    if (!/랭크 1판/.test(dipYest) || /일반/.test(dipYest)) fail(`친구 일별 기록 Dip 어제: 꺾인 기록이 음수 일반 판수로 나오면 안 됨 (${dipYest})`);
+    await pg.close();
+  });
   // 덱 자동 새로고침 + 새 시즌 초기 전체 티어 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
   task(['meta'], async () => {
     const M = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8'));

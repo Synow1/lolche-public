@@ -66,14 +66,20 @@ def profile(riot_id):
         if me:
             matches.append({"riot_match_id": f"KR_{m['matchId']}", "queue_id": m["queueId"], "placement": me["placement"], "match_timestamp": m["gameCreatedAt"]})
     pts = sorted([x[0], num(x[1], x[2], x[3]), x[4]] for x in logs if num(x[1], x[2], x[3]) is not None)
-    try:  # 이번 시즌 전체 판수(모든 큐) — 일반 판수 = 전체 - 랭크
+    try:  # 이번 시즌 전체·일반 판수 — 일반 판수는 같은 overviews 응답 안에서 빼서 profile과의 갱신 시차 방지
         ov = get(f"{key}/overviews?season={season}")
-        all_plays = next((o.get("plays", 0) for o in ov.get("summonerSeasonOverviews") or [] if o.get("queueId") == 0), 0)
+        ovs = ov.get("summonerSeasonOverviews") or []
+        ov_all = next((o for o in ovs if o.get("queueId") == 0), None)
+        ov_parts = [o for o in ovs if (o.get("queueId") or 0) > 0]
+        ov_rk = next((o for o in ov_parts if o.get("queueId") == 1100), None)
+        all_plays = ov_all.get("plays", 0) if ov_all else sum(o.get("plays", 0) for o in ov_parts)
+        normal_plays = max(0, all_plays - (ov_rk.get("plays", 0) if ov_rk else 0)) if ov_parts else (0 if not ov_all else None)
     except Exception:
         all_plays = None
+        normal_plays = None
     ranked_n = max(sum(pl["values"]) if pl else 0, (lg.get("plays") or 0) if lg else 0, (ms.get("meta") or {}).get("totalCount") or 0)
     return {
-        "all_plays": all_plays, "ranked_n": ranked_n, "ranked_plays": (lg.get("plays") or 0) if lg else 0,
+        "all_plays": all_plays, "normal_plays": normal_plays, "ranked_n": ranked_n, "ranked_plays": (lg.get("plays") or 0) if lg else 0,
         "riot_id": riot_id,
         "ranked": {"rating_text": f"{lg['tier']} {lg['rank'] or 'I'} {lg['leaguePoints']} LP", "rating_numeric": num(lg["tier"], lg["rank"], lg["leaguePoints"])} if lg else {},
         "ranked_season_stats": {"1100": {"total": sum(pl["values"]), "placements": pl["values"]}} if pl else {},
@@ -98,8 +104,11 @@ def main():
     snap = {}
     for p in players:
         rk = p.get("ranked") or {}
+        nm = p.get("normal_plays")
+        if nm is None and p.get("all_plays") is not None:
+            nm = max(0, p["all_plays"] - (p.get("ranked_n") or 0))
         snap[p["riot_id"]] = {"tier": rk.get("rating_text") or "", "r": rk.get("rating_numeric"), "ranked": p.get("ranked_n") or 0,
-                              "normal": (max(0, p["all_plays"] - (p.get("ranked_n") or 0)) if p.get("all_plays") is not None else None)}
+                              "normal": nm}
     if snap:
         d = ROOT / "data" / "friends" / setinfo.SEASON
         d.mkdir(parents=True, exist_ok=True)
