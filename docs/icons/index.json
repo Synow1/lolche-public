@@ -819,6 +819,18 @@
    "icon": "icons/i/da_chaliceofpower.webp",
    "recipe": []
   },
+  "란두인의 예언": {
+   "icon": "icons/i/da_randuinsomen.webp",
+   "recipe": []
+  },
+  "지크의 전령": {
+   "icon": "icons/i/da_zekesherald.webp",
+   "recipe": []
+  },
+  "즈롯 차원문": {
+   "icon": "icons/i/da_zzrotportal.webp",
+   "recipe": []
+  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
    "recipe": []
@@ -1099,6 +1111,10 @@
    "icon": "icons/i/da_choreographer19_emblem.webp",
    "recipe": []
   },
+  "하이퍼팝 상징": {
+   "icon": "icons/i/da_glitterbomb19_emblem.webp",
+   "recipe": []
+  },
   "야수의 두루마리": {
    "icon": "icons/i/da_heavenscale19_dangerousitem.webp",
    "recipe": []
@@ -1191,10 +1207,11 @@
   "가지 뻗기": "icons/s19/a/t_augmenticon_branchingout.webp",
   "미친 과학": "icons/s19/a/t_augmenticon_mad_science.webp",
   "반짝이는 것들": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
-  "약속된 보호": "icons/s19/a/t_augmenticon_promisedprotection_ii.webp",
   "진형 유지": "icons/s19/a/t_augmenticon_holdtheline.webp",
   "고통을 열정으로": "icons/s19/a/t_augmenticon_pain_into_passion.webp",
   "쌍둥이 수호자": "icons/s19/a/t_augmenticon_twinguardians.webp",
+  "약속된 보호": "icons/s19/a/t_augmenticon_promisedprotection_ii.webp",
+  "무작위 상자 II": "icons/s19/a/t_augmenticon_bargain_bin.webp",
   "가지 뻗기+": "icons/s19/a/t_augmenticon_branchingout.webp",
   "허리띠 제작자": "icons/s19/a/t_augmenticon_beltsmith.webp",
   "일상물": "icons/s19/a/t_augmenticon_sliceoflife.webp",
@@ -1227,7 +1244,6 @@
   "후방 설계도": "icons/s19/a/t_augmenticon_backlineblueprint.webp",
   "반짝이는 것들+": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
   "폭발적인 성장": "icons/a/t_augmenticon_explosive-growth.webp",
-  "무작위 상자 II": "icons/s19/a/t_augmenticon_bargain_bin.webp",
   "치트 코드 II": "icons/s19/a/t_augmenticon_cheatcode.webp",
   "유리 대포 II": "icons/s19/a/t_augmenticon_glasscannon.webp",
   "어수선한 마음": "icons/s19/a/t_augmenticon_clutteredmind_gold_big.webp",
@@ -1476,6 +1492,7 @@
   "펜타킬 왕관": "icons/s19/a/t_augmenticon_pentakill_crown.webp",
   "안무가 머리띠": "icons/s19/a/t_augmenticon_choreographer_crown.webp",
   "안무가 왕관": "icons/s19/a/t_augmenticon_choreographer_crown.webp",
+  "복제 생성": "icons/s19/a/t_augmenticon_cloning.webp",
   "결과 예측": "icons/s19/a/t_augmenticon_calledshot.webp",
   "부식": "icons/s19/a/t_augmenticon_corrosion.webp",
   "하나, 둘, 셋": "icons/s19/a/t_augmenticon_onetwosthree.webp",
@@ -1496,7 +1513,6 @@
   "매니지먼트의 길+": "icons/s19/a/t_augmenticon_management_track.webp",
   "도끼 크레센도": "icons/s19/a/t_augmenticon_axe_crescendo.webp",
   "찬란한 장난꾸러기": "icons/s19/a/t_augmenticon_radiantrascal.webp",
-  "복제 생성": "icons/s19/a/t_augmenticon_cloning.webp",
   "호화로운 정기 구독": "icons/a/t_augmenticon_luxury-subscription.webp",
   "HEARTSTEEL 왕관": "icons/s19/a/t_augmenticon_heartsteel_crown.webp",
   "일류 비트 머리띠": "icons/s19/a/t_augmenticon_illbeats_crown.webp",
