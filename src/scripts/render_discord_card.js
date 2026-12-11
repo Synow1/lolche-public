@@ -113,7 +113,7 @@ function loadAssets() {
 }
 
 // 최근 10판 등수 칩 (최신순, 불투명 다크 필로 세로선 비침 방지)
-// 1등: 골드 / 2~4등(순방): 청록 / 5~8등: 차분한 회색
+// 롤체노트 색: 1등 금 / 2등 은 / 3등 동 / 4등 청록 / 5~8등 회색
 function renderRecentChips(recent, x0, yTop, active) {
   if (!recent || !recent.length) return '';
   const CW = 21, CH = 18, GAP = 4;
@@ -122,9 +122,13 @@ function renderRecentChips(recent, x0, yTop, active) {
     const x = x0 + idx * (CW + GAP);
     let fill = '#161922', stroke = '#232937', ink = '#6B7488', fw = 500;
     if (pl === 1) {
-      fill = '#2A2315'; stroke = '#6E5827'; ink = '#E9C15A'; fw = 700;
-    } else if (pl <= 4) {
-      fill = '#14242A'; stroke = '#284E5B'; ink = '#68BFD4'; fw = 600;
+      fill = '#2A2315'; stroke = '#735C28'; ink = '#F0C55A'; fw = 700;
+    } else if (pl === 2) {
+      fill = '#1D2531'; stroke = '#566A86'; ink = '#CEDBEC'; fw = 700;
+    } else if (pl === 3) {
+      fill = '#291E16'; stroke = '#744D32'; ink = '#DF9E6E'; fw = 700;
+    } else if (pl === 4) {
+      fill = '#132524'; stroke = '#295751'; ink = '#5AC0AE'; fw = 600;
     }
     return `<rect x="${x}" y="${yTop}" width="${CW}" height="${CH}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1"/>` +
       `<text x="${x + CW / 2}" y="${(yTop + CH / 2 + 4).toFixed(1)}" text-anchor="middle" fill="${ink}" font-size="11" font-weight="${fw}">${pl}</text>`;
@@ -204,7 +208,7 @@ function renderDailyHtml(payload, assets) {
       const lx = endX + 10;
       const tierOffsetX = ic ? lx + 23 : lx;
 
-      const rkCol = i === 0 ? '#E0BC5D' : '#596274';
+      const rkCol = i === 0 ? '#E8C468' : i === 1 ? '#D4DDE6' : i === 2 ? '#E2A77F' : '#596274';
       const nmCol = active ? '#F2F4F8' : '#9CA4B5';
       const dispName = truncName(p.name, PAD_L - 44, 13.5);
 
@@ -237,7 +241,7 @@ function renderDailyHtml(payload, assets) {
       return `
         <g>
           ${i < ranked.length - 1 ? `<line x1="0" y1="${rowTop + ROW_H}" x2="${INNER_W}" y2="${rowTop + ROW_H}" stroke="#171B24" stroke-width="1"/>` : ''}
-          <text x="12" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="middle" fill="${rkCol}" font-size="13" font-weight="${i === 0 ? 700 : 600}">${i + 1}</text>
+          <text x="12" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="middle" fill="${rkCol}" font-size="13" font-weight="${i < 3 ? 700 : 600}">${i + 1}</text>
           <text x="${PAD_L - 18}" y="${(topMidY + 4.8).toFixed(1)}" text-anchor="end" fill="${nmCol}" font-size="13.5" font-weight="${active ? 600 : 500}">${esc(dispName)}</text>
           <path d="M${PAD_L},${barY} H${(endX - 4).toFixed(1)} Q${endX.toFixed(1)},${barY} ${endX.toFixed(1)},${barY + 4} V${barY + BAR_H - 4} Q${endX.toFixed(1)},${barY + BAR_H} ${(endX - 4).toFixed(1)},${barY + BAR_H} H${PAD_L} Z" fill="${col}" opacity="${active ? '0.95' : '0.58'}"/>
           ${active ? `<rect x="${(endX - 2.5).toFixed(1)}" y="${barY + 4}" width="2.5" height="${BAR_H - 8}" rx="1.2" fill="rgba(255,255,255,0.28)"/>` : ''}

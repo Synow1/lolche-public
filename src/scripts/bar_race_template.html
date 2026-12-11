@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>롤체 티어 바 차트 레이스</title>
+<title>TFT 티어 타임라인</title>
 <style>
 __FONT_CSS__
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -47,6 +47,7 @@ body.export-mode .ctrl { display: none !important; }
       <button class="btn" data-s="1.5" type="button">1.5×</button>
       <button class="btn" data-s="2" type="button">2×</button>
     </div>
+    <button id="btn-sfx" class="btn" type="button">효과음 끔</button>
     <button id="btn-rec" class="btn" type="button">WebM 저장</button>
     <span id="rec-st" class="rec-st">녹화 중…</span>
   </div>
@@ -247,6 +248,7 @@ function resetSim() {
   simSec = 0;
   evCursor = 0;
   simAxisMax = 1000;
+  finalePlayed = false;
   pState = DATA.players.map((p, pid) => {
     const fullId = p.id || p.name || '';
     const hashIdx = fullId.indexOf('#');
@@ -285,12 +287,104 @@ function resetSim() {
   });
 }
 
+// 실시간 Web Audio 효과음 엔진 (브라우저 재생 전용, EXPORT_MODE·스크럽 시 무음)
+let sfxOn = false;
+let sfxLive = false;
+let finalePlayed = false;
+const SFX = (() => {
+  let ac = null, lastPassT = -9, lastTierT = -9;
+  const TIER_CHORDS = {
+    BRONZE: [392.0, 493.88, 587.33],
+    SILVER: [440.0, 523.25, 659.25],
+    GOLD: [523.25, 659.25, 783.99, 1046.5],
+    PLATINUM: [587.33, 739.99, 880.0, 1174.66],
+    EMERALD: [659.25, 783.99, 987.77, 1318.51],
+    DIAMOND: [698.46, 880.0, 1046.5, 1396.91],
+    MASTER: [783.99, 987.77, 1174.66, 1567.98],
+  };
+  function ensure() {
+    if (EXPORT_MODE) return null;
+    if (!ac) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      ac = new Ctx();
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function tone(freq, dur, gain, pan, type = 'sine', delay = 0, pitchEnd = null) {
+    const a = ensure();
+    if (!a) return;
+    const t0 = a.currentTime + delay;
+    const osc = a.createOscillator();
+    const g = a.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (pitchEnd) osc.frequency.exponentialRampToValueAtTime(pitchEnd, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    if (a.createStereoPanner) {
+      const p = a.createStereoPanner();
+      p.pan.value = Math.max(-0.5, Math.min(0.5, pan || 0));
+      osc.connect(g).connect(p).connect(a.destination);
+    } else {
+      osc.connect(g).connect(a.destination);
+    }
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.01);
+  }
+  return {
+    ensure,
+    tick(pl, pan) {
+      if (pl === 1) {
+        tone(783.99, 0.28, 0.14, pan * 0.7);
+        tone(1174.66, 0.30, 0.11, -pan * 0.5, 'sine', 0.024);
+      } else if (pl >= 2 && pl <= 4) {
+        const f = pl === 2 ? 659.25 : pl === 3 ? 587.33 : 523.25;
+        tone(f * 1.02, 0.085, 0.11, pan, 'sine', 0, f);
+        tone(f * 3.98, 0.025, 0.032, pan);
+      } else {
+        const f = pl === 5 ? 261.63 : pl === 6 ? 220.0 : pl === 7 ? 196.0 : 164.81;
+        tone(f * 1.04, 0.05, 0.06, pan * 0.5, 'triangle', 0, f);
+      }
+    },
+    join(pan) {
+      tone(392.0, 0.075, 0.09, pan * 0.5);
+      tone(523.25, 0.11, 0.11, pan * 0.5, 'sine', 0.036);
+    },
+    pass(pan) {
+      const a = ensure();
+      if (!a || a.currentTime - lastPassT < 0.16) return;
+      lastPassT = a.currentTime;
+      tone(415.0, 0.11, 0.095, pan * 0.4, 'sine', 0, 830.0);
+    },
+    tierUp(tier) {
+      const a = ensure();
+      if (!a || a.currentTime - lastTierT < 0.14) return;
+      lastTierT = a.currentTime;
+      const notes = TIER_CHORDS[tier] || TIER_CHORDS.SILVER;
+      notes.forEach((f, i) => {
+        const p = -0.3 + (0.6 * i / Math.max(1, notes.length - 1));
+        tone(f, 0.36, 0.10, p, 'sine', i * 0.044);
+        tone(f * 2, 0.18, 0.028, p, 'sine', i * 0.044);
+      });
+    },
+    finale() {
+      [[261.63, -0.25], [392.0, 0.2], [587.33, -0.15], [659.25, 0.25]].forEach(([f, p], i) => {
+        tone(f, 1.3, 0.075, p, 'sine', i * 0.032);
+      });
+    },
+  };
+})();
+
 function applyEvent(ev) {
   const st = pState[ev.pid];
   const wasActive = st.active;
   const oldTier = st.tier;
   const oldTierIdx = TIER_ORDER.indexOf(oldTier);
   const newTierIdx = TIER_ORDER.indexOf(ev.tier);
+  let didTierUp = false;
 
   st.active = true;
   st.score = ev.score;
@@ -306,7 +400,10 @@ function applyEvent(ev) {
       st.prevColor = lerpColor(st.prevColor, st.curColor, st.colorBlend);
       st.curColor = TIER_COL[ev.tier] || TIER_COL.IRON;
       st.colorBlend = 0;
-      if (newTierIdx > oldTierIdx) st.tierFlash = 1.0;
+      if (newTierIdx > oldTierIdx) {
+        st.tierFlash = 1.0;
+        didTierUp = true;
+      }
     }
     if (ev.pl != null) {
       st.recent = [ev.pl].concat(st.recent).slice(0, 11);
@@ -327,14 +424,21 @@ function applyEvent(ev) {
   st.dayKey = ev.day_key;
   st.dayGames = ev.day_games;
   st.dayDelta = ev.day_delta;
+  return { wasActive, didTierUp, ev };
 }
 
 function stepFixed(dt) {
+  const prevSec = simSec;
   simSec = Math.min(TOTAL_DUR, simSec + dt);
   const curEpoch = secToEpoch(Math.min(RACE_DUR, simSec));
 
+  const prevRankMap = new Map();
+  if (sfxLive && sfxOn) {
+    for (const st of pState) if (st.active) prevRankMap.set(st.pid, st.rank);
+  }
+  const fired = [];
   while (evCursor < EVENTS.length && EVENTS[evCursor].t <= curEpoch) {
-    applyEvent(EVENTS[evCursor]);
+    fired.push(applyEvent(EVENTS[evCursor]));
     evCursor++;
   }
 
@@ -344,6 +448,24 @@ function stepFixed(dt) {
   );
   const rankMap = new Map();
   ranked.forEach((s, i) => rankMap.set(s.pid, i));
+
+  if (sfxLive && sfxOn) {
+    for (const f of fired) {
+      const rk = rankMap.has(f.ev.pid) ? rankMap.get(f.ev.pid) : 3;
+      const pan = -0.26 + 0.52 * (Math.min(rk, 5) / 5);
+      SFX.tick(f.ev.pl, pan);
+      if (!f.wasActive) SFX.join(pan);
+      else {
+        if (f.didTierUp) SFX.tierUp(f.ev.tier);
+        const prevRk = prevRankMap.get(f.ev.pid);
+        if (prevRk != null && rk < prevRk) SFX.pass(pan);
+      }
+    }
+    if (!finalePlayed && prevSec < RACE_DUR && simSec >= RACE_DUR) {
+      finalePlayed = true;
+      SFX.finale();
+    }
+  }
 
   // 동적 X축 줌 (최고 티어에 맞춰 부드럽게 확장, 400LP 눈금이 자연스럽게 흐름)
   const topScore = ranked.length ? ranked[0].score : 400;
@@ -436,15 +558,16 @@ function drawFrame() {
 
   // ---- 헤더 ----
   ctx.textBaseline = 'alphabetic';
+  const titleStr = `TFT 시즌 ${DATA.set_num} 티어 타임라인`;
   ctx.fillStyle = '#F2F4F8';
   ctx.font = `700 19px ${FONT_FAM}`;
   ctx.textAlign = 'left';
-  ctx.fillText('롤체 티어 레이스', PAD_X, HD_Y + 21);
-  const titleW = ctx.measureText('롤체 티어 레이스').width;
+  ctx.fillText(titleStr, PAD_X, HD_Y + 21);
+  const titleW = ctx.measureText(titleStr).width;
 
   ctx.fillStyle = '#7C8496';
   ctx.font = `500 13.5px ${FONT_FAM}`;
-  ctx.fillText(`시즌 ${DATA.set_num} · ${countLbl}`, PAD_X + titleW + 10, HD_Y + 21);
+  ctx.fillText(countLbl, PAD_X + titleW + 10, HD_Y + 21);
 
   // 우측 실시간 날짜·시각 + 오늘 0판 고정 카운터 (전 프레임 좌표 고정, 흔들림/줄바꿈 방지)
   const isWeekend = kp.dow === 0 || kp.dow === 6;
@@ -581,10 +704,10 @@ function drawFrame() {
     ctx.save();
     ctx.globalAlpha = st.visAlpha;
 
-    // 순위 번호
+    // 순위 번호 (1금 · 2은 · 3동)
     ctx.textAlign = 'center';
-    ctx.font = `${st.rank === 0 ? 700 : 600} 13px ${FONT_FAM}`;
-    ctx.fillStyle = st.rank === 0 ? '#E0BC5D' : '#596274';
+    ctx.font = `${st.rank < 3 ? 700 : 600} 13px ${FONT_FAM}`;
+    ctx.fillStyle = st.rank === 0 ? '#E8C468' : st.rank === 1 ? '#D4DDE6' : st.rank === 2 ? '#E2A77F' : '#596274';
     ctx.fillText(String(st.rank + 1), PAD_X + 12, topMidY + 4.5);
 
     // 소환사 이름 + #태그 (우측 정렬, 태그 풀 표기)
@@ -725,15 +848,19 @@ function drawFrame() {
       const cx = PAD_L + slotPos * STEP;
       let fill = '#161922', stroke = '#232937', ink = '#6B7488', fw = 500;
       if (pl === 1) {
-        fill = '#2A2315'; stroke = '#6E5827'; ink = '#E9C15A'; fw = 700;
-      } else if (pl <= 4) {
-        fill = '#14242A'; stroke = '#284E5B'; ink = '#68BFD4'; fw = 600;
+        fill = '#2A2315'; stroke = '#735C28'; ink = '#F0C55A'; fw = 700;
+      } else if (pl === 2) {
+        fill = '#1D2531'; stroke = '#566A86'; ink = '#CEDBEC'; fw = 700;
+      } else if (pl === 3) {
+        fill = '#291E16'; stroke = '#744D32'; ink = '#DF9E6E'; fw = 700;
+      } else if (pl === 4) {
+        fill = '#132524'; stroke = '#295751'; ink = '#5AC0AE'; fw = 600;
       }
 
       // 방금 들어온 0번 칩 테두리 반짝임
       const isFresh = idx === 0 && st.hitFlash > 0.05;
       if (isFresh) {
-        stroke = pl === 1 ? '#E9C15A' : pl <= 4 ? '#68BFD4' : '#6E788E';
+        stroke = pl <= 4 ? ink : '#6E788E';
       }
 
       ctx.save();
@@ -862,7 +989,7 @@ function drawFrame() {
   ctx.textAlign = 'left';
   ctx.font = `500 11px ${FONT_FAM}`;
   ctx.fillStyle = '#586071';
-  ctx.fillText('활동량 막대(금색 주말) · 최근 10판 칩(금색 1등 · 청록 순방)', PAD_X, FT_Y);
+  ctx.fillText('활동량 막대(금색 주말) · 최근 10판 칩(1금 · 2은 · 3동 · 4청록)', PAD_X, FT_Y);
 
   ctx.textAlign = 'right';
   ctx.font = `500 11px ${FONT_FAM}`;
@@ -881,6 +1008,7 @@ const btnPlay = document.getElementById('btn-play');
 const btnReplay = document.getElementById('btn-replay');
 const scrub = document.getElementById('scrub');
 const timeLbl = document.getElementById('time-lbl');
+const btnSfx = document.getElementById('btn-sfx');
 const btnRec = document.getElementById('btn-rec');
 const recSt = document.getElementById('rec-st');
 
@@ -896,7 +1024,9 @@ function rafLoop(ts) {
   const rawDt = Math.min(0.05, (ts - lastRaf) / 1000);
   lastRaf = ts;
   if (playing) {
+    sfxLive = true;
     stepTo(simSec + rawDt * speed);
+    sfxLive = false;
     if (simSec >= TOTAL_DUR - 1e-4) {
       playing = false;
     }
@@ -907,15 +1037,26 @@ function rafLoop(ts) {
 }
 
 if (!EXPORT_MODE) {
+  btnSfx.addEventListener('click', () => {
+    sfxOn = !sfxOn;
+    btnSfx.textContent = sfxOn ? '효과음 켜짐' : '효과음 끔';
+    btnSfx.classList.toggle('on', sfxOn);
+    if (sfxOn) {
+      SFX.ensure();
+      SFX.tick(2, 0);
+    }
+  });
   btnPlay.addEventListener('click', () => {
     if (simSec >= TOTAL_DUR - 0.05) { resetSim(); playing = true; }
     else playing = !playing;
+    if (sfxOn && playing) SFX.ensure();
     lastRaf = 0;
     syncUi();
   });
   btnReplay.addEventListener('click', () => {
     resetSim();
     playing = true;
+    if (sfxOn) SFX.ensure();
     lastRaf = 0;
     drawFrame();
     syncUi();
@@ -928,6 +1069,7 @@ if (!EXPORT_MODE) {
     if (cy >= HIST_Y - 10 && cx >= PAD_X && cx <= CARD_W - PAD_X) {
       const f = (cx - PAD_X) / INNER_W;
       stepTo(f * RACE_DUR);
+      finalePlayed = simSec >= RACE_DUR;
       drawFrame();
       syncUi();
       return;
@@ -937,6 +1079,7 @@ if (!EXPORT_MODE) {
   scrub.addEventListener('input', () => {
     playing = false;
     stepTo((Number(scrub.value) / 1000) * TOTAL_DUR);
+    finalePlayed = simSec >= RACE_DUR;
     drawFrame();
     syncUi();
   });

@@ -134,7 +134,7 @@ function renderHtml(p, assets) {
     const barCol = TIER_COL[r.tier] || '#6F7785';
     const isTiny = r.tier === 'IRON' && r.pct < 0.05;
     return `
-      <div class="row rrow${grpCls}${isPeak ? ' peak' : ''}">
+      <div class="row rrow${grpCls}">
         ${renderTierCell(r, prevTier)}
         <div class="col-bar">
           <div class="bar-track">
@@ -279,10 +279,6 @@ body {
 .rrow { height: 34px; }
 .row.grp {
   border-top: 1px solid #222838;
-}
-.row.peak {
-  background: rgba(148, 166, 188, 0.08);
-  border-radius: 4px;
 }
 
 .tcell {

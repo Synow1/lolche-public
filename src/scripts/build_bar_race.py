@@ -338,6 +338,7 @@ def main():
     ap.add_argument("--max-show", type=int, default=8, help="최대 표시 등수 (기본 8등)")
     ap.add_argument("--fps", type=int, default=60, help="MP4 프레임레이트 (기본 60)")
     ap.add_argument("--mp4", action="store_true", help="Playwright + ffmpeg로 60fps MP4도 함께 렌더링")
+    ap.add_argument("--no-audio", action="store_true", help="MP4 생성 시 효과음 오디오 트랙 제외")
     ap.add_argument("--keyframes", action="store_true", help="검증용 주요 시점 PNG 4장도 함께 저장")
     ap.add_argument("--no-sync", action="store_true", help="롤체지지 RPC 강제 동기화 생략")
     ap.add_argument("--out-dir", default="build/bar-race", help="결과물 저장 폴더")
@@ -408,6 +409,13 @@ def main():
         if args.keyframes:
             cmd.append("--keyframes")
         subprocess.run(cmd, check=True)
+        if not args.no_audio:
+            wav_path = out_dir / f"sfx_{season}.wav"
+            audio_py = ROOT / "scripts" / "synth_bar_race_audio.py"
+            subprocess.run(
+                [sys.executable, str(audio_py), str(data_json_path), str(wav_path), "--mux", str(mp4_path), str(mp4_path)],
+                check=True,
+            )
 
 
 if __name__ == "__main__":
