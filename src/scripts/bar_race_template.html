@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>롤체 티어 바 차트 레이스</title>
+<style>
+__FONT_CSS__
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #0B0D12; color: #ECEFF4; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-font-smoothing: antialiased; }
+body.export-mode { background: #101217; overflow: hidden; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 18px 20px 24px; }
+body.export-mode .wrap { max-width: none; margin: 0; padding: 0; }
+.stage { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 12px 36px rgba(0,0,0,0.45); }
+body.export-mode .stage { border-radius: 0; box-shadow: none; }
+canvas { display: block; width: 100%; height: auto; cursor: pointer; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+body.export-mode canvas { cursor: default; }
+.ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 12px; padding: 10px 14px; background: #13161E; border: 1px solid #1F2430; border-radius: 8px; font-size: 12.5px; }
+body.export-mode .ctrl { display: none !important; }
+.btn { appearance: none; border: 1px solid #2A3142; background: #1A1F2B; color: #ECEFF4; border-radius: 6px; padding: 6px 12px; font: 600 12.5px/1 'Pretendard', sans-serif; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+.btn:hover { background: #232A3A; border-color: #3A445C; }
+.btn.primary { background: #D1A544; border-color: #D1A544; color: #101217; }
+.btn.primary:hover { background: #DFB654; }
+.btn.on { background: #263147; border-color: #5B86D8; color: #F2F4F8; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.scrub { flex: 1 1 180px; min-width: 140px; accent-color: #D1A544; cursor: pointer; height: 4px; }
+.time-lbl { font-variant-numeric: tabular-nums; color: #9CA4B5; font-size: 12px; min-width: 78px; text-align: right; }
+.spds { display: flex; gap: 4px; }
+.spds .btn { padding: 5px 8px; font-size: 12px; }
+.rec-st { color: #E0BC5D; font-size: 12px; font-weight: 600; display: none; }
+.rec-st.show { display: inline; }
+</style>
+</head>
+<body class="__BODY_CLASS__">
+<div class="wrap">
+  <div class="stage">
+    <canvas id="cv"></canvas>
+  </div>
+  <div class="ctrl">
+    <button id="btn-play" class="btn primary" type="button">일시정지</button>
+    <button id="btn-replay" class="btn" type="button">처음부터</button>
+    <input id="scrub" class="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="타임라인">
+    <span id="time-lbl" class="time-lbl">0.0s / 0.0s</span>
+    <div class="spds" role="group" aria-label="재생 속도">
+      <button class="btn" data-s="0.5" type="button">0.5×</button>
+      <button class="btn on" data-s="1" type="button">1×</button>
+      <button class="btn" data-s="1.5" type="button">1.5×</button>
+      <button class="btn" data-s="2" type="button">2×</button>
+    </div>
+    <button id="btn-rec" class="btn" type="button">WebM 저장</button>
+    <span id="rec-st" class="rec-st">녹화 중…</span>
+  </div>
+</div>
+<script>
+'use strict';
+const DATA = __RACE_DATA__;
+const TIER_ICONS_SRC = __TIER_ICONS__;
+const EXPORT_MODE = __EXPORT_MODE__ || new URLSearchParams(location.search).get('export') === '1';
+if (EXPORT_MODE) document.body.classList.add('export-mode');
+
+const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER'];
+const TIER_KO = {
+  IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드',
+  PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아',
+  MASTER: '마스터', GRANDMASTER: '그마', CHALLENGER: '챌린저',
+};
+const TIER_AXIS = {
+  IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드',
+  PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터+',
+};
+const TIER_COL = {
+  IRON: '#6B727E', BRONZE: '#B3784F', SILVER: '#90A1B5', GOLD: '#D1A544',
+  PLATINUM: '#36A393', EMERALD: '#36A468', DIAMOND: '#5B86D8',
+  MASTER: '#9E68CC', GRANDMASTER: '#D15454', CHALLENGER: '#DFB44C',
+};
+const DIV = { I: 1, II: 2, III: 3, IV: 4 };
+const WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
+const FONT_FAM = "'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+
+function hexToRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function lerpColor(a, b, t) {
+  const c1 = hexToRgb(a), c2 = hexToRgb(b);
+  const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+  const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+  const bl = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+  return `rgb(${r},${g},${bl})`;
+}
+function scoreToTierInfo(v, tierHint) {
+  if (v >= 2800) {
+    const t = tierHint && /CHALLENGER/.test(tierHint) ? 'CHALLENGER' : tierHint && /GRANDMASTER/.test(tierHint) ? 'GRANDMASTER' : 'MASTER';
+    return { tier: t, label: `${TIER_KO[t]} ${Math.round(v - 2800)}LP` };
+  }
+  const ti = Math.max(0, Math.min(6, Math.floor(v / 400)));
+  const t = TIER_ORDER[ti];
+  const dv = 4 - Math.floor((Math.max(0, v) % 400) / 100);
+  const lp = Math.round(Math.max(0, v) % 100);
+  return { tier: t, label: `${TIER_KO[t]} ${dv} ${lp}LP` };
+}
+function kstParts(ms) {
+  const d = new Date(ms + 9 * 3600000);
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  const m2 = String(m).padStart(2, '0');
+  const d2 = String(day).padStart(2, '0');
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const wd = WD_KO[d.getUTCDay()];
+  const key = `${y}-${m2}-${d2}`;
+  return { m, day, m2, d2, hh, mm, wd, dow: d.getUTCDay(), key };
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+function rightRoundBarPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+}
+
+// 시간 매핑: playback sec [0..raceDur] <-> epoch ms [tStart..tEnd]
+const RACE_DUR = DATA.duration;
+const HOLD_DUR = DATA.hold;
+const TOTAL_DUR = RACE_DUR + HOLD_DUR;
+const TIME_MAP = DATA.time_map; // [[sec, epochMs], ...]
+const MAX_SHOW = DATA.max_show || 8;
+const NUM_SLOTS = Math.max(1, Math.min(MAX_SHOW, DATA.players.length));
+
+function secToEpoch(sec) {
+  if (sec <= 0) return TIME_MAP[0][1];
+  if (sec >= RACE_DUR) return TIME_MAP[TIME_MAP.length - 1][1];
+  let lo = 0, hi = TIME_MAP.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (TIME_MAP[mid][0] <= sec) lo = mid; else hi = mid;
+  }
+  const [s0, t0] = TIME_MAP[lo];
+  const [s1, t1] = TIME_MAP[hi];
+  const u = s1 > s0 ? (sec - s0) / (s1 - s0) : 0;
+  return t0 + (t1 - t0) * u;
+}
+function epochToSec(ms) {
+  if (ms <= TIME_MAP[0][1]) return 0;
+  const last = TIME_MAP[TIME_MAP.length - 1];
+  if (ms >= last[1]) return RACE_DUR;
+  let lo = 0, hi = TIME_MAP.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (TIME_MAP[mid][1] <= ms) lo = mid; else hi = mid;
+  }
+  const [s0, t0] = TIME_MAP[lo];
+  const [s1, t1] = TIME_MAP[hi];
+  const u = t1 > t0 ? (ms - t0) / (t1 - t0) : 0;
+  return s0 + (s1 - s0) * u;
+}
+
+// 레이아웃 상수 (이름#태그 풀 표기 포함 920px 폭)
+const CARD_W = 920;
+const PAD_X = 30;
+const INNER_W = CARD_W - PAD_X * 2; // 860
+const HD_Y = 24;
+const HD_H = 44;
+const COL_HD_Y = HD_Y + HD_H + 24; // 92
+const ROWS_Y0 = COL_HD_Y + 14;     // 106
+const ROW_H = 60;
+const BAR_H = 22;
+const PLOT_H = NUM_SLOTS * ROW_H;
+const HIST_Y = ROWS_Y0 + PLOT_H + 14;
+const HIST_H = 26;
+const TICK_Y = HIST_Y + HIST_H + 16;
+const FT_Y = TICK_Y + 20;
+const RAW_H = FT_Y + 16;
+const CARD_H = RAW_H % 2 === 0 ? RAW_H : RAW_H + 1;
+
+const PAD_L = PAD_X + 206;                 // 236 (이름#태그 최대 ~162px 여유)
+const COL_SEASON_X = PAD_X + INNER_W;      // 890
+const COL_TODAY_X = PAD_X + INNER_W - 68;  // 822
+const COL_DELTA_X = PAD_X + INNER_W - 134; // 756
+const BAR_ZONE_MAX_X = PAD_X + 532;        // 562 (팁 + 엠블럼 + 텍스트가 COL_DELTA_X 왼쪽에 넉넉히)
+const PLOT_W = BAR_ZONE_MAX_X - PAD_L;     // 326
+
+const DPR = 2;
+const cv = document.getElementById('cv');
+cv.width = CARD_W * DPR;
+cv.height = CARD_H * DPR;
+const ctx = cv.getContext('2d');
+
+// 이벤트 전처리 (모든 이벤트에 playbackSec 미리 부여)
+const EVENTS = DATA.events.map((ev, idx) => ({
+  ...ev,
+  idx,
+  psec: epochToSec(ev.t),
+}));
+
+// 우측 상단 카운터 고정 폭 계산용 최대 자릿수 (전 프레임 고정 X좌표 유지)
+const MAX_SEASON_DIGITS = (() => {
+  const maxByPid = new Map();
+  for (const ev of EVENTS) maxByPid.set(ev.pid, Math.max(maxByPid.get(ev.pid) || 0, ev.g || 0));
+  let tot = 0;
+  for (const v of maxByPid.values()) tot += v;
+  return Math.max(3, String(tot).length);
+})();
+const MAX_DAY_DIGITS = (() => {
+  const maxByDayPid = new Map();
+  for (const ev of EVENTS) {
+    const k = `${ev.day_key}|${ev.pid}`;
+    maxByDayPid.set(k, Math.max(maxByDayPid.get(k) || 0, ev.day_games || 0));
+  }
+  const byDay = new Map();
+  for (const [k, v] of maxByDayPid.entries()) {
+    const dk = k.split('|')[0];
+    byDay.set(dk, (byDay.get(dk) || 0) + v);
+  }
+  let mx = 0;
+  for (const v of byDay.values()) if (v > mx) mx = v;
+  return Math.max(2, String(mx).length);
+})();
+
+// 시뮬레이션 상태 (고정 1/60초 스텝 결정론적 업데이트 -> 스크럽 & MP4 100% 일치)
+const FIXED_DT = 1 / 60;
+let simSec = 0;
+let evCursor = 0;
+let simAxisMax = 1000;
+let pState = [];
+
+function resetSim() {
+  simSec = 0;
+  evCursor = 0;
+  simAxisMax = 1000;
+  pState = DATA.players.map((p, pid) => {
+    const fullId = p.id || p.name || '';
+    const hashIdx = fullId.indexOf('#');
+    const baseName = hashIdx >= 0 ? fullId.slice(0, hashIdx) : (p.name || fullId);
+    const tag = hashIdx >= 0 ? fullId.slice(hashIdx) : '';
+    return {
+      pid,
+      id: fullId,
+      name: baseName,
+      tag,
+      active: false,
+      score: 0,
+      visScore: 0,
+      tier: 'IRON',
+      prevColor: TIER_COL.IRON,
+      curColor: TIER_COL.IRON,
+      colorBlend: 1,
+      tierFlash: 0,
+      hitFlash: 0,
+      plays: 0,
+      avg: null,
+      top4: null,
+      wr: null,
+      recent: [], // 최신순 최대 11개 (밀려나는 11번째 페이드아웃용)
+      chipShift: 0,
+      lastEvSec: -99,
+      lastDiff: null,
+      diffAge: 99,
+      dayKey: '',
+      dayGames: 0,
+      dayDelta: null,
+      rank: NUM_SLOTS,
+      visY: ROWS_Y0 + NUM_SLOTS * ROW_H,
+      visAlpha: 0,
+    };
+  });
+}
+
+function applyEvent(ev) {
+  const st = pState[ev.pid];
+  const wasActive = st.active;
+  const oldTier = st.tier;
+  const oldTierIdx = TIER_ORDER.indexOf(oldTier);
+  const newTierIdx = TIER_ORDER.indexOf(ev.tier);
+
+  st.active = true;
+  st.score = ev.score;
+  if (!wasActive) {
+    st.visScore = Math.max(0, ev.score - 120);
+    st.prevColor = TIER_COL[ev.tier] || TIER_COL.IRON;
+    st.curColor = st.prevColor;
+    st.colorBlend = 1;
+    st.recent = (ev.recent10 || []).slice(0, 11);
+    st.chipShift = 0.85;
+  } else {
+    if (ev.tier !== oldTier) {
+      st.prevColor = lerpColor(st.prevColor, st.curColor, st.colorBlend);
+      st.curColor = TIER_COL[ev.tier] || TIER_COL.IRON;
+      st.colorBlend = 0;
+      if (newTierIdx > oldTierIdx) st.tierFlash = 1.0;
+    }
+    if (ev.pl != null) {
+      st.recent = [ev.pl].concat(st.recent).slice(0, 11);
+      st.chipShift = Math.min(3.0, st.chipShift + 1.0);
+    } else if (ev.recent10 && ev.recent10.length) {
+      st.recent = ev.recent10.slice(0, 11);
+    }
+  }
+  st.tier = ev.tier;
+  st.plays = ev.g;
+  st.avg = ev.avg;
+  st.top4 = ev.top4;
+  st.wr = ev.wr;
+  st.lastEvSec = ev.psec;
+  st.hitFlash = 1.0;
+  st.lastDiff = ev.diff;
+  st.diffAge = 0;
+  st.dayKey = ev.day_key;
+  st.dayGames = ev.day_games;
+  st.dayDelta = ev.day_delta;
+}
+
+function stepFixed(dt) {
+  simSec = Math.min(TOTAL_DUR, simSec + dt);
+  const curEpoch = secToEpoch(Math.min(RACE_DUR, simSec));
+
+  while (evCursor < EVENTS.length && EVENTS[evCursor].t <= curEpoch) {
+    applyEvent(EVENTS[evCursor]);
+    evCursor++;
+  }
+
+  // 순위 정렬 (점수 내림차순 -> 판수 -> 이름)
+  const ranked = pState.filter(s => s.active).sort((a, b) =>
+    b.score - a.score || b.plays - a.plays || a.name.localeCompare(b.name, 'ko')
+  );
+  const rankMap = new Map();
+  ranked.forEach((s, i) => rankMap.set(s.pid, i));
+
+  // 동적 X축 줌 (최고 티어에 맞춰 부드럽게 확장, 400LP 눈금이 자연스럽게 흐름)
+  const topScore = ranked.length ? ranked[0].score : 400;
+  const targetAxisMax = Math.max(920, topScore * 1.14);
+  simAxisMax += (targetAxisMax - simAxisMax) * (1 - Math.exp(-4.5 * dt));
+
+  const kScore = 1 - Math.exp(-15 * dt);
+  const kPos = 1 - Math.exp(-12 * dt);
+  const kAlpha = 1 - Math.exp(-10 * dt);
+  const kChip = Math.exp(-18 * dt);
+
+  for (const st of pState) {
+    const rk = rankMap.has(st.pid) ? rankMap.get(st.pid) : NUM_SLOTS;
+    const inTop = st.active && rk < MAX_SHOW;
+    st.rank = rk;
+    const targetY = ROWS_Y0 + Math.min(rk, NUM_SLOTS) * ROW_H;
+    if (st.visAlpha < 0.01 && inTop) {
+      st.visY = targetY + 24;
+    } else {
+      st.visY += (targetY - st.visY) * kPos;
+    }
+    st.visAlpha += ((inTop ? 1 : 0) - st.visAlpha) * kAlpha;
+    st.visScore += (st.score - st.visScore) * kScore;
+    if (st.colorBlend < 1) st.colorBlend = Math.min(1, st.colorBlend + dt * 3.0);
+    if (st.tierFlash > 0) st.tierFlash = Math.max(0, st.tierFlash - dt * 1.9);
+    if (st.hitFlash > 0) st.hitFlash = Math.max(0, st.hitFlash - dt * 3.2);
+    if (st.chipShift > 0.001) st.chipShift *= kChip; else st.chipShift = 0;
+    if (st.diffAge < 5) st.diffAge += dt;
+  }
+}
+
+function stepTo(targetSec) {
+  const t = Math.max(0, Math.min(TOTAL_DUR, targetSec));
+  if (t + 1e-6 < simSec) resetSim();
+  while (simSec + FIXED_DT <= t + 1e-6) {
+    stepFixed(FIXED_DT);
+  }
+  const rem = t - simSec;
+  if (rem > 1e-5) stepFixed(rem);
+}
+
+// 티어 아이콘 로드
+const tierImgs = {};
+function loadTierImages() {
+  const keys = Object.keys(TIER_ICONS_SRC || {});
+  return Promise.all(keys.map(k => new Promise(res => {
+    const img = new Image();
+    img.onload = () => { tierImgs[k] = img; res(); };
+    img.onerror = () => res();
+    img.src = TIER_ICONS_SRC[k];
+  })));
+}
+
+function truncText(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let s = text;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+  return s + '…';
+}
+
+function drawFrame() {
+  const curEpoch = secToEpoch(Math.min(RACE_DUR, simSec));
+  const kp = kstParts(curEpoch);
+  const isHold = simSec >= RACE_DUR;
+
+  ctx.save();
+  ctx.scale(DPR, DPR);
+
+  // 배경 & 외곽 카드 테두리
+  ctx.fillStyle = '#101217';
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.strokeStyle = '#1E232E';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, CARD_W - 1, CARD_H - 1);
+
+  // 표시 중인 상위 8명 계산
+  const activeAll = pState.filter(s => s.active).sort((a, b) => a.rank - b.rank);
+  const shown = activeAll.slice(0, MAX_SHOW);
+  const countLbl = activeAll.length > MAX_SHOW ? `상위 ${shown.length}명` : `${shown.length}명`;
+
+  // 현재 날짜 기준 오늘 판수 · 누적 판수 (표시 인원 기준)
+  let todayGamesSum = 0, todayPlayersSum = 0, seasonGamesSum = 0;
+  for (const s of shown) {
+    seasonGamesSum += s.plays;
+    if (s.dayKey === kp.key && s.dayGames > 0) {
+      todayGamesSum += s.dayGames;
+      todayPlayersSum++;
+    }
+  }
+
+  // ---- 헤더 ----
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#F2F4F8';
+  ctx.font = `700 19px ${FONT_FAM}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('롤체 티어 레이스', PAD_X, HD_Y + 21);
+  const titleW = ctx.measureText('롤체 티어 레이스').width;
+
+  ctx.fillStyle = '#7C8496';
+  ctx.font = `500 13.5px ${FONT_FAM}`;
+  ctx.fillText(`시즌 ${DATA.set_num} · ${countLbl}`, PAD_X + titleW + 10, HD_Y + 21);
+
+  // 우측 실시간 날짜·시각 + 오늘 0판 고정 카운터 (전 프레임 좌표 고정, 흔들림/줄바꿈 방지)
+  const isWeekend = kp.dow === 0 || kp.dow === 6;
+  const dateStr = `${kp.m2}/${kp.d2} (${kp.wd})`;
+  const timeStr = `${kp.hh}:${kp.mm}`;
+  const accStr = `누적 ${seasonGamesSum}판`;
+  const dayStr = `오늘 ${todayGamesSum}판`;
+
+  const hdY = HD_Y + 21;
+  const xRight = CARD_W - PAD_X;
+  ctx.font = `600 13px ${FONT_FAM}`;
+  const accSlotW = ctx.measureText(`누적 ${'0'.repeat(MAX_SEASON_DIGITS)}판`).width;
+  const daySlotW = ctx.measureText(`오늘 ${'0'.repeat(MAX_DAY_DIGITS)}판`).width;
+  const xSep2 = xRight - accSlotW - 11;
+  const xDayRight = xSep2 - 11;
+  const xSep1 = xDayRight - daySlotW - 11;
+  const xClockRight = xSep1 - 12;
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#8E96A7';
+  ctx.fillText(accStr, xRight, hdY);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#404A5E';
+  ctx.fillText('·', xSep2, hdY);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = todayGamesSum > 0 ? '#9EA6B8' : '#636C7F';
+  ctx.fillText(dayStr, xDayRight, hdY);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#404A5E';
+  ctx.fillText('·', xSep1, hdY);
+
+  ctx.font = `700 15px ${FONT_FAM}`;
+  const timeSlotW = ctx.measureText('00:00').width;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ECEFF4';
+  ctx.fillText(timeStr, xClockRight, hdY);
+
+  ctx.fillStyle = isWeekend ? '#E0BC5D' : '#ECEFF4';
+  ctx.fillText(dateStr, xClockRight - timeSlotW - 6, hdY);
+
+  // 헤더 구분선
+  ctx.strokeStyle = '#1C202A';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD_X, HD_Y + HD_H - 4);
+  ctx.lineTo(CARD_W - PAD_X, HD_Y + HD_H - 4);
+  ctx.stroke();
+
+  // ---- 400LP 수직 티어 경계선 & 눈금 ----
+  const bx = v => PAD_L + Math.max(0, v / simAxisMax) * PLOT_W;
+  const gridMaxX = COL_DELTA_X - 66;
+  for (let v = 0; v <= Math.min(simAxisMax * 1.15, 3200); v += 200) {
+    const x = bx(v);
+    if (x > gridMaxX + 20) break;
+    const major = v % 400 === 0;
+    const isZero = v === 0;
+    const edgeFade = x > gridMaxX - 36 ? Math.max(0, (gridMaxX + 4 - x) / 40) : 1;
+    if (edgeFade <= 0.02) continue;
+
+    ctx.save();
+    ctx.globalAlpha = edgeFade;
+    ctx.strokeStyle = isZero ? '#30394B' : major ? '#202634' : '#151922';
+    ctx.lineWidth = isZero ? 1.5 : 1;
+    ctx.setLineDash(major ? [] : [2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(Math.round(x) + 0.5, ROWS_Y0 - 4);
+    ctx.lineTo(Math.round(x) + 0.5, ROWS_Y0 + PLOT_H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (major) {
+      const ti = Math.min(7, Math.floor(v / 400));
+      const lbl = TIER_AXIS[TIER_ORDER[ti]];
+      ctx.font = `600 11.5px ${FONT_FAM}`;
+      ctx.fillStyle = isZero ? '#7E889B' : '#707A8E';
+      ctx.textAlign = isZero ? 'left' : 'center';
+      ctx.fillText(lbl, isZero ? x + 2 : x, COL_HD_Y);
+    }
+    ctx.restore();
+  }
+
+  // 고정 컬럼 헤더
+  ctx.font = `600 11.5px ${FONT_FAM}`;
+  ctx.fillStyle = '#555E70';
+  ctx.textAlign = 'center';
+  ctx.fillText('#', PAD_X + 12, COL_HD_Y);
+  ctx.textAlign = 'right';
+  ctx.fillText('소환사', PAD_L - 18, COL_HD_Y);
+  ctx.fillText('오늘 변동', COL_DELTA_X, COL_HD_Y);
+  ctx.fillText('오늘', COL_TODAY_X, COL_HD_Y);
+  ctx.fillText('시즌', COL_SEASON_X, COL_HD_Y);
+
+  ctx.strokeStyle = '#1E232F';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD_X, ROWS_Y0 - 4);
+  ctx.lineTo(CARD_W - PAD_X, ROWS_Y0 - 4);
+  ctx.stroke();
+
+  // 행 구분선 (슬롯 기준)
+  ctx.strokeStyle = '#171B24';
+  for (let i = 0; i < NUM_SLOTS - 1; i++) {
+    const y = ROWS_Y0 + (i + 1) * ROW_H + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(PAD_X, y);
+    ctx.lineTo(CARD_W - PAD_X, y);
+    ctx.stroke();
+  }
+
+  // ---- 플레이어 행 렌더링 (뒤에서부터 그려 순위 교체 시 상위 행이 위에) ----
+  const drawList = pState.filter(s => s.visAlpha > 0.02).sort((a, b) => b.rank - a.rank);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, ROWS_Y0 - 6, CARD_W, PLOT_H + 10);
+  ctx.clip();
+
+  for (const st of drawList) {
+    const rowTop = st.visY;
+    const barY = rowTop + 8;
+    const topMidY = barY + BAR_H / 2;
+    const chipY = barY + BAR_H + 6;
+    const botMidY = chipY + 9;
+
+    const isTodayActive = st.dayKey === kp.key && st.dayGames > 0;
+    const recency = isHold
+      ? (isTodayActive ? 1 : 0)
+      : Math.max(0, Math.min(1, 1 - (simSec - st.lastEvSec) / 2.2));
+    const lit = isTodayActive ? Math.max(0.85, recency) : recency * 0.85;
+
+    ctx.save();
+    ctx.globalAlpha = st.visAlpha;
+
+    // 순위 번호
+    ctx.textAlign = 'center';
+    ctx.font = `${st.rank === 0 ? 700 : 600} 13px ${FONT_FAM}`;
+    ctx.fillStyle = st.rank === 0 ? '#E0BC5D' : '#596274';
+    ctx.fillText(String(st.rank + 1), PAD_X + 12, topMidY + 4.5);
+
+    // 소환사 이름 + #태그 (우측 정렬, 태그 풀 표기)
+    ctx.textAlign = 'right';
+    const nameRightX = PAD_L - 18;
+    const maxTotalNameW = PAD_L - PAD_X - 44;
+    let tagW = 0;
+    if (st.tag) {
+      ctx.font = `500 11.5px ${FONT_FAM}`;
+      ctx.fillStyle = lit > 0.4 ? '#757F94' : '#586175';
+      ctx.fillText(st.tag, nameRightX, topMidY + 4.8);
+      tagW = ctx.measureText(st.tag).width + 1;
+    }
+    ctx.font = `${lit > 0.4 ? 600 : 500} 13px ${FONT_FAM}`;
+    ctx.fillStyle = lit > 0.4 ? '#F2F4F8' : '#9CA4B5';
+    const dispName = truncText(ctx, st.name, Math.max(40, maxTotalNameW - tagW));
+    ctx.fillText(dispName, nameRightX - tagW, topMidY + 4.8);
+
+    // 티어 가로 막대
+    const bw = Math.max(14, Math.min(PLOT_W + 8, bx(st.visScore) - PAD_L));
+    const endX = PAD_L + bw;
+    const barCol = st.colorBlend < 1 ? lerpColor(st.prevColor, st.curColor, st.colorBlend) : st.curColor;
+    const barOp = 0.58 + 0.37 * lit;
+
+    ctx.save();
+    ctx.globalAlpha = st.visAlpha * barOp;
+    ctx.fillStyle = barCol;
+    rightRoundBarPath(ctx, PAD_L, barY, bw, BAR_H, 4);
+    ctx.fill();
+    ctx.restore();
+
+    // 판 종료 직후·승급 시 막대 끝 은은한 하이라이트 (네온 글로우 없이 절제된 에디토리얼 터치)
+    if (lit > 0.35 || st.hitFlash > 0.05) {
+      const tipAlpha = Math.min(0.65, 0.24 * lit + 0.42 * st.hitFlash);
+      ctx.fillStyle = `rgba(255,255,255,${tipAlpha.toFixed(3)})`;
+      roundRectPath(ctx, endX - 2.5, barY + 4, 2.5, BAR_H - 8, 1.2);
+      ctx.fill();
+    }
+    if (st.tierFlash > 0.02) {
+      ctx.strokeStyle = `rgba(240,214,132,${(st.tierFlash * 0.7).toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      rightRoundBarPath(ctx, PAD_L + 0.5, barY + 0.5, bw - 1, BAR_H - 1, 4);
+      ctx.stroke();
+    }
+
+    // 막대 끝 엠블럼 + 실시간 티어·LP 텍스트
+    const ti = scoreToTierInfo(st.visScore, st.tier);
+    const lx = endX + 10;
+    const img = tierImgs[ti.tier];
+    let textX = lx;
+    if (img) {
+      ctx.save();
+      ctx.globalAlpha = st.visAlpha * (0.76 + 0.24 * lit);
+      ctx.drawImage(img, lx, topMidY - 9, 18, 18);
+      ctx.restore();
+      textX = lx + 23;
+    }
+
+    ctx.textAlign = 'left';
+    ctx.font = `${lit > 0.4 ? 600 : 500} 12.5px ${FONT_FAM}`;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#101217';
+    ctx.strokeText(ti.label, textX, topMidY + 4.4);
+    ctx.fillStyle = lit > 0.4 ? '#EAEEF5' : '#949CAE';
+    ctx.fillText(ti.label, textX, topMidY + 4.4);
+
+    // 방금 끝난 판의 ±LP 마이크로 팝 (티어 텍스트 바로 오른쪽 여유 공간 있을 때만)
+    if (!isHold && st.diffAge < 0.72 && st.lastDiff != null && st.lastDiff !== 0) {
+      const tipW = ctx.measureText(ti.label).width;
+      const px = textX + tipW + 7;
+      if (px + 34 < COL_DELTA_X - 58) {
+        const u = st.diffAge / 0.72;
+        const popAlpha = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
+        const popY = topMidY + 4.0 - u * 4.5;
+        ctx.save();
+        ctx.globalAlpha = st.visAlpha * popAlpha * 0.92;
+        ctx.font = `700 11px ${FONT_FAM}`;
+        ctx.fillStyle = st.lastDiff > 0 ? '#55D192' : '#EE6E72';
+        ctx.fillText((st.lastDiff > 0 ? '+' : '') + st.lastDiff, px, popY);
+        ctx.restore();
+      }
+    }
+
+    // ---- 우측 3열 상단: 오늘 변동 · 오늘 · 시즌 ----
+    ctx.textAlign = 'right';
+    let dlTxt = '—', dlCol = '#404756', dlW = 400;
+    if (isTodayActive) {
+      if (st.dayDelta != null && st.dayDelta !== 0) {
+        dlTxt = (st.dayDelta > 0 ? '+' : '') + st.dayDelta + 'LP';
+        dlCol = st.dayDelta > 0 ? '#48BF82' : '#E25E62';
+        dlW = 600;
+      } else {
+        dlTxt = '0LP';
+        dlCol = '#858E9F';
+        dlW = 500;
+      }
+    }
+    ctx.font = `${dlW} 13px ${FONT_FAM}`;
+    ctx.fillStyle = dlCol;
+    ctx.fillText(dlTxt, COL_DELTA_X, topMidY + 4.5);
+
+    ctx.font = `${isTodayActive ? 600 : 400} 13px ${FONT_FAM}`;
+    ctx.fillStyle = isTodayActive ? '#EDF1F7' : '#404756';
+    ctx.fillText(isTodayActive ? `${st.dayGames}판` : '—', COL_TODAY_X, topMidY + 4.5);
+
+    ctx.font = `500 12.5px ${FONT_FAM}`;
+    ctx.fillStyle = lit > 0.4 ? '#9CA4B5' : '#6A7284';
+    ctx.fillText(`${st.plays}판`, COL_SEASON_X, topMidY + 4.5);
+
+    // ---- 하단 좌측: 최근 10판 등수 칩 (실시간 슬라이딩 티커!) ----
+    const CW = 21, CH = 18, GAP = 4, STEP = CW + GAP;
+    const chipClipW = 10 * STEP - GAP + 4;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD_L - 2, chipY - 2, chipClipW, CH + 4);
+    ctx.clip();
+
+    const baseOp = 0.84 + 0.16 * lit;
+    const shift = Math.min(1, st.chipShift);
+    const maxIdx = Math.min(st.recent.length - 1, 10);
+    for (let idx = maxIdx; idx >= 0; idx--) {
+      const pl = st.recent[idx];
+      let slotPos, chipAlpha = baseOp, scale = 1;
+      if (idx === 0) {
+        slotPos = 0;
+        const pop = Math.max(0, 1 - shift);
+        chipAlpha *= Math.max(0.15, pop);
+        scale = 0.72 + 0.28 * pop;
+      } else {
+        slotPos = idx - shift;
+        if (slotPos > 9) {
+          chipAlpha *= Math.max(0, 10 - slotPos);
+        }
+      }
+      if (chipAlpha <= 0.02 || slotPos > 10.05) continue;
+
+      const cx = PAD_L + slotPos * STEP;
+      let fill = '#161922', stroke = '#232937', ink = '#6B7488', fw = 500;
+      if (pl === 1) {
+        fill = '#2A2315'; stroke = '#6E5827'; ink = '#E9C15A'; fw = 700;
+      } else if (pl <= 4) {
+        fill = '#14242A'; stroke = '#284E5B'; ink = '#68BFD4'; fw = 600;
+      }
+
+      // 방금 들어온 0번 칩 테두리 반짝임
+      const isFresh = idx === 0 && st.hitFlash > 0.05;
+      if (isFresh) {
+        stroke = pl === 1 ? '#E9C15A' : pl <= 4 ? '#68BFD4' : '#6E788E';
+      }
+
+      ctx.save();
+      ctx.globalAlpha = st.visAlpha * chipAlpha;
+      const midX = cx + CW / 2, midY = chipY + CH / 2;
+      if (scale !== 1) {
+        ctx.translate(midX, midY);
+        ctx.scale(scale, scale);
+        ctx.translate(-midX, -midY);
+      }
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = isFresh ? 1.4 : 1;
+      roundRectPath(ctx, cx, chipY, CW, CH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = `${fw} 11px ${FONT_FAM}`;
+      ctx.fillStyle = ink;
+      ctx.fillText(String(pl), cx + CW / 2, chipY + CH / 2 + 4);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // ---- 하단 우측 3열: 평균 · 순방 · 승률 (매 판 실시간 재계산) ----
+    const drawStat = (lbl, val, valCol, xRight) => {
+      ctx.textAlign = 'right';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#101217';
+      ctx.font = `600 11.5px ${FONT_FAM}`;
+      ctx.strokeText(val, xRight, botMidY + 3.8);
+      ctx.fillStyle = valCol;
+      ctx.fillText(val, xRight, botMidY + 3.8);
+      const vw = ctx.measureText(val).width;
+      ctx.font = `500 11.5px ${FONT_FAM}`;
+      ctx.strokeText(lbl + ' ', xRight - vw, botMidY + 3.8);
+      ctx.fillStyle = '#5B6477';
+      ctx.fillText(lbl + ' ', xRight - vw, botMidY + 3.8);
+    };
+
+    const avgTxt = st.avg != null ? st.avg.toFixed(2) : '-';
+    const avgCol = st.avg != null && st.avg <= 4.0 ? '#69C396' : '#A9B2C3';
+    const t4Txt = st.top4 != null ? Math.round(st.top4) + '%' : '-';
+    const t4Col = st.top4 != null && st.top4 >= 60 ? '#79C4D6' : '#A9B2C3';
+    const wrTxt = st.wr != null ? Math.round(st.wr) + '%' : '-';
+    const wrCol = st.wr != null && st.wr >= 20 ? '#E0BC5D' : '#A9B2C3';
+
+    drawStat('평균', avgTxt, avgCol, COL_DELTA_X);
+    drawStat('순방', t4Txt, t4Col, COL_TODAY_X);
+    drawStat('승률', wrTxt, wrCol, COL_SEASON_X);
+
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // ---- 하단 활동량 히스토그램 & 타임라인 바 ----
+  ctx.strokeStyle = '#1C202A';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD_X, HIST_Y - 6);
+  ctx.lineTo(CARD_W - PAD_X, HIST_Y - 6);
+  ctx.stroke();
+
+  const bins = DATA.hist_bins || [];
+  const maxBin = Math.max(1, ...bins.map(b => b.c));
+  const prog = Math.max(0, Math.min(1, simSec / RACE_DUR));
+  const hLeft = PAD_X;
+  const hW = INNER_W;
+  const baseLineY = HIST_Y + HIST_H;
+
+  if (bins.length) {
+    const bw = hW / bins.length;
+    for (let i = 0; i < bins.length; i++) {
+      const b = bins[i];
+      const bx0 = hLeft + i * bw;
+      const frac = (i + 0.5) / bins.length;
+      const passed = frac <= prog;
+      const bh = b.c > 0 ? Math.max(2, (b.c / maxBin) * (HIST_H - 4)) : 1.5;
+      if (passed) {
+        ctx.fillStyle = b.wknd ? '#D1A544' : '#4E5B74';
+      } else {
+        ctx.fillStyle = b.wknd ? 'rgba(209,165,68,0.22)' : '#1E2432';
+      }
+      ctx.fillRect(bx0 + 0.5, baseLineY - bh, Math.max(1.5, bw - 1.5), bh);
+    }
+  }
+
+  // 날짜 경계선 & 중앙 정렬 날짜 눈금
+  const dayBounds = DATA.day_bounds || [];
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (const bs of dayBounds) {
+    const bxLine = Math.round(hLeft + (bs / RACE_DUR) * hW) + 0.5;
+    if (bxLine <= hLeft + 2 || bxLine >= hLeft + hW - 2) continue;
+    ctx.beginPath();
+    ctx.moveTo(bxLine, HIST_Y);
+    ctx.lineTo(bxLine, baseLineY);
+    ctx.stroke();
+  }
+
+  // 플레이헤드 라인
+  const phX = hLeft + prog * hW;
+  ctx.fillStyle = '#ECEFF4';
+  ctx.fillRect(phX - 0.75, HIST_Y, 1.5, HIST_H + 1);
+
+  // 날짜 눈금 (전체 폭 사용 -> 12/4~12/10 모든 날짜 표시)
+  const dayTicks = DATA.day_ticks || [];
+  ctx.font = `500 11px ${FONT_FAM}`;
+  ctx.textAlign = 'center';
+  let lastTickRight = hLeft - 10;
+  for (const dt of dayTicks) {
+    const tx = hLeft + (dt.sec / RACE_DUR) * hW;
+    const tw = ctx.measureText(dt.lbl).width;
+    const leftEdge = tx - tw / 2;
+    const rightEdge = tx + tw / 2;
+    if (leftEdge < lastTickRight + 6 || rightEdge > hLeft + hW + 2) continue;
+    const passed = dt.sec <= simSec;
+    ctx.fillStyle = dt.wknd ? (passed ? '#D1A544' : '#7D6A3B') : (passed ? '#9CA4B5' : '#525A6B');
+    ctx.fillText(dt.lbl, tx, TICK_Y);
+    lastTickRight = rightEdge;
+  }
+
+  // 하단 푸터 (좌: 간결한 범례 · 우: 출처)
+  ctx.textAlign = 'left';
+  ctx.font = `500 11px ${FONT_FAM}`;
+  ctx.fillStyle = '#586071';
+  ctx.fillText('활동량 막대(금색 주말) · 최근 10판 칩(금색 1등 · 청록 순방)', PAD_X, FT_Y);
+
+  ctx.textAlign = 'right';
+  ctx.font = `500 11px ${FONT_FAM}`;
+  ctx.fillStyle = '#586071';
+  ctx.fillText('최근 10판 최신순 · 출처 롤체지지', CARD_W - PAD_X, FT_Y);
+
+  ctx.restore();
+}
+
+// ---- 인터랙티브 컨트롤 & 재생 루프 ----
+let playing = !EXPORT_MODE;
+let speed = 1;
+let lastRaf = 0;
+
+const btnPlay = document.getElementById('btn-play');
+const btnReplay = document.getElementById('btn-replay');
+const scrub = document.getElementById('scrub');
+const timeLbl = document.getElementById('time-lbl');
+const btnRec = document.getElementById('btn-rec');
+const recSt = document.getElementById('rec-st');
+
+function syncUi() {
+  if (EXPORT_MODE) return;
+  scrub.value = String(Math.round((simSec / TOTAL_DUR) * 1000));
+  timeLbl.textContent = `${simSec.toFixed(1)}s / ${TOTAL_DUR.toFixed(1)}s`;
+  btnPlay.textContent = playing ? '일시정지' : (simSec >= TOTAL_DUR - 0.05 ? '다시 보기' : '재생');
+}
+
+function rafLoop(ts) {
+  if (!lastRaf) lastRaf = ts;
+  const rawDt = Math.min(0.05, (ts - lastRaf) / 1000);
+  lastRaf = ts;
+  if (playing) {
+    stepTo(simSec + rawDt * speed);
+    if (simSec >= TOTAL_DUR - 1e-4) {
+      playing = false;
+    }
+    drawFrame();
+    syncUi();
+  }
+  requestAnimationFrame(rafLoop);
+}
+
+if (!EXPORT_MODE) {
+  btnPlay.addEventListener('click', () => {
+    if (simSec >= TOTAL_DUR - 0.05) { resetSim(); playing = true; }
+    else playing = !playing;
+    lastRaf = 0;
+    syncUi();
+  });
+  btnReplay.addEventListener('click', () => {
+    resetSim();
+    playing = true;
+    lastRaf = 0;
+    drawFrame();
+    syncUi();
+  });
+  cv.addEventListener('click', (e) => {
+    const rect = cv.getBoundingClientRect();
+    const cy = (e.clientY - rect.top) / rect.height * CARD_H;
+    const cx = (e.clientX - rect.left) / rect.width * CARD_W;
+    // 하단 히스토그램 클릭 시 해당 시점으로 점프
+    if (cy >= HIST_Y - 10 && cx >= PAD_X && cx <= CARD_W - PAD_X) {
+      const f = (cx - PAD_X) / INNER_W;
+      stepTo(f * RACE_DUR);
+      drawFrame();
+      syncUi();
+      return;
+    }
+    btnPlay.click();
+  });
+  scrub.addEventListener('input', () => {
+    playing = false;
+    stepTo((Number(scrub.value) / 1000) * TOTAL_DUR);
+    drawFrame();
+    syncUi();
+  });
+  document.querySelectorAll('.spds .btn').forEach(b => {
+    b.addEventListener('click', () => {
+      speed = Number(b.dataset.s) || 1;
+      document.querySelectorAll('.spds .btn').forEach(x => x.classList.toggle('on', x === b));
+    });
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+      e.preventDefault();
+      btnPlay.click();
+    }
+  });
+  // 브라우저 내 원클릭 WebM 녹화
+  btnRec.addEventListener('click', async () => {
+    if (!cv.captureStream || typeof MediaRecorder === 'undefined') {
+      alert('이 브라우저에서는 WebM 녹화를 지원하지 않아요.');
+      return;
+    }
+    btnRec.disabled = true;
+    recSt.classList.add('show');
+    resetSim();
+    playing = false;
+    drawFrame();
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    const stream = cv.captureStream(60);
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(res => { rec.onstop = res; });
+    rec.start();
+    playing = true;
+    lastRaf = 0;
+    while (simSec < TOTAL_DUR - 0.02 && playing) {
+      await new Promise(r => setTimeout(r, 50));
+    }
+    rec.stop();
+    await done;
+    const blob = new Blob(chunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tft_bar_race_set${DATA.set_num}_${DATA.end_date}.webm`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    recSt.classList.remove('show');
+    btnRec.disabled = false;
+  });
+}
+
+// 외부 MP4 익스포터(Playwright)용 결정론적 API
+window.__raceMeta = { width: CARD_W, height: CARD_H, dpr: DPR, duration: TOTAL_DUR, raceDuration: RACE_DUR };
+window.__renderFrame = (sec) => {
+  stepTo(sec);
+  drawFrame();
+  return cv.toDataURL('image/png');
+};
+
+// 초기화
+resetSim();
+Promise.all([
+  loadTierImages(),
+  document.fonts ? document.fonts.ready : Promise.resolve(),
+]).then(() => {
+  stepTo(0);
+  drawFrame();
+  syncUi();
+  window.__raceReady = true;
+  if (!EXPORT_MODE) requestAnimationFrame(rafLoop);
+});
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
  * - loltier-bar-chart-race의 400점 단위 수직 티어 경계선 + 굵은 티어색 가로 막대
  * - 행 상단: 티어 막대 + 엠블럼/티어·LP + 고정 우측 열(오늘 변동 · 오늘 · 시즌)
  * - 행 하단: 최근 10판 등수 칩(최신순, 1등/순방/하위권 3단계) + 고정 우측 열(평균 · 순방 · 승률)
- * - 미배치 친구는 0막대 대신 하단 미배치 줄에 분리 표시
+ * - 미배치는 표시하지 않고 배치 완료 시 자동 노출, 최대 상위 8등까지만 표기
  * - AI 슬롭 금지 (네온 글로우·광택·이모지·중첩 박스·과장 문구 제거), 2배 해상도 PNG
  */
 'use strict';
@@ -19,6 +19,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 const CARD_W = 880;
 const INNER_W = CARD_W - 60; // 820px (일간·주간 동일 폭)
+const DEFAULT_MAX_SHOW = 8;
 
 const DIV = { I: 1, II: 2, III: 3, IV: 4 };
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER'];
@@ -42,7 +43,7 @@ const TIER_COL = {
   PLATINUM: '#36A393', EMERALD: '#36A468', DIAMOND: '#5B86D8',
   MASTER: '#9E68CC', GRANDMASTER: '#D15454', CHALLENGER: '#DFB44C',
 };
-// 주간 꺾은선 11인 구분 팔레트 (비네온, 균일 명도)
+// 주간 꺾은선 구분 팔레트 (비네온, 균일 명도)
 const LINE_COLS = [
   '#E0B54E', '#56A4D4', '#4ABF86', '#DC7A62', '#A18BE0',
   '#CC80B4', '#6BBAB0', '#C49A64', '#7B9CE2', '#9DB85D', '#D16C7E',
@@ -111,21 +112,6 @@ function loadAssets() {
   return { fontCss, tierIcons };
 }
 
-function buildUnrankedStrip(unranked, mode) {
-  if (!unranked.length) return '';
-  const items = unranked.map(p => {
-    if (mode === 'weekly') {
-      const st = p.wk_games > 0 ? `${p.wk_games}판` : '0판';
-      const cls = p.wk_games > 0 ? 'unr-td' : '';
-      return `<span class="unr-it"><b>${esc(p.name)}</b> <span class="${cls}">${st}</span></span>`;
-    }
-    const st = p.plays > 0 ? `배치 ${p.plays}/5` : '0판';
-    const td = p.today_games > 0 ? ` <b class="unr-td">오늘 ${p.today_games}판</b>` : '';
-    return `<span class="unr-it"><b>${esc(p.name)}</b> ${st}${td}</span>`;
-  }).join('<span class="sep">·</span>');
-  return `<div class="unr"><span class="unr-lbl">미배치</span><div class="unr-list">${items}</div></div>`;
-}
-
 // 최근 10판 등수 칩 (최신순, 불투명 다크 필로 세로선 비침 방지)
 // 1등: 골드 / 2~4등(순방): 청록 / 5~8등: 차분한 회색
 function renderRecentChips(recent, x0, yTop, active) {
@@ -146,9 +132,11 @@ function renderRecentChips(recent, x0, yTop, active) {
 }
 
 function renderDailyHtml(payload, assets) {
+  const maxShow = Number(payload.max_show) || DEFAULT_MAX_SHOW;
   const players = payload.players || [];
-  const ranked = players.filter(p => p.score != null).sort((a, b) => b.score - a.score || b.plays - a.plays || a.name.localeCompare(b.name, 'ko'));
-  const unranked = players.filter(p => p.score == null).sort((a, b) => b.plays - a.plays || a.name.localeCompare(b.name, 'ko'));
+  const rankedAll = players.filter(p => p.score != null).sort((a, b) => b.score - a.score || b.plays - a.plays || a.name.localeCompare(b.name, 'ko'));
+  const ranked = rankedAll.slice(0, maxShow);
+  const countLbl = rankedAll.length > maxShow ? `상위 ${ranked.length}명` : `${ranked.length}명`;
 
   const PAD_L = 166;           // # (24) + 소환사 (우측 정렬 ~148) + 18 여유
   // 우측 3열 스위스 그리드 (상단: 오늘 변동 / 오늘 / 시즌 · 하단: 평균 / 순방 / 승률)
@@ -270,12 +258,12 @@ function renderDailyHtml(payload, assets) {
     chartBlock = `<p class="empty">아직 랭크 배치를 완료한 소환사가 없어요</p>`;
   }
 
-  const totToday = players.reduce((a, p) => a + (p.today_games || 0), 0);
-  const activeToday = players.filter(p => (p.today_games || 0) > 0).length;
-  const totSeason = players.reduce((a, p) => a + (p.plays || 0), 0);
+  const totToday = ranked.reduce((a, p) => a + (p.today_games || 0), 0);
+  const activeToday = ranked.filter(p => (p.today_games || 0) > 0).length;
+  const totSeason = ranked.reduce((a, p) => a + (p.plays || 0), 0);
   const bestToday = ranked.filter(p => p.today_delta != null && p.today_delta > 0).sort((a, b) => b.today_delta - a.today_delta)[0];
-  const mostToday = players.filter(p => (p.today_games || 0) > 0).sort((a, b) => b.today_games - a.today_games || (b.today_delta || 0) - (a.today_delta || 0))[0];
-  const mostSeason = players.filter(p => (p.plays || 0) > 0).sort((a, b) => b.plays - a.plays)[0];
+  const mostToday = ranked.filter(p => (p.today_games || 0) > 0).sort((a, b) => b.today_games - a.today_games || (b.today_delta || 0) - (a.today_delta || 0))[0];
+  const mostSeason = ranked.filter(p => (p.plays || 0) > 0).sort((a, b) => b.plays - a.plays)[0];
 
   const ftParts = [];
   if (bestToday) ftParts.push(`최고 상승 <b>${esc(bestToday.name)}</b> +${bestToday.today_delta}LP`);
@@ -302,11 +290,6 @@ body { background: #101217; color: #ECEFF4; font-family: 'Pretendard', sans-seri
 svg { display: block; width: ${INNER_W}px; font-family: 'Pretendard', sans-serif; font-variant-numeric: tabular-nums; }
 svg text.halo { paint-order: stroke; stroke: #101217; stroke-width: 5px; stroke-linejoin: round; }
 .empty { padding: 36px 0; text-align: center; font-size: 13.5px; color: #7C8496; }
-.unr { display: flex; align-items: baseline; gap: 14px; padding: 11px 0 6px; border-top: 1px solid #1B202B; font-size: 12.5px; color: #7B8395; font-variant-numeric: tabular-nums; }
-.unr-lbl { font-size: 11.5px; font-weight: 600; color: #596274; flex: none; }
-.unr-list { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
-.unr-it b { color: #A6AEBE; font-weight: 600; margin-right: 4px; }
-.unr-it .unr-td { color: #ECEFF4; font-weight: 600; margin-left: 4px; margin-right: 0; }
 .sep { margin: 0 9px; color: #353C4B; }
 .ft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 13px; border-top: 1px solid #1C202A; font-size: 12.5px; color: #7C8496; font-variant-numeric: tabular-nums; }
 .ft b { color: #CFD6E2; font-weight: 600; }
@@ -314,11 +297,10 @@ svg text.halo { paint-order: stroke; stroke: #101217; stroke-width: 5px; stroke-
 </style></head><body>
 <div class="card">
   <div class="hd">
-    <div class="hd-l"><h1>롤체 티어 현황</h1><span class="meta">${esc(payload.date_label)} · 시즌 ${esc(payload.set_num)} · ${players.length}명</span></div>
+    <div class="hd-l"><h1>롤체 티어 현황</h1><span class="meta">${esc(payload.date_label)} · 시즌 ${esc(payload.set_num)} · ${countLbl}</span></div>
     <div class="sum">${sumHtml}</div>
   </div>
   ${chartBlock}
-  ${buildUnrankedStrip(unranked, 'daily')}
   <div class="ft">
     <div>${ftParts.join('<span class="sep">·</span>')}</div>
     <div class="src">최근 10판 최신순 · ${esc(payload.time_label)} 기준 · 출처 롤체지지</div>
@@ -328,9 +310,11 @@ svg text.halo { paint-order: stroke; stroke: #101217; stroke-width: 5px; stroke-
 }
 
 function renderWeeklyHtml(payload, assets) {
+  const maxShow = Number(payload.max_show) || DEFAULT_MAX_SHOW;
   const players = payload.players || [];
-  const ranked = players.filter(p => p.score != null).sort((a, b) => b.score - a.score || b.plays - a.plays || a.name.localeCompare(b.name, 'ko'));
-  const unranked = players.filter(p => p.score == null).sort((a, b) => b.wk_games - a.wk_games || b.plays - a.plays || a.name.localeCompare(b.name, 'ko'));
+  const rankedAll = players.filter(p => p.score != null).sort((a, b) => b.score - a.score || b.plays - a.plays || a.name.localeCompare(b.name, 'ko'));
+  const ranked = rankedAll.slice(0, maxShow);
+  const countLbl = rankedAll.length > maxShow ? `상위 ${ranked.length}명` : `${ranked.length}명`;
 
   const x0 = payload.wk_start_ms;
   const x1 = payload.now_ms;
@@ -400,7 +384,11 @@ function renderWeeklyHtml(payload, assets) {
     }).join('\n');
 
     const wLines = series.map(s => {
-      const d = s.pts.map((q, i) => `${i === 0 ? 'M' : 'L'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ');
+      // 계단형(step-after): 게임을 안 한 기간은 LP가 그대로이므로 수평 직선 유지, 판이 끝난 시각에만 수직 변동
+      const d = s.pts.map((q, i) => {
+        const x = X(q[0]).toFixed(1), y = Y(q[1]).toFixed(1);
+        return i === 0 ? `M${x},${y}` : `H${x} V${y}`;
+      }).join(' ');
       const last = s.pts[s.pts.length - 1];
       const wkAct = (s.p.wk_games || 0) > 0;
       return `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${wkAct ? 2.2 : 1.5}" ${wkAct ? '' : 'stroke-dasharray="4,3"'} stroke-linejoin="round" stroke-linecap="round" opacity="${wkAct ? '0.92' : '0.45'}"/>
@@ -439,10 +427,10 @@ function renderWeeklyHtml(payload, assets) {
     chartBlock = `<p class="empty">최근 7일간 랭크 LP 기록이 없어요</p>`;
   }
 
-  const totWk = players.reduce((a, p) => a + (p.wk_games || 0), 0);
-  const activeWk = players.filter(p => (p.wk_games || 0) > 0).length;
+  const totWk = ranked.reduce((a, p) => a + (p.wk_games || 0), 0);
+  const activeWk = ranked.filter(p => (p.wk_games || 0) > 0).length;
   const bestWk = ranked.filter(p => p.wk_delta != null).sort((a, b) => b.wk_delta - a.wk_delta)[0];
-  const mostWk = players.filter(p => (p.wk_games || 0) > 0).sort((a, b) => b.wk_games - a.wk_games)[0];
+  const mostWk = ranked.filter(p => (p.wk_games || 0) > 0).sort((a, b) => b.wk_games - a.wk_games)[0];
 
   const trendTitle = payload.trend_title || '주간 티어 변동';
   const trendSumPrefix = payload.trend_sum_prefix || '7일 랭크';
@@ -467,11 +455,6 @@ body { background: #101217; color: #ECEFF4; font-family: 'Pretendard', sans-seri
 .chart { padding: 12px 0 4px; }
 svg { display: block; width: ${INNER_W}px; font-family: 'Pretendard', sans-serif; font-variant-numeric: tabular-nums; }
 .empty { padding: 36px 0; text-align: center; font-size: 13.5px; color: #7C8496; }
-.unr { display: flex; align-items: baseline; gap: 14px; padding: 11px 0 6px; border-top: 1px solid #1B202B; font-size: 12.5px; color: #7B8395; font-variant-numeric: tabular-nums; }
-.unr-lbl { font-size: 11.5px; font-weight: 600; color: #596274; flex: none; }
-.unr-list { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
-.unr-it b { color: #A6AEBE; font-weight: 600; margin-right: 4px; }
-.unr-it .unr-td { color: #CBD2DE; font-weight: 500; }
 .sep { margin: 0 9px; color: #353C4B; }
 .ft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 13px; border-top: 1px solid #1C202A; font-size: 12.5px; color: #7C8496; font-variant-numeric: tabular-nums; }
 .ft b { color: #CFD6E2; font-weight: 600; }
@@ -479,11 +462,10 @@ svg { display: block; width: ${INNER_W}px; font-family: 'Pretendard', sans-serif
 </style></head><body>
 <div class="card">
   <div class="hd">
-    <div class="hd-l"><h1>${esc(trendTitle)}</h1><span class="meta">${esc(payload.wk_range_label)}${metaSeason} · ${players.length}명</span></div>
+    <div class="hd-l"><h1>${esc(trendTitle)}</h1><span class="meta">${esc(payload.wk_range_label)}${metaSeason} · ${countLbl}</span></div>
     <div class="sum">${esc(trendSumPrefix)} <b>${totWk}판</b> · ${activeWk}명 플레이</div>
   </div>
   ${chartBlock}
-  ${buildUnrankedStrip(unranked, 'weekly')}
   <div class="ft">
     <div>${ftParts.join('<span class="sep">·</span>')}</div>
     <div class="src">${esc(payload.time_label)} 기준 · 출처 롤체지지</div>

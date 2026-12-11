@@ -235,13 +235,18 @@ def window_games(matches, logs, total_ranked, from_ms, to_ms):
     return int(rk or 0)
 
 
-def update_history_and_csv(records, season, today_key):
+def update_history_and_csv(records, season, today_key, keep_puuids=None):
     """PUUID 기준 일자별 이력(history_<season>.json)과 바 차트 레이스 CSV(race_<season>.csv)를 갱신한다."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     hist_path = DATA_DIR / f"history_{season}.json"
     hist = json.loads(hist_path.read_text("utf-8")) if hist_path.exists() else {"season": season, "names": {}, "days": {}}
     hist.setdefault("names", {})
     hist.setdefault("days", {})
+
+    if keep_puuids is not None:
+        keep = set(keep_puuids)
+        hist["names"] = {pu: nm for pu, nm in hist["names"].items() if pu in keep}
+        hist["days"] = {pu: by_day for pu, by_day in hist["days"].items() if pu in keep}
 
     for rec in records:
         pu = rec["puuid"]
@@ -399,7 +404,8 @@ def main():
         if changed_cfg:
             FRIENDS_FILE.write_text(json.dumps(updated_cfg, ensure_ascii=False, indent=2) + "\n", "utf-8")
             print("friends.json 갱신 완료 (PUUID/닉변 반영)")
-        hp, cp, n_rows = update_history_and_csv(ordered, season, today_key)
+        keep_puuids = {e["puuid"] for e in updated_cfg if e.get("puuid")} | {r["puuid"] for r in ordered if r.get("puuid")}
+        hp, cp, n_rows = update_history_and_csv(ordered, season, today_key, keep_puuids=keep_puuids)
         print(f"이력 저장: {hp.relative_to(ROOT)}, {cp.relative_to(ROOT)} ({n_rows}행)")
 
     # kickoff 모드면 시즌 첫 LP 기록 날짜까지 자동으로 포함 (최대 14일)
