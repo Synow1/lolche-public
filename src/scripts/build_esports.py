@@ -793,10 +793,10 @@ def lq_point_order():
     return out
 
 
-def lq_fetch_missing():
+def lq_fetch_missing(tours=()):
     """이번 세트 지역 결승·TPC 컵·프로 포인트 페이지가 data/esports/에 없으면 받아 둔다 (30초에 한 번, 막히면 그만)."""
     name = dict(WORLDS).get(APAC_SET)
-    if not name:
+    if not name or (tours is not None and not any(t.get("set") == APAC_SET for t in tours)):
         return
     pages = [f"{name}/{r}/Regional Finals" for r in ("AMER", "EMEA", "APAC")]
     pages += [f"{name}/TFT Pro Circuit/{r}/Pro Points" for r in ("AMER", "EMEA", "APAC")]
@@ -1087,28 +1087,187 @@ def _infer_meta(ev):
     return reg, cat, setn
 
 
+MAJOR_SKIP_KW = ("showmatch", "invitational", "gauntlet", "bash", "pbe", "amateur", "superbrawl", "mastermind", "rip n reroll", "double forte", "ultimate 4v4")
+
+
+def _parse_open_r1_leaderboard(wt):
+    """Liquipedia TFT Open Round 1 Leaderboard (TableRow/TVOrd1) 파싱."""
+    rows = []
+    for ln in (wt or "").splitlines():
+        if "TableRow/TVOrd1" not in ln:
+            continue
+        kv = {}
+        for part in ln.split("|")[1:]:
+            part = part.strip().rstrip("}")
+            if "=" in part:
+                k, v = part.split("=", 1)
+                kv[k.strip().lower()] = v.strip()
+        try:
+            rk = int(kv.get("rank") or 0)
+            pts = int(kv.get("points") or 0)
+        except ValueError:
+            continue
+        nm = kv.get("player") or ""
+        if not rk or not nm:
+            continue
+        # g1~g4는 점수(8=1등, 7=2등, ..., 1=8등)
+        pls = []
+        for gk in ("g1", "g2", "g3", "g4"):
+            if kv.get(gk, "").isdigit():
+                sc = int(kv[gk])
+                if 1 <= sc <= 8:
+                    pls.append(str(9 - sc))
+        rows.append({
+            "rank": rk,
+            "name": nm,
+            "flag": (kv.get("flag") or "").lower(),
+            "team": kv.get("team") or "",
+            "pts": pts,
+            "pls": "-".join(pls),
+            "up": (kv.get("bg") or "").lower() == "up" or rk <= 256,
+        })
+    rows.sort(key=lambda x: x["rank"])
+    return rows
+
+
+def _parse_open_final(wt):
+    """Liquipedia TFT Open Final/Prize Pool 상위 8명 확정 결과 파싱."""
+    if not wt:
+        return []
+    out = []
+    for m in re.finditer(r"\{\{Slot\|place=(\d+)\|[^}]*\{\{SoloOpponent\|([^}|]+)(?:\|flag=([a-zA-Z]+))?(?:\|team=([^}|]+))?", wt):
+        rk = int(m.group(1))
+        nm = m.group(2).strip()
+        if not nm or nm.upper() == "TBD":
+            continue
+        out.append({
+            "rank": rk,
+            "name": nm,
+            "flag": (m.group(3) or "").lower(),
+            "team": (m.group(4) or "").strip(),
+        })
+    out.sort(key=lambda x: x["rank"])
+    return out[:8]
+
+
+def _enrich_open_progress(ev, today_kst):
+    """진행 중이거나 최근 종료된 TFT 오픈 시리즈(예: 2026 베이거스 오픈)의 라운드 진행 현황·순위표 자동 보강."""
+    slug = ev.get("lq_page") or ""
+    if not slug.startswith("TFT_Open_Series/"):
+        return
+    s, e = ev.get("start") or "", ev.get("end") or ev.get("start") or ""
+    # 진행 중이거나 종료 3일 이내면 2시간 캐시로 실시간 진행 현황 보강 (과거 오픈은 불필요한 호출 생략)
+    is_active = bool(s and e and s <= today_kst <= (datetime.strptime(e, "%Y-%m-%d") + timedelta(days=3)).strftime("%Y-%m-%d"))
+    if not is_active:
+        return
+    max_h = 2
+    now_lbl = datetime.now(timezone(timedelta(hours=9))).strftime("%m/%d %H:%M KST")
+
+    # 1) 메인 페이지에서 결승(Top 8) 확정 여부 확인
+    main_d = lq_page_fresh(slug, max_h=max_h)
+    main_wt = ((main_d or {}).get("parse") or {}).get("wikitext", {}).get("*", "") if main_d else ""
+    final_top8 = _parse_open_final(main_wt)
+    if final_top8:
+        if not ev.get("winner"):
+            ev["winner"] = final_top8[0]["name"]
+        if len(final_top8) > 1 and not ev.get("runner"):
+            ev["runner"] = final_top8[1]["name"]
+        kr_top = [x for x in final_top8 if x["flag"] == "kr"]
+        kr_txt = (" · 한국 결승 " + ", ".join(f"{x['name']}({x['rank']}위)" for x in kr_top)) if kr_top else ""
+        ev["progress"] = {
+            "updated": now_lbl,
+            "stage": f"대회 종료 · 우승 {final_top8[0]['name']}",
+            "summary": f"우승 {final_top8[0]['name']}" + (f" · 준우승 {final_top8[1]['name']}" if len(final_top8) > 1 else "") + kr_txt,
+            "rounds": [
+                {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출"},
+                {"name": "2일차 · 256→8강", "status": "done", "note": "256→128→64(체크메이트)→결승 8명"},
+                {"name": "3일차 · 결승 8명", "status": "done", "note": f"우승 {final_top8[0]['name']}"},
+            ],
+            "standings_title": "최종 결승 순위 (Top 8)",
+            "standings": [
+                {"rank": x["rank"], "name": x["name"], "flag": x["flag"], "team": x["team"], "pts": None, "note": "우승" if x["rank"] == 1 else f"{x['rank']}위", "kr": x["flag"] == "kr"}
+                for x in final_top8
+            ],
+        }
+        return
+
+    # 2) 아직 결승 전이면 Round 1 Leaderboard(1-512)로 1일차 결과·256강 진출 현황 표시
+    if not is_active:
+        return
+    r1_d = lq_page_fresh(slug + "/Leaderboard/Round_1/1-512", max_h=max_h)
+    r1_wt = ((r1_d or {}).get("parse") or {}).get("wikitext", {}).get("*", "") if r1_d else ""
+    r1_rows = _parse_open_r1_leaderboard(r1_wt)
+    if not r1_rows:
+        return
+    adv_all = [x for x in r1_rows if x["up"]]
+    kr_adv = [x for x in adv_all if x["flag"] == "kr"]
+    kr_out = [x for x in r1_rows if not x["up"] and x["flag"] == "kr"]
+
+    # 표시할 순위표: 전체 Top 8 + 256강 진출 한국 선수 전원 (중복 제거, 순위순)
+    picked = {}
+    for x in r1_rows[:8]:
+        picked[x["rank"]] = x
+    for x in kr_adv:
+        picked[x["rank"]] = x
+    standings = []
+    for rk in sorted(picked):
+        x = picked[rk]
+        note = (x["pls"] + " · " if x["pls"] else "") + "256강 진출"
+        standings.append({
+            "rank": x["rank"],
+            "name": x["name"],
+            "flag": x["flag"],
+            "team": x["team"],
+            "pts": x["pts"],
+            "note": note,
+            "kr": x["flag"] == "kr",
+        })
+
+    kr_hi = " · ".join(f"{x['name']}({x['rank']}위, {x['pts']}점)" for x in kr_adv[:3])
+    summary = f"1,024명 → {len(adv_all)}명 생존 · 한국 {len(kr_adv)}명 256강 진출" + (f" ({kr_hi})" if kr_hi else "")
+    extra_note = ""
+    if kr_out:
+        extra_note = "1일차 탈락 주요 한국 참가자(상위 512위 내): " + ", ".join(f"{x['name']}({x['rank']}위)" for x in kr_out[:5])
+
+    ev["progress"] = {
+        "updated": now_lbl,
+        "stage": "1일차(1024강) 종료 · 2일차(256강) 12/13(일) 05:00 KST",
+        "summary": summary,
+        "rounds": [
+            {"name": "1일차 · 1024강", "status": "done", "note": f"128조 × 4게임 완료 · {len(adv_all)}명 진출 (한국 {len(kr_adv)}명 생존)"},
+            {"name": "2일차 · 256→8강", "status": "next", "note": "12/13(일) 05:00 KST · 256→128→64(체크메이트)→결승 8명"},
+            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"},
+        ],
+        "standings_title": f"1일차 상위권 & 한국 256강 진출자 ({len(kr_adv)}명)",
+        "standings": standings,
+        "footnote": extra_note,
+    }
+
+
 def lq_discover_events():
-    """Liquipedia Portal:Tournaments(예정·진행 중·최근) + Showmatch_Tournaments(최근 1년) 자동 수집."""
+    """Liquipedia Portal:Tournaments에서 S/A급 메이저 공식 대회만 자동 수집 (Showmatch·B/C/D급 제외)."""
     out = []
     seen = set()
-    for pg, d_tier, min_end in (("Portal:Tournaments", "", ""), ("Showmatch_Tournaments", "Showmatch", "2025-12-01")):
-        d = lq_page_fresh_html(pg, max_h=20)
-        if not d:
+    d = lq_page_fresh_html("Portal:Tournaments", max_h=20)
+    if not d:
+        return out
+    html_txt = ((d.get("parse") or {}).get("text") or {}).get("*", "")
+    for ev in lq_parse_listing(html_txt, default_tier="", min_end=""):
+        tier = ev.get("tier") or ""
+        low = ((ev.get("name") or "") + " " + (ev.get("lq_page") or "") + " " + tier).lower()
+        # S/A급 메이저 대회만 허용 (Showmatch·B/C/D급·커뮤니티 이벤트 전면 차단)
+        if tier not in ("S", "A") or any(k in low for k in MAJOR_SKIP_KW):
             continue
-        html_txt = ((d.get("parse") or {}).get("text") or {}).get("*", "")
-        for ev in lq_parse_listing(html_txt, default_tier=d_tier, min_end=min_end):
-            key = (ev["lq_page"] or norm(ev["name"])).lower()
-            if key in seen:
-                continue
-            seen.add(key)
-            out.append(ev)
+        key = (ev["lq_page"] or norm(ev["name"])).lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(ev)
     return out
 
 
 def build_all_events(tours, wd_list):
-    """커스텀 카탈로그(events_catalog.json) + Liquipedia 자동 수집 병합.
-    - 카탈로그 항목은 Liquipedia에서 우승자·준우승·상금·인원이 새로 확정되면 자동 갱신.
-    - 카탈로그·기존 공식 대회(tournaments/worlds)에 없는 신규 대회를 자동 추가."""
+    """메이저 카탈로그(events_catalog.json) + Liquipedia S/A급 자동 수집 병합 및 진행 현황 보강."""
     catalog = json.loads(CATALOG_FILE.read_text(encoding="utf-8")) if CATALOG_FILE.exists() else []
     merged = [dict(x) for x in catalog]
     by_slug = {(x.get("lq_page") or "").lower(): x for x in merged if x.get("lq_page")}
@@ -1125,7 +1284,6 @@ def build_all_events(tours, wd_list):
         nm_k = norm(ev["name"])
         hit = by_slug.get(slug_k) or by_name.get(nm_k)
         if hit:
-            # 확정된 결과·정보 자동 반영 (TBD 제외)
             if ev["winner"] and not hit.get("winner"):
                 hit["winner"] = ev["winner"]
             if ev["runner"] and not hit.get("runner"):
@@ -1140,10 +1298,8 @@ def build_all_events(tours, wd_list):
 
         low = ev["name"].lower()
         reg, cat, setn = _infer_meta(ev)
-        # 이미 역대 월즈/진행 중 월즈 카드로 노출 중인 Tactician's Crown(단 쇼매치는 제외)은 중복 생략
-        if "tactician's crown" in low and "showmatch" not in low and (setn in covered_worlds or not setn):
+        if "tactician's crown" in low and (setn in covered_worlds or not setn):
             continue
-        # 이미 MetaTFT/APAC 시트 표로 노출 중인 지역 결승·TPC·시험(AMER/EMEA/APAC)은 중복 생략
         if reg in ("AMER", "EMEA", "APAC") and any(
             ts == setn and tr == reg and ts_s and ts_e and ev["start"] <= ts_e and ev["end"] >= ts_s
             and (("regional finals" in low and tk == "finals") or ("pro circuit" in low and tk == "tpc") or ("trials" in low and tk == "trials"))
@@ -1169,7 +1325,7 @@ def build_all_events(tours, wd_list):
             "winner": ev["winner"],
             "runner": ev["runner"],
             "kr_note": "",
-            "summary": "Liquipedia에서 자동 수집된 대회예요.",
+            "summary": "Liquipedia에서 자동 수집된 메이저 대회예요.",
             "schedule_kst": [],
             "format": [],
             "links": ([["Liquipedia", lq_url]] if lq_url else []),
@@ -1182,6 +1338,9 @@ def build_all_events(tours, wd_list):
         added += 1
 
     today_kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+    for item in merged:
+        _enrich_open_progress(item, today_kst)
+
     def sort_key(x):
         s, e = x.get("start") or "0000-00-00", x.get("end") or x.get("start") or "0000-00-00"
         if s <= today_kst <= e:
@@ -1190,7 +1349,7 @@ def build_all_events(tours, wd_list):
             return (1, s, e)  # 예정 가까운 순
         return (2, "".join(chr(255 - ord(c)) for c in e), "")  # 종료 최신 순
     merged.sort(key=sort_key)
-    print(f"전체 이스포츠 이벤트: 총 {len(merged)}개 (카탈로그 {len(catalog)} + 자동 수집 {added})")
+    print(f"전체 이스포츠 메이저 이벤트: 총 {len(merged)}개 (카탈로그 {len(catalog)} + 자동 수집 {added})")
     return merged
 
 
@@ -1239,7 +1398,7 @@ def main():
     RAW.mkdir(parents=True, exist_ok=True)
     tours = apac()
     tours += metatft(skip_apac=bool(tours))
-    lq_fetch_missing()
+    lq_fetch_missing(tours)
     apply_liquipedia(tours)
     lq_events_fill(tours)
     tours.sort(key=lambda x: x["end"] or "9999", reverse=True)

@@ -649,6 +649,38 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .ev-link { display: inline-flex; align-items: center; gap: 4px; padding: 8px 13px; border-radius: 10px; background: var(--elev2); border: 1px solid var(--border-elev2); color: var(--ink); text-decoration: none; font-size: var(--fs-m); font-weight: 700; white-space: nowrap; }
 .ev-link:hover { border-color: var(--accent); color: var(--accent); }
 
+/* v3.18.10: 메이저 대회 실시간 진행 현황 · 라운드 · 순위표 */
+.ev-prog-line { font-size: var(--fs-xs); color: var(--accent); font-weight: 700; line-height: 1.35; }
+.ev-prog { background: var(--elev2); border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-elev2)); border-radius: 14px; padding: 12px; margin-bottom: 12px; display: grid; gap: 8px; min-width: 0; }
+.ev-prog-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ev-prog-hd b { font-size: var(--fs-b); font-weight: 800; color: var(--ink); }
+.ev-prog-hd small { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.ev-prog-st { margin: 0; font-size: var(--fs-m); font-weight: 700; color: var(--accent); line-height: 1.4; }
+.ev-rounds { display: grid; gap: 5px; }
+.ev-rd { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 7px 10px; display: grid; gap: 2px; }
+.ev-rd.st-done { border-color: color-mix(in srgb, var(--moss) 36%, var(--border-subtle)); }
+.ev-rd.st-next, .ev-rd.st-live { border-color: color-mix(in srgb, var(--accent) 50%, var(--border-subtle)); }
+.ev-rd-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ev-rd-top b { font-size: var(--fs-s); font-weight: 800; color: var(--ink); }
+.ev-rd-b { font-size: var(--fs-2xs); font-weight: 800; padding: 1px 6px; border-radius: 999px; white-space: nowrap; background: var(--sunk); color: var(--muted); }
+.ev-rd.st-done .ev-rd-b { background: color-mix(in srgb, var(--moss) 18%, transparent); color: var(--moss); }
+.ev-rd.st-next .ev-rd-b { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.ev-rd.st-live .ev-rd-b { background: var(--warn); color: #fff; }
+.ev-rd small { font-size: var(--fs-xs); color: var(--muted); line-height: 1.35; }
+.ev-stbl-t { font-size: var(--fs-s); font-weight: 800; color: var(--ink); margin-top: 2px; }
+.ev-stbl { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); table-layout: fixed; }
+.ev-stbl th { text-align: left; font-weight: 700; color: var(--muted); padding: 4px 4px; border-bottom: 1px solid var(--line); }
+.ev-stbl td { padding: 5px 4px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-stbl tbody tr:last-child td { border-bottom: 0; }
+.ev-stbl tbody tr.kr { background: color-mix(in srgb, var(--accent2) 10%, transparent); }
+.ev-stbl .rk { width: 32px; font-family: var(--mono); font-weight: 800; color: var(--muted); text-align: center; }
+.ev-stbl tbody tr.kr .rk { color: var(--accent2); }
+.ev-stbl .pl { width: 42%; font-weight: 700; }
+.ev-stbl .pt { width: 36px; font-family: var(--mono); font-weight: 800; text-align: right; color: var(--ink); }
+.ev-stbl .nt { color: var(--muted); font-family: var(--mono); font-size: 11px; text-align: right; }
+.ev-tm { margin-left: 4px; font-size: 10px; font-weight: 600; color: var(--muted); }
+.ev-prog-fn { font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
+
 /* 라이엇 공식 이스포츠 소식 */
 #esp-news-wrap { margin: 6px 0 10px; }
 .esp-news-box { margin: 0; border-radius: var(--r-card); }

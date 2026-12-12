@@ -570,6 +570,10 @@
   body:not(.overlay) .rk-rlist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   body:not(.overlay) #home .hm-esp { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   body:not(.overlay) .ev-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body:not(.overlay) .ev-rounds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  body:not(.overlay) .ev-stbl { font-size: 13px; }
+  body:not(.overlay) .ev-stbl .nt { font-size: 12px; }
+  body:not(.overlay) .ev-prog-line { font-size: 12px; }
   body:not(.overlay) .esp-news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   body:not(.overlay) .ev-card { margin-bottom: 0; }
   body:not(.overlay).on-mt .patch:not([hidden]) { display: inline-flex; }

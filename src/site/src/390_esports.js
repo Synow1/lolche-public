@@ -219,6 +219,62 @@
         b.appendChild(pod);
       }
 
+      // 실시간 진행 현황 · 라운드 · 순위표 (TFT 오픈 등 대형 대회)
+      if (ev.progress) {
+        var pr = ev.progress;
+        var pbox = el("div", "ev-prog");
+        var phd = el("div", "ev-prog-hd");
+        phd.appendChild(el("b", null, "진행 현황 · 결과"));
+        if (pr.updated) phd.appendChild(el("small", null, pr.updated));
+        pbox.appendChild(phd);
+        if (pr.stage) pbox.appendChild(el("p", "ev-prog-st", pr.stage));
+        if (pr.rounds && pr.rounds.length) {
+          var rlist = el("div", "ev-rounds");
+          pr.rounds.forEach(function (rd) {
+            var item = el("div", "ev-rd st-" + (rd.status || "wait"));
+            var top = el("div", "ev-rd-top");
+            top.appendChild(el("b", null, rd.name || ""));
+            var stLbl = rd.status === "done" ? "완료" : rd.status === "next" ? "다음" : rd.status === "live" ? "진행 중" : "예정";
+            top.appendChild(el("span", "ev-rd-b", stLbl));
+            item.appendChild(top);
+            if (rd.note) item.appendChild(el("small", null, rd.note));
+            rlist.appendChild(item);
+          });
+          pbox.appendChild(rlist);
+        }
+        if (pr.standings && pr.standings.length) {
+          if (pr.standings_title) pbox.appendChild(el("div", "ev-stbl-t", pr.standings_title));
+          var hasPts = pr.standings.some(function (row) { return row.pts !== null && row.pts !== undefined; });
+          var tbl = el("table", "ev-stbl");
+          var thead = el("thead"), trh = el("tr");
+          trh.appendChild(el("th", "rk", "#"));
+          trh.appendChild(el("th", "pl", "선수"));
+          if (hasPts) trh.appendChild(el("th", "pt", "점수"));
+          trh.appendChild(el("th", "nt", "기록"));
+          thead.appendChild(trh); tbl.appendChild(thead);
+          var tbody = el("tbody");
+          pr.standings.forEach(function (row) {
+            var tr = el("tr", row.kr ? "kr" : null);
+            tr.appendChild(el("td", "rk", String(row.rank)));
+            var tdPl = el("td", "pl");
+            var sp = el("span", "esp-p" + (row.kr ? " kr" : ""));
+            var fl = row.flag || flagOf(row.name || "");
+            if (fl) sp.appendChild(el("span", "flag", FLAG[fl] || flagEmoji(fl)));
+            sp.appendChild(document.createTextNode(row.name || ""));
+            tdPl.appendChild(sp);
+            if (row.team) tdPl.appendChild(el("small", "ev-tm", row.team));
+            tr.appendChild(tdPl);
+            if (hasPts) tr.appendChild(el("td", "pt", row.pts !== null && row.pts !== undefined ? String(row.pts) : "-"));
+            tr.appendChild(el("td", "nt", row.note || ""));
+            tbody.appendChild(tr);
+          });
+          tbl.appendChild(tbody);
+          pbox.appendChild(tbl);
+        }
+        if (pr.footnote) pbox.appendChild(el("small", "ev-prog-fn", pr.footnote));
+        b.appendChild(pbox);
+      }
+
       // 한국 포인트 강조
       if (ev.kr_note) {
         var kr = el("div", "ev-krbox");
@@ -275,6 +331,7 @@
     var major = ev.tier === "S" || ev.cat === "open" || ev.cat === "ewc";
     var card = el("article", "ev-card" + (major ? " ev-major" : "") + (st === "live" ? " ev-live" : ""));
     card.dataset.evid = ev.id || "";
+    card.dataset.tier = ev.tier || "";
     var head = el("button", "ev-head go"); head.type = "button";
     var left = el("div", "ev-left");
     var tags = el("div", "ev-tags");
@@ -287,7 +344,8 @@
     left.appendChild(el("b", "ev-title", ev.name));
     var meta = [fmtRange(ev.start, ev.end), ev.loc, ev.prize, ev.players].filter(Boolean).join(" · ");
     left.appendChild(el("small", "ev-meta", meta));
-    if (ev.kr_note) left.appendChild(el("small", "ev-kr", ev.kr_note));
+    if (ev.progress && ev.progress.summary) left.appendChild(el("small", "ev-prog-line", ev.progress.summary));
+    else if (ev.kr_note) left.appendChild(el("small", "ev-kr", ev.kr_note));
     head.appendChild(left);
     if (ev.winner) {
       var w = el("div", "esp-win"), ws = el("small"); ws.appendChild(cupIcon()); ws.appendChild(document.createTextNode("우승")); w.appendChild(ws);
@@ -355,7 +413,7 @@
       if (x.custom) {
         var ev = x.ev;
         mid.appendChild(el("b", null, ev.name));
-        var sub2 = [fmtRange(ev.start, ev.end), ev.prize, ev.players || ev.loc].filter(Boolean).join(" · ");
+        var sub2 = (ev.progress && ev.progress.summary) ? ev.progress.summary : [fmtRange(ev.start, ev.end), ev.prize, ev.players || ev.loc].filter(Boolean).join(" · ");
         mid.appendChild(el("small", null, sub2));
         r.appendChild(mid);
         r.addEventListener("click", function () { espOpenEvent(ev); });
@@ -378,8 +436,6 @@
   function espMatchFilter(x, f) {
     if (!f) return true;
     if (f === "OPEN") return x.cat === "open" || x.cat === "ewc";
-    if (f === "EVENT") return x.cat === "event" || x.cat === "team" || x.tier === "Showmatch";
-    if (f === "KR") return x.cat === "kr" || x.r === "KR" || !!x.krNote;
     return x.r === f;
   }
   function espList() {

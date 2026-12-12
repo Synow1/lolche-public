@@ -1091,7 +1091,7 @@ def build_pbe_payload(release, sections, baseline_note=None):
 # 페이지 분할 (긴 패치도 디스코드에서 선명하게 보이도록 균형 분할)
 # ---------------------------------------------------------------------------
 
-def paginate_payload(payload, max_weight=34):
+def paginate_payload(payload, max_weight=24):
     """카드 1장이 너무 세로로 길어지거나 마지막 장이 지나치게 비지 않게 균형 분할."""
     sections = payload.get("sections") or []
     if not sections:
