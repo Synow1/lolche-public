@@ -17,8 +17,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const CARD_W = 700;
-const INNER_W = CARD_W - 44; // 656px (모바일 디스코드 가독성 최적화, 일간·주간 동일 폭)
+const CARD_W = 880;
+const INNER_W = CARD_W - 60; // 820px (일간·주간 동일 폭)
 const DEFAULT_MAX_SHOW = 8;
 
 const DIV = { I: 1, II: 2, III: 3, IV: 4 };
@@ -120,11 +120,11 @@ function loadAssets() {
 // 롤체노트 색: 1등 금 / 2등 은 / 3등 동 / 4등 청록 / 5~8등 회색
 function renderRecentChips(recent, x0, yTop, active) {
   if (!recent || !recent.length) return '';
-  const CW = 25, CH = 21, GAP = 4;
+  const CW = 23, CH = 19, GAP = 4;
   const op = active ? '1' : '0.84';
   return `<g opacity="${op}">` + recent.slice(0, 10).map((pl, idx) => {
     const x = x0 + idx * (CW + GAP);
-    let fill = '#161922', stroke = '#232937', ink = '#7A8396', fw = 600;
+    let fill = '#161922', stroke = '#232937', ink = '#6B7488', fw = 500;
     if (pl === 1) {
       fill = '#2A2315'; stroke = '#735C28'; ink = '#F0C55A'; fw = 700;
     } else if (pl === 2) {
@@ -132,10 +132,10 @@ function renderRecentChips(recent, x0, yTop, active) {
     } else if (pl === 3) {
       fill = '#291E16'; stroke = '#744D32'; ink = '#DF9E6E'; fw = 700;
     } else if (pl === 4) {
-      fill = '#132524'; stroke = '#295751'; ink = '#5AC0AE'; fw = 700;
+      fill = '#132524'; stroke = '#295751'; ink = '#5AC0AE'; fw = 600;
     }
     return `<rect x="${x}" y="${yTop}" width="${CW}" height="${CH}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1"/>` +
-      `<text x="${x + CW / 2}" y="${(yTop + CH / 2 + 4.5).toFixed(1)}" text-anchor="middle" fill="${ink}" font-size="13" font-weight="${fw}">${pl}</text>`;
+      `<text x="${x + CW / 2}" y="${(yTop + CH / 2 + 4).toFixed(1)}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="${fw}">${pl}</text>`;
   }).join('') + '</g>';
 }
 
@@ -146,12 +146,12 @@ function renderDailyHtml(payload, assets) {
   const ranked = rankedAll.slice(0, maxShow);
   const countLbl = rankedAll.length > maxShow ? `상위 ${ranked.length}명` : `${ranked.length}명`;
 
-  const PAD_L = 144;           // # (22) + 소환사 (우측 정렬 ~110) + 12 여유
-  // 우측 3열 스위스 그리드 (상단: 24시간 변동 / 24시간 / 시즌 · 하단: 평균 / 순방 / 승률)
-  const COL_SEASON_X = INNER_W;       // 656
-  const COL_TODAY_X = INNER_W - 68;   // 588
-  const COL_DELTA_X = INNER_W - 140;  // 516
-  const RIGHT_START_X = COL_DELTA_X - 68; // 448 ('평균 3.86' / '+367LP' 좌측 여유 확보)
+  const PAD_L = 136;           // # (20) + 소환사 (우측 정렬 ~122) + 14 여유
+  // 우측 3열 스위스 그리드 (상단: 오늘 변동 / 오늘 / 시즌 · 하단: 평균 / 순방 / 승률)
+  const COL_SEASON_X = INNER_W;       // 820
+  const COL_TODAY_X = INNER_W - 60;   // 760
+  const COL_DELTA_X = INNER_W - 120;  // 700
+  const RIGHT_START_X = COL_DELTA_X - 58; // 642 ('평균 3.81' / '+103LP' 좌측 여유 확보)
 
   let chartBlock = '';
   if (ranked.length) {
@@ -161,24 +161,22 @@ function renderDailyHtml(payload, assets) {
       ? Math.ceil((maxPts + 160) / 400) * 400
       : Math.ceil((maxPts + 80) / 400) * 400;
 
-    const maxTipW = Math.max(...ranked.map(p => 8 + 20 + 5 + textW(fmtTier(p.league), 13.5)));
+    const maxTipW = Math.max(...ranked.map(p => 10 + 19 + 5 + textW(fmtTier(p.league), 12.5)));
     const topFrac = Math.max(0.15, (maxPts - axisMin) / Math.max(1, axisMax - axisMin));
-    const maxBarAllow = (RIGHT_START_X - 8) - PAD_L - maxTipW;
-    const PLOT_W = Math.max(150, Math.floor(maxBarAllow / topFrac));
+    const maxBarAllow = (RIGHT_START_X - 10) - PAD_L - maxTipW;
+    const PLOT_W = Math.max(220, Math.floor(maxBarAllow / topFrac));
     const bx = v => PAD_L + Math.max(0, (v - axisMin) / (axisMax - axisMin)) * PLOT_W;
 
-    const BAR_H = 26;
-    const ROW_H = 66;   // 상단 막대(26) + 간격(6) + 하단 최근10판 칩(21) + 상하 여백(13)
+    const BAR_H = 24;
+    const ROW_H = 58;   // 상단 막대(24) + 간격(6) + 하단 최근10판 칩(19) + 상하 여백(9)
     const HEAD_Y = 21;
-    const ROWS_Y0 = 35;
+    const ROWS_Y0 = 34;
     const PLOT_H = ranked.length * ROW_H;
     const SVG_H = ROWS_Y0 + PLOT_H + 4;
 
     const grid = [];
     const majorLimit = Math.min(axisMax, 2800);
-    const gridMaxX = RIGHT_START_X - 6;
-    const stepPx = bx(400) - bx(0);
-    const compactAxis = stepPx < 48;
+    const gridMaxX = RIGHT_START_X - 8;
     for (let v = axisMin; v <= majorLimit; v += 200) {
       const xv = bx(v);
       if (xv > gridMaxX) break;
@@ -186,94 +184,91 @@ function renderDailyHtml(payload, assets) {
       const major = v % 400 === 0;
       const isZero = v === axisMin;
       grid.push(`<line x1="${x}" y1="${ROWS_Y0 - 4}" x2="${x}" y2="${ROWS_Y0 + PLOT_H}" stroke="${isZero ? '#30394B' : major ? '#202634' : '#151922'}" stroke-width="${isZero ? 1.5 : 1}" ${major ? '' : 'stroke-dasharray="2,3"'}/>`);
-      if (major && xv <= gridMaxX - 10) {
+      if (major && xv <= gridMaxX - 14) {
         const tx = isZero ? (+x + 2).toFixed(1) : x;
-        const lbl = compactAxis
-          ? (v >= 2800 ? '마+' : TIER_SHORT[TIER_ORDER[Math.max(0, Math.min(6, Math.floor(v / 400)))]])
-          : tierAxisLabel(v);
-        grid.push(`<text x="${tx}" y="${HEAD_Y}" text-anchor="${isZero ? 'start' : 'middle'}" fill="${isZero ? '#7E889B' : '#707A8E'}" font-size="11.5" font-weight="600">${lbl}</text>`);
+        grid.push(`<text x="${tx}" y="${HEAD_Y}" text-anchor="${isZero ? 'start' : 'middle'}" fill="${isZero ? '#7E889B' : '#707A8E'}" font-size="11.5" font-weight="600">${tierAxisLabel(v)}</text>`);
       }
     }
 
     const colDeltaLbl = payload.day_col_delta || '24시간 변동';
     const colGamesLbl = payload.day_col_games || '24시간';
     const colHeaders = `
-      <text x="10" y="${HEAD_Y}" text-anchor="middle" fill="#636C80" font-size="12" font-weight="600">#</text>
-      <text x="${PAD_L - 12}" y="${HEAD_Y}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">소환사</text>
-      <text x="${COL_DELTA_X}" y="${HEAD_Y}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">${esc(colDeltaLbl)}</text>
-      <text x="${COL_TODAY_X}" y="${HEAD_Y}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">${esc(colGamesLbl)}</text>
-      <text x="${COL_SEASON_X}" y="${HEAD_Y}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">시즌</text>
+      <text x="10" y="${HEAD_Y}" text-anchor="middle" fill="#555E70" font-size="11.5" font-weight="600">#</text>
+      <text x="${PAD_L - 14}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">소환사</text>
+      <text x="${COL_DELTA_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">${esc(colDeltaLbl)}</text>
+      <text x="${COL_TODAY_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">${esc(colGamesLbl)}</text>
+      <text x="${COL_SEASON_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">시즌</text>
       <line x1="0" y1="${ROWS_Y0 - 4}" x2="${INNER_W}" y2="${ROWS_Y0 - 4}" stroke="#1E232F" stroke-width="1"/>
     `;
 
     const rows = ranked.map((p, i) => {
       const rowTop = ROWS_Y0 + i * ROW_H;
-      const barY = rowTop + 7;
+      const barY = rowTop + 6;
       const topMidY = barY + BAR_H / 2;
-      const chipY = barY + BAR_H + 6;
-      const botMidY = chipY + 10.5;
+      const chipY = barY + BAR_H + 5;
+      const botMidY = chipY + 9.5;
 
       const active = p.today_games > 0;
-      const bw = Math.max(14, bx(p.score) - PAD_L);
+      const bw = Math.max(16, bx(p.score) - PAD_L);
       const endX = PAD_L + bw;
       const tier = p.league && p.league.tier;
       const col = (tier && TIER_COL[tier]) || '#6B727E';
       const ic = tier && assets.tierIcons[tier];
-      const lx = endX + 8;
+      const lx = endX + 10;
       const tierOffsetX = ic ? lx + 23 : lx;
 
-      const rkCol = i === 0 ? '#E8C468' : i === 1 ? '#D4DDE6' : i === 2 ? '#E2A77F' : '#636C80';
-      const nmCol = active ? '#F2F4F8' : '#A4ACC0';
+      const rkCol = i === 0 ? '#E8C468' : i === 1 ? '#D4DDE6' : i === 2 ? '#E2A77F' : '#596274';
+      const nmCol = active ? '#F2F4F8' : '#9CA4B5';
       const fullId = p.id || p.name || '';
       const hi = fullId.indexOf('#');
       const baseName = hi >= 0 ? fullId.slice(0, hi) : (p.name || fullId);
       const tagStr = hi >= 0 ? fullId.slice(hi) : '';
-      const dispName = truncName(baseName, PAD_L - 32, 14.5);
-      const tagCol = active ? '#6C768C' : '#525B6E';
+      const dispName = truncName(baseName, PAD_L - 36, 13.5);
+      const tagCol = active ? '#636D82' : '#4C5466';
 
-      let dlTxt = '—', dlCol = '#454D5E', dlW = 400;
+      let dlTxt = '—', dlCol = '#404756', dlW = 400;
       if (p.today_delta != null && p.today_delta !== 0) {
         dlTxt = (p.today_delta > 0 ? '+' : '') + p.today_delta + 'LP';
-        dlCol = p.today_delta > 0 ? '#4CC989' : '#E8666A';
-        dlW = 700;
+        dlCol = p.today_delta > 0 ? '#48BF82' : '#E25E62';
+        dlW = 600;
       } else if (active) {
         dlTxt = '0LP';
-        dlCol = '#8E97A8';
+        dlCol = '#858E9F';
         dlW = 500;
       }
 
       const dayTxt = active ? `${p.today_games}판` : '—';
-      const dayCol = active ? '#F0F3F8' : '#454D5E';
-      const dayW = active ? 700 : 400;
-      const seaCol = active ? '#A4ACC0' : '#717A8E';
+      const dayCol = active ? '#EDF1F7' : '#404756';
+      const dayW = active ? 600 : 400;
+      const seaCol = active ? '#9CA4B5' : '#6A7284';
 
       // 하단 우측: 평균 등수 · 순방률 · 승률 (고정 3열 정렬)
       const avgTxt = p.avg != null ? p.avg.toFixed(2) : '-';
-      const avgCol = p.avg != null && p.avg <= 4.0 ? '#69C899' : '#B2BACB';
+      const avgCol = p.avg != null && p.avg <= 4.0 ? '#69C396' : '#A9B2C3';
       const t4Txt = p.top4_rate != null ? Math.round(p.top4_rate) + '%' : '-';
-      const t4Col = p.top4_rate != null && p.top4_rate >= 60 ? '#79C7DA' : '#B2BACB';
+      const t4Col = p.top4_rate != null && p.top4_rate >= 60 ? '#79C4D6' : '#A9B2C3';
       const wrTxt = p.win_rate != null ? Math.round(p.win_rate) + '%' : '-';
-      const wrCol = p.win_rate != null && p.win_rate >= 20 ? '#E4C062' : '#B2BACB';
+      const wrCol = p.win_rate != null && p.win_rate >= 20 ? '#E0BC5D' : '#A9B2C3';
 
       const chipsSvg = renderRecentChips(p.recent10 || [], PAD_L, chipY, active);
 
       return `
         <g>
           ${i < ranked.length - 1 ? `<line x1="0" y1="${rowTop + ROW_H}" x2="${INNER_W}" y2="${rowTop + ROW_H}" stroke="#171B24" stroke-width="1"/>` : ''}
-          <text x="10" y="${(topMidY + 5).toFixed(1)}" text-anchor="middle" fill="${rkCol}" font-size="14" font-weight="${i < 3 ? 700 : 600}">${i + 1}</text>
-          <text x="${PAD_L - 12}" y="${(topMidY + 5.2).toFixed(1)}" text-anchor="end" fill="${nmCol}" font-size="14.5" font-weight="${active ? 600 : 500}">${esc(dispName)}</text>
-          ${tagStr ? `<text x="${PAD_L - 12}" y="${(botMidY + 4.2).toFixed(1)}" text-anchor="end" fill="${tagCol}" font-size="12" font-weight="500">${esc(tagStr)}</text>` : ''}
+          <text x="10" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="middle" fill="${rkCol}" font-size="13" font-weight="${i < 3 ? 700 : 600}">${i + 1}</text>
+          <text x="${PAD_L - 14}" y="${(topMidY + 4.8).toFixed(1)}" text-anchor="end" fill="${nmCol}" font-size="13.5" font-weight="${active ? 600 : 500}">${esc(dispName)}</text>
+          ${tagStr ? `<text x="${PAD_L - 14}" y="${(botMidY + 3.8).toFixed(1)}" text-anchor="end" fill="${tagCol}" font-size="11" font-weight="500">${esc(tagStr)}</text>` : ''}
           <path d="M${PAD_L},${barY} H${(endX - 4).toFixed(1)} Q${endX.toFixed(1)},${barY} ${endX.toFixed(1)},${barY + 4} V${barY + BAR_H - 4} Q${endX.toFixed(1)},${barY + BAR_H} ${(endX - 4).toFixed(1)},${barY + BAR_H} H${PAD_L} Z" fill="${col}" opacity="${active ? '0.95' : '0.58'}"/>
           ${active ? `<rect x="${(endX - 2.5).toFixed(1)}" y="${barY + 4}" width="2.5" height="${BAR_H - 8}" rx="1.2" fill="rgba(255,255,255,0.28)"/>` : ''}
-          ${ic ? `<image href="${ic}" x="${lx.toFixed(1)}" y="${(topMidY - 10).toFixed(1)}" width="20" height="20" opacity="${active ? '1' : '0.78'}"/>` : ''}
-          <text class="halo" x="${tierOffsetX.toFixed(1)}" y="${(topMidY + 4.8).toFixed(1)}" fill="${active ? '#EDF1F8' : '#9AA2B5'}" font-size="13.5" font-weight="${active ? 600 : 500}">${esc(fmtTier(p.league))}</text>
-          <text x="${COL_DELTA_X}" y="${(topMidY + 5).toFixed(1)}" text-anchor="end" fill="${dlCol}" font-size="14.5" font-weight="${dlW}">${dlTxt}</text>
-          <text x="${COL_TODAY_X}" y="${(topMidY + 5).toFixed(1)}" text-anchor="end" fill="${dayCol}" font-size="14.5" font-weight="${dayW}">${dayTxt}</text>
-          <text x="${COL_SEASON_X}" y="${(topMidY + 5).toFixed(1)}" text-anchor="end" fill="${seaCol}" font-size="14" font-weight="500">${p.plays}판</text>
+          ${ic ? `<image href="${ic}" x="${lx.toFixed(1)}" y="${(topMidY - 9).toFixed(1)}" width="18" height="18" opacity="${active ? '1' : '0.76'}"/>` : ''}
+          <text class="halo" x="${tierOffsetX.toFixed(1)}" y="${(topMidY + 4.4).toFixed(1)}" fill="${active ? '#EAEEF5' : '#949CAE'}" font-size="12.5" font-weight="${active ? 600 : 500}">${esc(fmtTier(p.league))}</text>
+          <text x="${COL_DELTA_X}" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="end" fill="${dlCol}" font-size="13" font-weight="${dlW}">${dlTxt}</text>
+          <text x="${COL_TODAY_X}" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="end" fill="${dayCol}" font-size="13" font-weight="${dayW}">${dayTxt}</text>
+          <text x="${COL_SEASON_X}" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="end" fill="${seaCol}" font-size="12.5" font-weight="500">${p.plays}판</text>
           ${chipsSvg}
-          <text class="halo" x="${COL_DELTA_X}" y="${(botMidY + 4.2).toFixed(1)}" text-anchor="end" font-size="12.5"><tspan fill="#636C80" font-weight="500">평균 </tspan><tspan fill="${avgCol}" font-weight="600">${avgTxt}</tspan></text>
-          <text class="halo" x="${COL_TODAY_X}" y="${(botMidY + 4.2).toFixed(1)}" text-anchor="end" font-size="12.5"><tspan fill="#636C80" font-weight="500">순방 </tspan><tspan fill="${t4Col}" font-weight="600">${t4Txt}</tspan></text>
-          <text class="halo" x="${COL_SEASON_X}" y="${(botMidY + 4.2).toFixed(1)}" text-anchor="end" font-size="12.5"><tspan fill="#636C80" font-weight="500">승률 </tspan><tspan fill="${wrCol}" font-weight="600">${wrTxt}</tspan></text>
+          <text class="halo" x="${COL_DELTA_X}" y="${(botMidY + 3.8).toFixed(1)}" text-anchor="end" font-size="11.5"><tspan fill="#5B6477" font-weight="500">평균 </tspan><tspan fill="${avgCol}" font-weight="600">${avgTxt}</tspan></text>
+          <text class="halo" x="${COL_TODAY_X}" y="${(botMidY + 3.8).toFixed(1)}" text-anchor="end" font-size="11.5"><tspan fill="#5B6477" font-weight="500">순방 </tspan><tspan fill="${t4Col}" font-weight="600">${t4Txt}</tspan></text>
+          <text class="halo" x="${COL_SEASON_X}" y="${(botMidY + 3.8).toFixed(1)}" text-anchor="end" font-size="11.5"><tspan fill="#5B6477" font-weight="500">승률 </tspan><tspan fill="${wrCol}" font-weight="600">${wrTxt}</tspan></text>
         </g>`;
     }).join('\n');
 
@@ -294,8 +289,8 @@ function renderDailyHtml(payload, assets) {
   const ftParts = [];
   if (bestToday) ftParts.push(`최고 상승 <b>${esc(bestToday.name)}</b> +${bestToday.today_delta}LP`);
   if (mostToday && (!bestToday || mostToday.name !== bestToday.name)) ftParts.push(`${esc(dayMostLbl)} <b>${esc(mostToday.name)}</b> ${mostToday.today_games}판`);
-  if (mostSeason) ftParts.push(`최다 <b>${esc(mostSeason.name)}</b> ${mostSeason.plays}판`);
-  ftParts.push(`누적 <b>${totSeason}판</b>`);
+  if (mostSeason) ftParts.push(`시즌 최다 <b>${esc(mostSeason.name)}</b> ${mostSeason.plays}판`);
+  ftParts.push(`총 누적 <b>${totSeason}판</b>`);
 
   const sumHtml = `${esc(daySumPrefix)} <b>${totToday}판</b> · ${activeToday}명 플레이`;
 
@@ -303,21 +298,21 @@ function renderDailyHtml(payload, assets) {
 ${assets.fontCss}
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #101217; color: #ECEFF4; font-family: 'Pretendard', sans-serif; -webkit-font-smoothing: antialiased; width: ${CARD_W}px; }
-.card { background: #101217; border: 1px solid #1E232E; border-radius: 10px; padding: 20px 22px 17px; }
-.hd { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 13px; border-bottom: 1px solid #1C202A; }
-.hd-l { display: flex; align-items: baseline; gap: 9px; }
-.hd h1 { font-size: 20.5px; font-weight: 700; letter-spacing: -0.025em; color: #F2F4F8; }
+.card { background: #101217; border: 1px solid #1E232E; border-radius: 10px; padding: 24px 30px 20px; }
+.hd { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #1C202A; }
+.hd-l { display: flex; align-items: baseline; gap: 10px; }
+.hd h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.025em; color: #F2F4F8; }
 .hd .meta { font-size: 13.5px; font-weight: 500; color: #7C8496; }
-.hd .sum { font-size: 14px; font-weight: 600; color: #AEB5C4; font-variant-numeric: tabular-nums; }
+.hd .sum { font-size: 13.5px; font-weight: 600; color: #AEB5C4; font-variant-numeric: tabular-nums; }
 .hd .sum b { color: #ECEFF4; font-weight: 700; }
-.chart { padding: 10px 0 4px; }
+.chart { padding: 12px 0 4px; }
 svg { display: block; width: ${INNER_W}px; font-family: 'Pretendard', sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; text-rendering: geometricPrecision; }
 svg text.halo { paint-order: stroke; stroke: #101217; stroke-width: 5px; stroke-linejoin: round; }
-.empty { padding: 36px 0; text-align: center; font-size: 14px; color: #7C8496; }
-.sep { margin: 0 7px; color: #353C4B; }
-.ft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 12px; border-top: 1px solid #1C202A; font-size: 12.5px; color: #7C8496; font-variant-numeric: tabular-nums; }
+.empty { padding: 36px 0; text-align: center; font-size: 13.5px; color: #7C8496; }
+.sep { margin: 0 9px; color: #353C4B; }
+.ft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 13px; border-top: 1px solid #1C202A; font-size: 12.5px; color: #7C8496; font-variant-numeric: tabular-nums; }
 .ft b { color: #CFD6E2; font-weight: 600; }
-.ft .src { color: #5F687A; }
+.ft .src { color: #586071; }
 </style></head><body>
 <div class="card">
   <div class="hd">
@@ -327,7 +322,7 @@ svg text.halo { paint-order: stroke; stroke: #101217; stroke-width: 5px; stroke-
   ${chartBlock}
   <div class="ft">
     <div>${ftParts.join('<span class="sep">·</span>')}</div>
-    <div class="src">최근 10판 최신순 · ${esc(payload.time_label)} · 롤체지지</div>
+    <div class="src">최근 10판 최신순 · ${esc(payload.time_label)} 기준 · 출처 롤체지지</div>
   </div>
 </div>
 </body></html>`;
@@ -350,9 +345,9 @@ function renderWeeklyHtml(payload, assets) {
 
   let chartBlock = '';
   if (series.length) {
-    const WW = INNER_W; // 656
-    const WH = Math.max(350, series.length * 40 + 74);
-    const wpad = { l: 54, r: 344, t: 30, b: 32 };
+    const WW = INNER_W; // 820
+    const WH = Math.max(320, series.length * 34 + 68);
+    const wpad = { l: 58, r: 352, t: 28, b: 30 };
 
     const allV = series.flatMap(s => s.pts.map(q => q[1]));
     const lo = Math.floor((Math.min(...allV) - 60) / 400) * 400;
@@ -367,7 +362,7 @@ function renderWeeklyHtml(payload, assets) {
       const last = s.pts[s.pts.length - 1];
       return { s, rawY: Y(last[1]), y: Y(last[1]), lastV: last[1] };
     }).sort((a, b) => a.rawY - b.rawY);
-    const MIN_GAP = 32;
+    const MIN_GAP = 27;
     for (let pass = 0; pass < 18; pass++) {
       for (let i = 1; i < labels.length; i++) {
         const diff = labels[i].y - labels[i - 1].y;
@@ -377,34 +372,34 @@ function renderWeeklyHtml(payload, assets) {
           labels[i].y += push;
         }
       }
-      labels.forEach(l => { l.y = Math.max(wpad.t + 8, Math.min(WH - wpad.b - 8, l.y)); });
+      labels.forEach(l => { l.y = Math.max(wpad.t + 6, Math.min(WH - wpad.b - 6, l.y)); });
     }
 
-    const W_COL_G = WW;            // 656
-    const W_COL_D = WW - 52;       // 604
-    const W_COL_T = WW - 128;      // 528
-    const W_TX = WW - wpad.r + 16; // 328
+    const W_COL_G = WW;            // 820
+    const W_COL_D = WW - 48;       // 772
+    const W_COL_T = WW - 118;      // 702
+    const W_TX = WW - wpad.r + 18; // 486
 
     const colDeltaLbl = payload.trend_col_delta || '7일 변동';
     const colGamesLbl = payload.trend_col_games || '7일';
     const wHeaders = `
-      <text x="${W_TX + 9}" y="${wpad.t - 12}" fill="#636C80" font-size="12" font-weight="600">소환사</text>
-      <text x="${W_COL_T}" y="${wpad.t - 12}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">현재</text>
-      <text x="${W_COL_D}" y="${wpad.t - 12}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">${esc(colDeltaLbl)}</text>
-      <text x="${W_COL_G}" y="${wpad.t - 12}" text-anchor="end" fill="#636C80" font-size="12" font-weight="600">${esc(colGamesLbl)}</text>
+      <text x="${W_TX + 9}" y="${wpad.t - 12}" fill="#555E70" font-size="11" font-weight="600">소환사</text>
+      <text x="${W_COL_T}" y="${wpad.t - 12}" text-anchor="end" fill="#555E70" font-size="11" font-weight="600">현재</text>
+      <text x="${W_COL_D}" y="${wpad.t - 12}" text-anchor="end" fill="#555E70" font-size="11" font-weight="600">${esc(colDeltaLbl)}</text>
+      <text x="${W_COL_G}" y="${wpad.t - 12}" text-anchor="end" fill="#555E70" font-size="11" font-weight="600">${esc(colGamesLbl)}</text>
     `;
 
     const wGrid = yTicks.map(v => {
       const y = Y(v).toFixed(1);
       const major = v % 400 === 0;
       return `<line x1="${wpad.l}" y1="${y}" x2="${WW - wpad.r}" y2="${y}" stroke="${major ? '#222836' : '#151922'}" stroke-width="1" ${major ? '' : 'stroke-dasharray="2,3"'}/>
-        ${major ? `<text x="${wpad.l - 8}" y="${(+y + 4.5).toFixed(1)}" text-anchor="end" fill="#7A8498" font-size="12" font-weight="600">${tierAxisLabel(v)}</text>` : ''}`;
+        ${major ? `<text x="${wpad.l - 10}" y="${(+y + 4).toFixed(1)}" text-anchor="end" fill="#707A8E" font-size="11.5" font-weight="600">${tierAxisLabel(v)}</text>` : ''}`;
     }).join('\n');
 
     const wXAxis = (payload.wk_ticks || []).map(t => {
       const x = X(t.ts).toFixed(1);
       return `<line x1="${x}" y1="${wpad.t}" x2="${x}" y2="${WH - wpad.b}" stroke="#151922" stroke-width="1"/>
-        <text x="${x}" y="${WH - 8}" text-anchor="middle" fill="#6E778B" font-size="12" font-weight="500">${esc(t.lbl)}</text>`;
+        <text x="${x}" y="${WH - 8}" text-anchor="middle" fill="#636B7D" font-size="11.5" font-weight="500">${esc(t.lbl)}</text>`;
     }).join('\n');
 
     const wLines = series.map(s => {
@@ -415,18 +410,18 @@ function renderWeeklyHtml(payload, assets) {
       }).join(' ');
       const last = s.pts[s.pts.length - 1];
       const wkAct = (s.p.wk_games || 0) > 0;
-      return `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${wkAct ? 2.4 : 1.6}" ${wkAct ? '' : 'stroke-dasharray="4,3"'} stroke-linejoin="round" stroke-linecap="round" opacity="${wkAct ? '0.94' : '0.48'}"/>
-        <circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="${wkAct ? 3.8 : 2.8}" fill="${s.col}" opacity="${wkAct ? '1' : '0.55'}"/>`;
+      return `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${wkAct ? 2.2 : 1.5}" ${wkAct ? '' : 'stroke-dasharray="4,3"'} stroke-linejoin="round" stroke-linecap="round" opacity="${wkAct ? '0.92' : '0.45'}"/>
+        <circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="${wkAct ? 3.4 : 2.6}" fill="${s.col}" opacity="${wkAct ? '1' : '0.55'}"/>`;
     }).join('\n');
 
     const lpColW = Math.max(
-      36,
+      33,
       ...labels.map(l => {
         const sp = fmtShortParts(l.lastV, l.s.p.league && l.s.p.league.tier);
-        return Math.ceil(textW(sp.lp, 13)) + 5;
+        return Math.ceil(textW(sp.lp, 12)) + 5;
       })
     );
-    const nameMaxW = (W_COL_T - lpColW - 28) - (W_TX + 9);
+    const nameMaxW = (W_COL_T - lpColW - 26) - (W_TX + 9);
     const wLabels = labels.map(l => {
       const lx = WW - wpad.r;
       const p = l.s.p;
@@ -435,30 +430,30 @@ function renderWeeklyHtml(payload, assets) {
       let dlTxt = '—', dlCol = '#454D5E', dlW = 400;
       if (dl != null && dl !== 0) {
         dlTxt = (dl > 0 ? '+' : '') + dl + 'LP';
-        dlCol = dl > 0 ? '#4CC989' : '#E8666A';
-        dlW = 700;
+        dlCol = dl > 0 ? '#48BF82' : '#E25E62';
+        dlW = 600;
       } else if (wkAct) {
         dlTxt = '0LP';
-        dlCol = '#8E97A8';
+        dlCol = '#858E9F';
         dlW = 500;
       }
       const leader = Math.abs(l.y - l.rawY) > 2
-        ? `<path d="M${(lx + 4).toFixed(1)},${l.rawY.toFixed(1)} L${(lx + 8).toFixed(1)},${l.rawY.toFixed(1)} L${(lx + 11).toFixed(1)},${l.y.toFixed(1)}" fill="none" stroke="${l.s.col}" stroke-opacity="0.48" stroke-width="1.2"/>`
-        : `<line x1="${(lx + 4).toFixed(1)}" y1="${l.y.toFixed(1)}" x2="${(lx + 10).toFixed(1)}" y2="${l.y.toFixed(1)}" stroke="${l.s.col}" stroke-opacity="0.38" stroke-width="1.2"/>`;
+        ? `<path d="M${(lx + 4).toFixed(1)},${l.rawY.toFixed(1)} L${(lx + 9).toFixed(1)},${l.rawY.toFixed(1)} L${(lx + 13).toFixed(1)},${l.y.toFixed(1)}" fill="none" stroke="${l.s.col}" stroke-opacity="0.48" stroke-width="1.1"/>`
+        : `<line x1="${(lx + 4).toFixed(1)}" y1="${l.y.toFixed(1)}" x2="${(lx + 12).toFixed(1)}" y2="${l.y.toFixed(1)}" stroke="${l.s.col}" stroke-opacity="0.38" stroke-width="1"/>`;
       const fullId = p.id || p.name || '';
       const hi = fullId.indexOf('#');
       const baseName = hi >= 0 ? fullId.slice(0, hi) : (p.name || fullId);
       const tagStr = hi >= 0 ? fullId.slice(hi) : '';
-      const tagW = tagStr ? textW(' ' + tagStr, 11) : 0;
-      const dispName = truncName(baseName, Math.max(48, nameMaxW - tagW), 13.5);
+      const tagW = tagStr ? textW(' ' + tagStr, 10.5) : 0;
+      const dispName = truncName(baseName, Math.max(48, nameMaxW - tagW), 12.5);
       const sp = fmtShortParts(l.lastV, p.league && p.league.tier);
       return `${leader}
-        <circle cx="${W_TX}" cy="${l.y.toFixed(1)}" r="3.5" fill="${l.s.col}" opacity="${wkAct ? '1' : '0.55'}"/>
-        <text x="${W_TX + 9}" y="${(l.y + 4.8).toFixed(1)}" fill="${wkAct ? '#EFF2F7' : '#A0A8B8'}" font-size="13.5" font-weight="${wkAct ? 600 : 500}">${esc(dispName)}${tagStr ? `<tspan fill="${wkAct ? '#6C768C' : '#525B6E'}" font-size="11" font-weight="500"> ${esc(tagStr)}</tspan>` : ''}</text>
-        <text x="${W_COL_T - lpColW}" y="${(l.y + 4.8).toFixed(1)}" text-anchor="end" fill="#959EB0" font-size="13" font-weight="500">${esc(sp.tier)}</text>
-        <text x="${W_COL_T}" y="${(l.y + 4.8).toFixed(1)}" text-anchor="end" fill="#959EB0" font-size="13" font-weight="500">${esc(sp.lp)}</text>
-        <text x="${W_COL_D}" y="${(l.y + 4.8).toFixed(1)}" text-anchor="end" fill="${dlCol}" font-size="13" font-weight="${dlW}">${dlTxt}</text>
-        <text x="${W_COL_G}" y="${(l.y + 4.8).toFixed(1)}" text-anchor="end" fill="${wkAct ? '#B4BCCB' : '#5D6679'}" font-size="13" font-weight="500">${wkAct ? p.wk_games + '판' : '—'}</text>`;
+        <circle cx="${W_TX}" cy="${l.y.toFixed(1)}" r="3.2" fill="${l.s.col}" opacity="${wkAct ? '1' : '0.55'}"/>
+        <text x="${W_TX + 9}" y="${(l.y + 4.3).toFixed(1)}" fill="${wkAct ? '#ECEFF4' : '#9AA2B2'}" font-size="12.5" font-weight="${wkAct ? 600 : 500}">${esc(dispName)}${tagStr ? `<tspan fill="${wkAct ? '#636D82' : '#4C5466'}" font-size="10.5" font-weight="500"> ${esc(tagStr)}</tspan>` : ''}</text>
+        <text x="${W_COL_T - lpColW}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="#8E96A7" font-size="12" font-weight="500">${esc(sp.tier)}</text>
+        <text x="${W_COL_T}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="#8E96A7" font-size="12" font-weight="500">${esc(sp.lp)}</text>
+        <text x="${W_COL_D}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="${dlCol}" font-size="12" font-weight="${dlW}">${dlTxt}</text>
+        <text x="${W_COL_G}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="${wkAct ? '#AEB5C4' : '#555E70'}" font-size="12" font-weight="500">${wkAct ? p.wk_games + '판' : '—'}</text>`;
     }).join('\n');
 
     chartBlock = `<div class="chart"><svg viewBox="0 0 ${WW} ${WH}" width="${WW}" height="${WH}">${wXAxis}${wGrid}${wHeaders}${wLines}${wLabels}</svg></div>`;
@@ -471,33 +466,33 @@ function renderWeeklyHtml(payload, assets) {
   const bestWk = ranked.filter(p => p.wk_delta != null).sort((a, b) => b.wk_delta - a.wk_delta)[0];
   const mostWk = ranked.filter(p => (p.wk_games || 0) > 0).sort((a, b) => b.wk_games - a.wk_games)[0];
 
-  const trendTitle = payload.trend_title || `TFT 시즌 ${payload.set_num} 주간 티어 변동`;
+  const trendTitle = payload.trend_title || `TFT 시즌 ${payload.set_num} 7일 티어 변동`;
   const trendSumPrefix = payload.trend_sum_prefix || '7일 랭크';
-  const trendBestLbl = payload.trend_best_label || '주간 상승';
+  const trendBestLbl = payload.trend_best_label || '7일 상승';
 
   const ftParts = [];
   if (bestWk) ftParts.push(`${esc(trendBestLbl)} <b>${esc(bestWk.name)}</b> ${bestWk.wk_delta >= 0 ? '+' : ''}${bestWk.wk_delta}LP`);
-  if (mostWk) ftParts.push(`최다 <b>${esc(mostWk.name)}</b> ${mostWk.wk_games}판`);
+  if (mostWk) ftParts.push(`최다 플레이 <b>${esc(mostWk.name)}</b> ${mostWk.wk_games}판`);
 
   const metaSeason = trendTitle.includes('시즌') ? '' : ` · 시즌 ${esc(payload.set_num)}`;
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 ${assets.fontCss}
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #101217; color: #ECEFF4; font-family: 'Pretendard', sans-serif; -webkit-font-smoothing: antialiased; width: ${CARD_W}px; }
-.card { background: #101217; border: 1px solid #1E232E; border-radius: 10px; padding: 20px 22px 17px; }
-.hd { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 13px; border-bottom: 1px solid #1C202A; }
-.hd-l { display: flex; align-items: baseline; gap: 9px; }
-.hd h1 { font-size: 20.5px; font-weight: 700; letter-spacing: -0.025em; color: #F2F4F8; }
+.card { background: #101217; border: 1px solid #1E232E; border-radius: 10px; padding: 24px 30px 20px; }
+.hd { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #1C202A; }
+.hd-l { display: flex; align-items: baseline; gap: 10px; }
+.hd h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.025em; color: #F2F4F8; }
 .hd .meta { font-size: 13.5px; font-weight: 500; color: #7C8496; }
-.hd .sum { font-size: 14px; font-weight: 600; color: #AEB5C4; font-variant-numeric: tabular-nums; }
+.hd .sum { font-size: 13.5px; font-weight: 600; color: #AEB5C4; font-variant-numeric: tabular-nums; }
 .hd .sum b { color: #ECEFF4; font-weight: 700; }
-.chart { padding: 10px 0 4px; }
+.chart { padding: 12px 0 4px; }
 svg { display: block; width: ${INNER_W}px; font-family: 'Pretendard', sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; text-rendering: geometricPrecision; }
-.empty { padding: 36px 0; text-align: center; font-size: 14px; color: #7C8496; }
-.sep { margin: 0 7px; color: #353C4B; }
-.ft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 12px; border-top: 1px solid #1C202A; font-size: 12.5px; color: #7C8496; font-variant-numeric: tabular-nums; }
+.empty { padding: 36px 0; text-align: center; font-size: 13.5px; color: #7C8496; }
+.sep { margin: 0 9px; color: #353C4B; }
+.ft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 13px; border-top: 1px solid #1C202A; font-size: 12.5px; color: #7C8496; font-variant-numeric: tabular-nums; }
 .ft b { color: #CFD6E2; font-weight: 600; }
-.ft .src { color: #5F687A; }
+.ft .src { color: #586071; }
 </style></head><body>
 <div class="card">
   <div class="hd">
@@ -507,7 +502,7 @@ svg { display: block; width: ${INNER_W}px; font-family: 'Pretendard', sans-serif
   ${chartBlock}
   <div class="ft">
     <div>${ftParts.join('<span class="sep">·</span>')}</div>
-    <div class="src">${esc(payload.time_label)} 기준 · 롤체지지</div>
+    <div class="src">${esc(payload.time_label)} 기준 · 출처 롤체지지</div>
   </div>
 </div>
 </body></html>`;

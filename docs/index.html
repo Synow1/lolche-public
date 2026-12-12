@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612121039">
+<meta name="lolche-web" content="202612122252">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -44,7 +44,7 @@
   :root:not([data-theme="light"]) {
     /* Dark mode 3-step elevation: Level 0(#080B12) -> Level 1(#101521) -> Level 2(#161D2E) */
     --bg: #080B12; --surface: #101521; --elev2: #161D2E; --sunk: #0C101A; --raise: #161D2E;
-    --ink: #F1F5F9; --muted: #8B95A8; --line: #1A2233;
+    --ink: #F1F5F9; --muted: #A0ABBE; --line: #1A2233;
     --border-subtle: rgba(255,255,255,.06); --border-elev2: rgba(255,255,255,.08);
     --hl: inset 0 1px 0 rgba(255,255,255,.075);
     --shadow: var(--hl), 0 10px 28px rgba(0,0,0,.38);
@@ -60,7 +60,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #080B12; --surface: #101521; --elev2: #161D2E; --sunk: #0C101A; --raise: #161D2E;
-  --ink: #F1F5F9; --muted: #8B95A8; --line: #1A2233;
+  --ink: #F1F5F9; --muted: #A0ABBE; --line: #1A2233;
   --border-subtle: rgba(255,255,255,.06); --border-elev2: rgba(255,255,255,.08);
   --hl: inset 0 1px 0 rgba(255,255,255,.075);
   --shadow: var(--hl), 0 10px 28px rgba(0,0,0,.38);
@@ -757,7 +757,8 @@ h3 .tfa-trend { margin-left: 6px; vertical-align: -2px; }
 .tfa-gap { margin-top: 6px; }
 .gd-aug.tfa-main { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .tfa-rar button[data-r="실버"] { border-color: #b8c1cb; } .tfa-rar button[data-r="골드"] { border-color: #e6b851; } .tfa-rar button[data-r="프리즘"] { border-color: #c79bff; }
-.tfa-rar button[data-r].on { color: #1d2a22; border-color: transparent; }
+.tfa-rar button[data-r=""].on { color: var(--on-ink); }
+.tfa-rar button[data-r]:not([data-r=""]).on { color: #1d2a22; border-color: transparent; }
 .tfa-rar button[data-r="실버"].on { background: #b8c1cb; } .tfa-rar button[data-r="골드"].on { background: #e6b851; }
 .tfa-rar button[data-r="프리즘"].on { background: linear-gradient(120deg, #8fe0ff, #c79bff 50%, #ff9fd6); }
 /* 증강 티어 목록 */
@@ -774,7 +775,8 @@ h3 .tfa-trend { margin-left: 6px; vertical-align: -2px; }
 .rar[data-r="실버"], #ag-rar button[data-r="실버"].on { background: #b8c1cb; }
 .rar[data-r="골드"], #ag-rar button[data-r="골드"].on { background: #e6b851; }
 .rar[data-r="프리즘"], #ag-rar button[data-r="프리즘"].on { background: linear-gradient(120deg, #8fe0ff, #c79bff 50%, #ff9fd6); }
-#ag-rar button[data-r].on { color: #1d2a22; border-color: transparent; }
+#ag-rar button[data-r=""].on { color: var(--on-ink); }
+#ag-rar button[data-r]:not([data-r=""]).on { color: #1d2a22; border-color: transparent; }
 #ag-rar button[data-r="실버"] { border-color: #b8c1cb; } #ag-rar button[data-r="골드"] { border-color: #e6b851; } #ag-rar button[data-r="프리즘"] { border-color: #c79bff; }
 /* 증강 아이콘을 게임처럼 등급 색으로: 원본은 전부 보라색이라 필터로 바꾼다 */
 img[data-r="실버"] { filter: grayscale(1) brightness(1.55) contrast(1.15); }
@@ -1243,6 +1245,17 @@ img[data-r="프리즘"] { filter: saturate(1.3) brightness(1.1) hue-rotate(-25de
 .dk-sm-u img[data-c="2"] { border-color: var(--c2); } .dk-sm-u img[data-c="3"] { border-color: var(--c3); } .dk-sm-u img[data-c="4"] { border-color: var(--c4); } .dk-sm-u img[data-c="5"] { border-color: var(--c5); }
 .dk-sm-ft { margin: 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
 
+
+/* 좁은 화면에서는 난이도와 선택률을 각각 한 덩어리로 줄바꿈한다. */
+@media (max-width: 1023px) {
+  #mt-rows .dk-sub { white-space: normal; word-break: keep-all; }
+  #mt-rows .dk-sub .dk-pl { display: inline-block; white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  #mt-rows .dk-meta { gap: 4px; }
+  #mt-rows .dk-sub .stc { padding-inline: 3px; }
+  #mt-rows .dk-pwchip { padding-inline: 3px; }
+}
 /* 랭킹 */
 .tiles.rk-cut { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tiles.rk-cut .tile b { font-size: var(--fs-xl); }
@@ -2568,6 +2581,67 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 .dk-xgo { flex: none; white-space: nowrap; font-size: var(--fs-xs); font-weight: 800; color: var(--accent2); }
 
 
+/* 휴대폰: 목록과 배치에 공간을 양보하고, 부가 기능은 그 자리에서 펼친다. */
+.hm-expand { display: none; }
+@media (max-width: 1023px) {
+  body:not(.overlay) { --r-card: 14px; --shadow: 0 2px 8px rgba(0,0,0,.09); }
+  body:not(.overlay)::after { display: none; }
+  body:not(.overlay) .appbar { background: var(--bg); }
+  body:not(.overlay) .ab-btn { box-shadow: none; border-color: transparent; background: var(--surface); width: 38px; height: 38px; }
+  body:not(.overlay) .bnav { left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--surface); box-shadow: none; }
+  body:not(.overlay) .bnav a { height: 56px; gap: 3px; }
+  body:not(.overlay) .bnav a.on::before { display: none; }
+  body:not(.overlay) .bnav a.on svg { transform: none; }
+  body:not(.overlay) .seg { margin-top: 0; margin-bottom: 9px; }
+  body:not(.overlay) .seg a { font-size: var(--fs-m); min-height: 36px; box-shadow: none; }
+  body:not(.overlay) :is(.mt-chips button,.ag-card,.it-row,.mt-row,.fr-card,.pwc,.esp-card,.note,.stage,.tbl,.codebtn,.s19-uc,.s19-tc,.rk-gm) { box-shadow: none; }
+  body:not(.overlay) .mt-upd { font-size: var(--fs-s); line-height: 1.45; }
+  body:not(.overlay) :is(.mt-chips,.lvtabs) { scroll-padding-inline: 6px; }
+  body:not(.overlay) #hm-s19 { padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; }
+  body:not(.overlay) :is(.hm-prism,.hm-sub) { display: none; }
+  body:not(.overlay) .hm-hero-in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
+  body:not(.overlay) .hm-top { grid-column: 1/-1; margin: 0; }
+  body:not(.overlay) .hm-tag { padding: 0; color: var(--muted); background: none; font-size: var(--fs-s); }
+  body:not(.overlay) .hm-title { font-size: 20px; }
+  body:not(.overlay) .hm-enter { background: none; padding: 0 4px; min-height: 38px; color: var(--accent); box-shadow: none; }
+  body:not(.overlay) .hm-expand { display: flex; align-items: center; min-height: 38px; border: 0; border-radius: 10px; padding: 0 10px; font: 600 var(--fs-s) var(--body); color: var(--ink); background: var(--raise); }
+  .hm-expand::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid; border-bottom: 1.5px solid; margin: -3px 2px 0 9px; transform: rotate(45deg); }
+  .hm-expand[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 3px; }
+  body:not(.overlay) .hm-expand[aria-expanded=false] ~ :is(.hm-kpi,.hm-pills) { display: none; }
+  body:not(.overlay) .hm-kpi { grid-column: 1/-1; margin: 2px 0; }
+  body:not(.overlay) .hm-pills { grid-column: 1/-1; display: grid; grid-template-columns: repeat(3,1fr); }
+  body:not(.overlay) .hm-pills > * { display: flex; align-items: center; justify-content: center; padding: 10px 0; color: var(--ink); background: var(--surface); border-color: var(--line); border-radius: 9px; }
+  body:not(.overlay) .hm-searchbar { margin: 9px 0 0; }
+  body:not(.overlay) .hm-block { margin-top: 17px; }
+
+  body:not(.overlay):has(.deck-seg.in-view) #ab-deck-sw { display: none; }
+  body:not(.overlay) .deck-tfa-fab { position: static; margin: 12px auto; box-shadow: none; }
+  body:not(.overlay) .dk-hero { padding: 10px 12px; gap: 10px; border-radius: 14px; background: var(--surface); box-shadow: none; }
+  body:not(.overlay) .dk-hero .art { display: none; }
+  body:not(.overlay) .dk-hero h3 { font-size: 20px; margin: 3px 0; }
+  body:not(.overlay) .dk-hero :is(.dk-mc,.dk-hex) { width: 56px; height: 62px; }
+  body:not(.overlay) .dk-kpi { background: var(--surface); border-radius: 12px; gap: 0; margin: 8px 0 12px; }
+  body:not(.overlay) .dk-kpi > div { background: none; box-shadow: none; text-align: center; padding: 9px 2px; border: none; }
+  body:not(.overlay) .mt-first-board { margin-bottom: 14px; }
+  body:not(.overlay) .mt-first-board .mt-legend { font-size: var(--fs-s); }
+  body:not(.overlay) .mt-first-board .mt-sec { margin-top: 12px; }
+  body:not(.overlay) .lvtabs button { min-width: 40px; padding-inline: 3px; }
+  body:not(.overlay) :is(.dk-kpi,.dk-kpi2) .dk-op { text-shadow: none; }
+  body:not(.overlay) .rr-sctl button { width: 36px; height: 36px; }
+  body:not(.overlay) .more-row { padding-block: 11px; }
+  body:not(.overlay) .more-row span { font-size: var(--fs-s); }
+  body:not(.overlay) .s19-hero { padding: 10px 12px; background: var(--surface); border-radius: 14px; box-shadow: none; }
+  body:not(.overlay) .s19-hero-t b { font-size: 18px; }
+  body:not(.overlay) .s19-hero-m { margin-top: 4px; }
+  body:not(.overlay) .s19-seg button { min-height: 36px; }
+  body:not(.overlay) #tb-copy:disabled { background: var(--raise); color: var(--muted); box-shadow: none; }
+  body:not(.overlay) #ag-cmp { background: var(--surface); padding: 11px; border-radius: 14px; }
+  body:not(.overlay) #ag-cmp-st { gap: 3px; }
+  body:not(.overlay) #ag-cmp-st button { padding: 4px 8px; min-height: 34px; }
+  body:not(.overlay) #ag-list .ag-card { padding: 2px 2px 2px 5px; }
+  body:not(.overlay) #ag-list .ag-add { width: 36px; height: 36px; border-radius: 8px; font-size: 17px; margin-left: 1px; }
+  body:not(.overlay) #ag-list .ag-add.on { background: var(--on-bg); color: var(--on-ink); }
+}
 /* ===== PC 웹 · 데스크톱 반응형 (1024px 이상) ===== */
 .pc-side-extra { display: none; }
 .s19-hgrid { display: contents; }
@@ -3241,6 +3315,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
         </div>
         <button type="button" class="hm-enter" id="hm-s19-go">도감 열기</button>
       </div>
+      <button type="button" class="hm-expand" aria-expanded="false" aria-controls="hm-s19-kpi hm-s19-pills">바로가기</button>
       <div class="hm-kpi" id="hm-s19-kpi"></div>
       <div class="hm-pills" id="hm-s19-pills">
         <a href="#meta" class="hi">메타 덱</a>
@@ -3258,7 +3333,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 
   <button type="button" class="hm-searchbar" id="hm-search-trig">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 4.3 4.3"/></svg>
-    <span>19시즌 덱·챔피언·해금·시너지·아이템 통합 검색</span>
+    <span>덱·챔피언·해금·시너지·아이템 검색</span>
     <kbd>검색</kbd>
   </button>
 
@@ -3856,7 +3931,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     <div class="ag-cmp-out" id="ag-cmp-out"></div>
   </div>
   <div class="ag-tools">
-    <input id="ag-q" type="search" placeholder="증강 검색" autocomplete="off" aria-label="증강 찾기">
+    <input id="ag-q" type="search" placeholder="티어표에서 증강 찾기" autocomplete="off" aria-label="증강 찾기">
     <div class="mt-chips" id="ag-rar" role="group" aria-label="등급">
       <button type="button" data-r="" class="on">전체</button><button type="button" data-r="실버">실버</button><button type="button" data-r="골드">골드</button><button type="button" data-r="프리즘">프리즘</button>
     </div>
@@ -6495,8 +6570,14 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var smBox = smeechRouteBox(detailBoard);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    A.appendChild(levelBoards(dv, d));
-    A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
+    // 폰은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
+    var boardHost = A;
+    if (!wide && !OVERLAY) {
+      boardHost = el("div", "mt-first-board");
+      box.insertBefore(boardHost, (st || head).nextSibling);
+    }
+    boardHost.appendChild(levelBoards(dv, d));
+    boardHost.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
     // 추천 증강: 프리즘·골드·실버 3개씩. 롤체지지 가이드 픽(★)이 먼저, 다음은 MetaTFT 프로 가이드 등급 또는 이 덱 시너지 증강
     // 롤체지지 가이드 공략 원문 (scripts/build_guides.py parse_guide)
     var GD = v.gd || null;
@@ -6568,7 +6649,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
         });
         sb.appendChild(row);
       });
-      A.appendChild(sb);
+      boardHost.appendChild(sb);
     }
     if (GD && GD.items && GD.items.length) {  // 롤체지지 가이드: 챔피언별 주요·대체 아이템
       var si = sec("아이템 공략", "출처 롤체지지");
@@ -8213,7 +8294,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     if (clr) clr.hidden = !agCmpList.length;
     out.innerHTML = "";
     if (!agCmpList.length) {
-      out.appendChild(el("p", "sub ag-cmp-hint", "실전에서 뜬 증강 3개를 검색하거나 아래 목록의 + 버튼을 눌러 시점별 등급과 어울리는 덱을 비교해 보세요"));
+      out.appendChild(el("p", "sub ag-cmp-hint", "목록에서 +를 눌러도 비교할 수 있어요"));
       return;
     }
     var scores = agCmpList.map(function (n) { return agCmpScore(n, agCmpStage); });
@@ -8978,7 +9059,13 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
         }).catch(function () { rkTopsPages[dp] = 0; });
       }
       btn.hidden = rkRows.length >= (d.meta ? d.meta.total : 1000); btn.disabled = false; btn.textContent = "50명 더 보기";
-    }).catch(function (e) { btn.disabled = false; btn.textContent = "다시 시도"; document.getElementById("rk-note").textContent = "불러오지 못했어요"; });
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = "다시 시도";
+      document.getElementById("rk-note").textContent = "불러오지 못했어요";
+      var wait = document.querySelector("#rk-rows > .sub");
+      if (wait && wait.textContent === "불러오는 중") wait.textContent = "연결을 확인하고 다시 시도해 주세요";
+    });
   }
 
   // 한국 랭킹은 탭을 열 때와 보고 있는 동안 3분마다 다시 받는다 (받아둔 쪽수 그대로, 스크롤 유지)
@@ -10005,7 +10092,7 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
   function deckPwChip(dp) {
     var mn = deckPwMain(dp); if (!mn) return null;
     var s = dp.std, c = dp.cap, e = dp.emp;
-    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred, mn.pw), mn.lab + " " + mn.pw);
+    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred, mn.pw), (mn.src === "g" ? "덱파워" : mn.lab) + " " + mn.pw);
     var tip = (mn.src === "g" ? "순방 판 덱파워 " + mn.pw + " (이 덱으로 4등 안에 든 실제 " + mn.n + "판 중앙값) · " : "") + "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
     if (c && c.pw != null) tip += " · 현실 고점 " + c.pw + " (" + c.lv + "렙)";
     if (e && e.n >= 10) tip += " · 실전 완성 " + e.med + "~" + e.p75 + " (" + e.n + "판)";
@@ -14171,6 +14258,10 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
   }
 
   function homeInit() {
+    var expand = document.querySelector("#home .hm-expand");
+    expand.addEventListener("click", function () {
+      expand.setAttribute("aria-expanded", String(expand.getAttribute("aria-expanded") !== "true"));
+    });
     var go = document.getElementById("hm-s19-go");
     if (go) go.addEventListener("click", function () { s19Jump("units"); });
     document.querySelectorAll("#home [data-s19]").forEach(function (b) {
@@ -14912,6 +15003,8 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     if (fab) {
       fab.hidden = !isMT;
       if (isMT) {
+        // 목록 끝에서도 바로 전환하되 마지막 덱이나 상세 배치도를 가리지 않는다.
+        if (!OVERLAY) document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
         fab.dataset.to = id === "meta" ? "tfa" : "meta";
         fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg><span>' + (id === "meta" ? "아카데미" : "메타 덱") + '</span>';
       }
@@ -14936,6 +15029,15 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
   document.querySelectorAll("#ab-deck-sw button").forEach(function (b) {
     b.addEventListener("click", function () { goTab(b.dataset.to); });
   });
+  // 목록의 탭이 화면 위로 사라졌을 때만 상단 전환기를 노출한다.
+  if (!OVERLAY && window.IntersectionObserver) {
+    var deckMenus = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        entry.target.classList.toggle("in-view", entry.isIntersecting);
+      });
+    }, { rootMargin: "-52px 0px 0px 0px" });
+    document.querySelectorAll("#meta .deck-seg, #tfa .deck-seg").forEach(function (menu) { deckMenus.observe(menu); });
+  }
   var _mtFab = document.getElementById("deck-tfa-fab");
   if (_mtFab) _mtFab.addEventListener("click", function () { if (_mtFab.dataset.to) goTab(_mtFab.dataset.to); });
   // 아래 탭·더보기·서브 전환·글 속 링크 모두 같은 탭 전환으로

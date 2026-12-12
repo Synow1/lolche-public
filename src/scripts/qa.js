@@ -239,6 +239,16 @@ function fresh(file, key, hours) {
       if (hasSoon && (!hmEsp || !hmEsp.vis || hmEsp.n < 1)) fail('홈(v3.9.0): 진행 중·예정 이스포츠 배너(#hm-esp-wrap)가 안 보임 ' + JSON.stringify(hmEsp));
     }
     {
+      const compact = await q(() => {
+        const toggle = document.querySelector('#home .hm-expand'), first = document.querySelector('#hm-decks .mt-row');
+        const shortcuts = document.getElementById('hm-s19-pills');
+        const folded = !shortcuts.offsetHeight;
+        toggle.click();
+        const expanded = shortcuts.offsetHeight > 0 && toggle.getAttribute('aria-expanded') === 'true';
+        toggle.click();
+        return folded && expanded && !shortcuts.offsetHeight && first && first.getBoundingClientRect().bottom < document.querySelector('.bnav').getBoundingClientRect().top;
+      });
+      if (!compact) fail('홈: 바로가기 접기·펼치기 또는 첫 덱 표시 오류');
       const navs = await q(() => [...document.querySelectorAll('.bnav a')].map(a => a.dataset.nav));
       if (!navs || navs.join(',') !== 'home,decks,stats,rank,more') fail('아래 메뉴: 5탭(home,decks,stats,rank,more)이 아님 (' + (navs || []).join(',') + ')');
       // 통계 묶음 (2026-12-05 사용자: "증강 티어를 도감보다 많이 보니까 통계 탭을 거기, 아이템 챔피언 증강"): 아래 메뉴 통계 → 증강부터, 위 탭 아이템·챔피언·증강·시너지
@@ -324,6 +334,10 @@ function fresh(file, key, hours) {
     }
     await go('meta'); await pg.waitForTimeout(400);
     await q(() => document.querySelector('#mt-rows .mt-row').click()); await pg.waitForTimeout(500);
+    if (!await q(() => {
+      const board = document.querySelector('#mt-detail .mt-first-board .hexboard');
+      return board && board.getBoundingClientRect().bottom < document.querySelector('.bnav').getBoundingClientRect().top;
+    })) fail('모바일 첫 덱 배치도가 첫 화면에 들어오지 않음');
     const kpi = await q(() => [...document.querySelectorAll('#mt-detail .dk-kpi > div')].map(x => x.textContent));
     if (kpi.length !== 4) notes.push('덱 상세: 숫자 칸이 4개가 아님 (통계 없는 추천 덱일 수 있음)');
     else if (!/선택률/.test(kpi[3])) fail('덱 상세: 넷째 칸이 선택률이 아님');
@@ -2482,8 +2496,11 @@ function fresh(file, key, hours) {
     const chipN = await pg.evaluate(() => document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwchip').length);
     if (chipN < 5) fail(`v3.12.0 메타 목록: 완성 덱파워 칩 ${chipN}개뿐`);
     { const want = Object.values(DP.meta || {}).filter(v => v.emp && v.emp.g != null).length;
-      const chips = await pg.evaluate(() => [...document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwchip')].map(x => x.textContent.trim()));
-      if (want >= 5 && chips.filter(t => /^순방 \d+$/.test(t)).length < 5) fail(`덱 목록: 대표 덱파워가 순방 판 기준이 아님 (${chips.slice(0, 4).join(', ')})`); }
+      const chips = await pg.evaluate(() => [...document.querySelectorAll('#mt-rows .mt-row.dk .dk-pwchip')].map(x => {
+        const match = x.title.match(/^순방 판 덱파워 (\d+) /);
+        return match && x.textContent.trim() === '덱파워 ' + match[1] ? x.textContent.trim() : '';
+      }));
+      if (want >= 5 && chips.filter(Boolean).length < 5) fail(`덱 목록: 대표 덱파워가 순방 판 기준이 아님 (${chips.slice(0, 4).join(', ')})`); }
     const hasOpt = await pg.evaluate(() => { const s = document.getElementById('mt-sort'); if (!s || ![...s.options].some(o => o.value === 'pw')) return false; s.value = 'pw'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; });
     if (!hasOpt) fail('v3.12.0 메타 정렬: 완성 덱파워순 옵션 없음');
     await pg.waitForTimeout(400);

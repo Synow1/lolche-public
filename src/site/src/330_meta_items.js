@@ -752,8 +752,14 @@
     var smBox = smeechRouteBox(detailBoard);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    A.appendChild(levelBoards(dv, d));
-    A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
+    // 폰은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
+    var boardHost = A;
+    if (!wide && !OVERLAY) {
+      boardHost = el("div", "mt-first-board");
+      box.insertBefore(boardHost, (st || head).nextSibling);
+    }
+    boardHost.appendChild(levelBoards(dv, d));
+    boardHost.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
     // 추천 증강: 프리즘·골드·실버 3개씩. 롤체지지 가이드 픽(★)이 먼저, 다음은 MetaTFT 프로 가이드 등급 또는 이 덱 시너지 증강
     // 롤체지지 가이드 공략 원문 (scripts/build_guides.py parse_guide)
     var GD = v.gd || null;
@@ -825,7 +831,7 @@
         });
         sb.appendChild(row);
       });
-      A.appendChild(sb);
+      boardHost.appendChild(sb);
     }
     if (GD && GD.items && GD.items.length) {  // 롤체지지 가이드: 챔피언별 주요·대체 아이템
       var si = sec("아이템 공략", "출처 롤체지지");

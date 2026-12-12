@@ -546,7 +546,7 @@
   function deckPwChip(dp) {
     var mn = deckPwMain(dp); if (!mn) return null;
     var s = dp.std, c = dp.cap, e = dp.emp;
-    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred, mn.pw), mn.lab + " " + mn.pw);
+    var sp = el("span", "dk-pwchip " + pwClsP(mn.pred, mn.pw), (mn.src === "g" ? "덱파워" : mn.lab) + " " + mn.pw);
     var tip = (mn.src === "g" ? "순방 판 덱파워 " + mn.pw + " (이 덱으로 4등 안에 든 실제 " + mn.n + "판 중앙값) · " : "") + "일반 완성 덱파워 " + s.pw + " (" + s.lv + "렙 · 일반 " + s.ni + "템 · 예상 " + s.pred.toFixed(1) + "등)";
     if (c && c.pw != null) tip += " · 현실 고점 " + c.pw + " (" + c.lv + "렙)";
     if (e && e.n >= 10) tip += " · 실전 완성 " + e.med + "~" + e.p75 + " (" + e.n + "판)";

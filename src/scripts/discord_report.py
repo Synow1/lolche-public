@@ -353,7 +353,7 @@ def main():
     raw_mode = args.mode
     is_kickoff = raw_mode == "kickoff"
     if raw_mode == "auto":
-        render_mode = "both" if (args.weekly_sunday and now_kst.weekday() == 6) else "daily"
+        render_mode = "both"
     elif is_kickoff:
         render_mode = "both"
     else:
@@ -517,7 +517,7 @@ def main():
     if render_mode in ("daily", "both"):
         files.append((f"tft_tier_{today_key}.png", out_dir / "daily.png"))
     if render_mode in ("weekly", "both"):
-        tag = f"tft_season{set_num}_trend_{today_key}.png" if is_kickoff else f"tft_weekly_{today_key}.png"
+        tag = f"tft_season{set_num}_trend_{today_key}.png" if is_kickoff else f"tft_7d_trend_{today_key}.png"
         files.append((tag, out_dir / "weekly.png"))
 
     if args.dry_run:

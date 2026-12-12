@@ -612,3 +612,64 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
 .dk-xgo { flex: none; white-space: nowrap; font-size: var(--fs-xs); font-weight: 800; color: var(--accent2); }
 
 
+/* 휴대폰: 목록과 배치에 공간을 양보하고, 부가 기능은 그 자리에서 펼친다. */
+.hm-expand { display: none; }
+@media (max-width: 1023px) {
+  body:not(.overlay) { --r-card: 14px; --shadow: 0 2px 8px rgba(0,0,0,.09); }
+  body:not(.overlay)::after { display: none; }
+  body:not(.overlay) .appbar { background: var(--bg); }
+  body:not(.overlay) .ab-btn { box-shadow: none; border-color: transparent; background: var(--surface); width: 38px; height: 38px; }
+  body:not(.overlay) .bnav { left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--surface); box-shadow: none; }
+  body:not(.overlay) .bnav a { height: 56px; gap: 3px; }
+  body:not(.overlay) .bnav a.on::before { display: none; }
+  body:not(.overlay) .bnav a.on svg { transform: none; }
+  body:not(.overlay) .seg { margin-top: 0; margin-bottom: 9px; }
+  body:not(.overlay) .seg a { font-size: var(--fs-m); min-height: 36px; box-shadow: none; }
+  body:not(.overlay) :is(.mt-chips button,.ag-card,.it-row,.mt-row,.fr-card,.pwc,.esp-card,.note,.stage,.tbl,.codebtn,.s19-uc,.s19-tc,.rk-gm) { box-shadow: none; }
+  body:not(.overlay) .mt-upd { font-size: var(--fs-s); line-height: 1.45; }
+  body:not(.overlay) :is(.mt-chips,.lvtabs) { scroll-padding-inline: 6px; }
+  body:not(.overlay) #hm-s19 { padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; }
+  body:not(.overlay) :is(.hm-prism,.hm-sub) { display: none; }
+  body:not(.overlay) .hm-hero-in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
+  body:not(.overlay) .hm-top { grid-column: 1/-1; margin: 0; }
+  body:not(.overlay) .hm-tag { padding: 0; color: var(--muted); background: none; font-size: var(--fs-s); }
+  body:not(.overlay) .hm-title { font-size: 20px; }
+  body:not(.overlay) .hm-enter { background: none; padding: 0 4px; min-height: 38px; color: var(--accent); box-shadow: none; }
+  body:not(.overlay) .hm-expand { display: flex; align-items: center; min-height: 38px; border: 0; border-radius: 10px; padding: 0 10px; font: 600 var(--fs-s) var(--body); color: var(--ink); background: var(--raise); }
+  .hm-expand::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid; border-bottom: 1.5px solid; margin: -3px 2px 0 9px; transform: rotate(45deg); }
+  .hm-expand[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 3px; }
+  body:not(.overlay) .hm-expand[aria-expanded=false] ~ :is(.hm-kpi,.hm-pills) { display: none; }
+  body:not(.overlay) .hm-kpi { grid-column: 1/-1; margin: 2px 0; }
+  body:not(.overlay) .hm-pills { grid-column: 1/-1; display: grid; grid-template-columns: repeat(3,1fr); }
+  body:not(.overlay) .hm-pills > * { display: flex; align-items: center; justify-content: center; padding: 10px 0; color: var(--ink); background: var(--surface); border-color: var(--line); border-radius: 9px; }
+  body:not(.overlay) .hm-searchbar { margin: 9px 0 0; }
+  body:not(.overlay) .hm-block { margin-top: 17px; }
+
+  body:not(.overlay):has(.deck-seg.in-view) #ab-deck-sw { display: none; }
+  body:not(.overlay) .deck-tfa-fab { position: static; margin: 12px auto; box-shadow: none; }
+  body:not(.overlay) .dk-hero { padding: 10px 12px; gap: 10px; border-radius: 14px; background: var(--surface); box-shadow: none; }
+  body:not(.overlay) .dk-hero .art { display: none; }
+  body:not(.overlay) .dk-hero h3 { font-size: 20px; margin: 3px 0; }
+  body:not(.overlay) .dk-hero :is(.dk-mc,.dk-hex) { width: 56px; height: 62px; }
+  body:not(.overlay) .dk-kpi { background: var(--surface); border-radius: 12px; gap: 0; margin: 8px 0 12px; }
+  body:not(.overlay) .dk-kpi > div { background: none; box-shadow: none; text-align: center; padding: 9px 2px; border: none; }
+  body:not(.overlay) .mt-first-board { margin-bottom: 14px; }
+  body:not(.overlay) .mt-first-board .mt-legend { font-size: var(--fs-s); }
+  body:not(.overlay) .mt-first-board .mt-sec { margin-top: 12px; }
+  body:not(.overlay) .lvtabs button { min-width: 40px; padding-inline: 3px; }
+  body:not(.overlay) :is(.dk-kpi,.dk-kpi2) .dk-op { text-shadow: none; }
+  body:not(.overlay) .rr-sctl button { width: 36px; height: 36px; }
+  body:not(.overlay) .more-row { padding-block: 11px; }
+  body:not(.overlay) .more-row span { font-size: var(--fs-s); }
+  body:not(.overlay) .s19-hero { padding: 10px 12px; background: var(--surface); border-radius: 14px; box-shadow: none; }
+  body:not(.overlay) .s19-hero-t b { font-size: 18px; }
+  body:not(.overlay) .s19-hero-m { margin-top: 4px; }
+  body:not(.overlay) .s19-seg button { min-height: 36px; }
+  body:not(.overlay) #tb-copy:disabled { background: var(--raise); color: var(--muted); box-shadow: none; }
+  body:not(.overlay) #ag-cmp { background: var(--surface); padding: 11px; border-radius: 14px; }
+  body:not(.overlay) #ag-cmp-st { gap: 3px; }
+  body:not(.overlay) #ag-cmp-st button { padding: 4px 8px; min-height: 34px; }
+  body:not(.overlay) #ag-list .ag-card { padding: 2px 2px 2px 5px; }
+  body:not(.overlay) #ag-list .ag-add { width: 36px; height: 36px; border-radius: 8px; font-size: 17px; margin-left: 1px; }
+  body:not(.overlay) #ag-list .ag-add.on { background: var(--on-bg); color: var(--on-ink); }
+}

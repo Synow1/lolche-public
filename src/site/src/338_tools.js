@@ -95,7 +95,7 @@
     if (clr) clr.hidden = !agCmpList.length;
     out.innerHTML = "";
     if (!agCmpList.length) {
-      out.appendChild(el("p", "sub ag-cmp-hint", "실전에서 뜬 증강 3개를 검색하거나 아래 목록의 + 버튼을 눌러 시점별 등급과 어울리는 덱을 비교해 보세요"));
+      out.appendChild(el("p", "sub ag-cmp-hint", "목록에서 +를 눌러도 비교할 수 있어요"));
       return;
     }
     var scores = agCmpList.map(function (n) { return agCmpScore(n, agCmpStage); });

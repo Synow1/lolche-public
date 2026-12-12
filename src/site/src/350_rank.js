@@ -168,7 +168,13 @@
         }).catch(function () { rkTopsPages[dp] = 0; });
       }
       btn.hidden = rkRows.length >= (d.meta ? d.meta.total : 1000); btn.disabled = false; btn.textContent = "50명 더 보기";
-    }).catch(function (e) { btn.disabled = false; btn.textContent = "다시 시도"; document.getElementById("rk-note").textContent = "불러오지 못했어요"; });
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = "다시 시도";
+      document.getElementById("rk-note").textContent = "불러오지 못했어요";
+      var wait = document.querySelector("#rk-rows > .sub");
+      if (wait && wait.textContent === "불러오는 중") wait.textContent = "연결을 확인하고 다시 시도해 주세요";
+    });
   }
 
   // 한국 랭킹은 탭을 열 때와 보고 있는 동안 3분마다 다시 받는다 (받아둔 쪽수 그대로, 스크롤 유지)

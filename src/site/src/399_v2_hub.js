@@ -194,6 +194,10 @@
   }
 
   function homeInit() {
+    var expand = document.querySelector("#home .hm-expand");
+    expand.addEventListener("click", function () {
+      expand.setAttribute("aria-expanded", String(expand.getAttribute("aria-expanded") !== "true"));
+    });
     var go = document.getElementById("hm-s19-go");
     if (go) go.addEventListener("click", function () { s19Jump("units"); });
     document.querySelectorAll("#home [data-s19]").forEach(function (b) {

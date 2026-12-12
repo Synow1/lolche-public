@@ -33,7 +33,7 @@
   :root:not([data-theme="light"]) {
     /* Dark mode 3-step elevation: Level 0(#080B12) -> Level 1(#101521) -> Level 2(#161D2E) */
     --bg: #080B12; --surface: #101521; --elev2: #161D2E; --sunk: #0C101A; --raise: #161D2E;
-    --ink: #F1F5F9; --muted: #8B95A8; --line: #1A2233;
+    --ink: #F1F5F9; --muted: #A0ABBE; --line: #1A2233;
     --border-subtle: rgba(255,255,255,.06); --border-elev2: rgba(255,255,255,.08);
     --hl: inset 0 1px 0 rgba(255,255,255,.075);
     --shadow: var(--hl), 0 10px 28px rgba(0,0,0,.38);
@@ -49,7 +49,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #080B12; --surface: #101521; --elev2: #161D2E; --sunk: #0C101A; --raise: #161D2E;
-  --ink: #F1F5F9; --muted: #8B95A8; --line: #1A2233;
+  --ink: #F1F5F9; --muted: #A0ABBE; --line: #1A2233;
   --border-subtle: rgba(255,255,255,.06); --border-elev2: rgba(255,255,255,.08);
   --hl: inset 0 1px 0 rgba(255,255,255,.075);
   --shadow: var(--hl), 0 10px 28px rgba(0,0,0,.38);
