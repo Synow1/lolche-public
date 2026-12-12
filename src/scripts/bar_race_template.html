@@ -193,12 +193,12 @@ const FT_Y = TICK_Y + 20;
 const RAW_H = FT_Y + 16;
 const CARD_H = RAW_H % 2 === 0 ? RAW_H : RAW_H + 1;
 
-const PAD_L = PAD_X + 174;                 // 204 (이름#태그 최대 ~138px 여유)
+const PAD_L = PAD_X + 136;                 // 166 (일간 카드와 동일 2줄 이름+#태그 -> 막대 폭 극대화)
 const COL_SEASON_X = PAD_X + INNER_W;      // 890
 const COL_TODAY_X = PAD_X + INNER_W - 60;  // 830
 const COL_DELTA_X = PAD_X + INNER_W - 120; // 770
 const BAR_ZONE_MAX_X = PAD_X + 558;        // 588 (팁 + 엠블럼 + 텍스트가 COL_DELTA_X 왼쪽에 깔끔히)
-const PLOT_W = BAR_ZONE_MAX_X - PAD_L;     // 384
+const PLOT_W = BAR_ZONE_MAX_X - PAD_L;     // 422
 
 const DPR = 2;
 const cv = document.getElementById('cv');
@@ -782,21 +782,19 @@ function drawFrame() {
     ctx.fillStyle = st.rank === 0 ? '#E8C468' : st.rank === 1 ? '#D4DDE6' : st.rank === 2 ? '#E2A77F' : '#596274';
     ctx.fillText(String(st.rank + 1), PAD_X + 10, topMidY + 4.5);
 
-    // 소환사 이름 + #태그 (우측 정렬, 태그 풀 표기)
+    // 소환사 이름(1줄) + #태그(2줄, 최근10판 칩과 수평 정렬 — 디코 일간 카드와 동일)
     ctx.textAlign = 'right';
     const nameRightX = PAD_L - 14;
-    const maxTotalNameW = PAD_L - PAD_X - 34;
-    let tagW = 0;
-    if (st.tag) {
-      ctx.font = `500 11.5px ${FONT_FAM}`;
-      ctx.fillStyle = lit > 0.4 ? '#757F94' : '#586175';
-      ctx.fillText(st.tag, nameRightX, topMidY + 4.8);
-      tagW = ctx.measureText(st.tag).width + 1;
-    }
-    ctx.font = `${lit > 0.4 ? 600 : 500} 13px ${FONT_FAM}`;
+    const maxNameW = PAD_L - PAD_X - 36;
+    ctx.font = `${lit > 0.4 ? 600 : 500} 13.5px ${FONT_FAM}`;
     ctx.fillStyle = lit > 0.4 ? '#F2F4F8' : '#9CA4B5';
-    const dispName = truncText(ctx, st.name, Math.max(40, maxTotalNameW - tagW));
-    ctx.fillText(dispName, nameRightX - tagW, topMidY + 4.8);
+    const dispName = truncText(ctx, st.name, maxNameW);
+    ctx.fillText(dispName, nameRightX, topMidY + 4.8);
+    if (st.tag) {
+      ctx.font = `500 11px ${FONT_FAM}`;
+      ctx.fillStyle = lit > 0.4 ? '#636D82' : '#4C5466';
+      ctx.fillText(st.tag, nameRightX, botMidY + 3.8);
+    }
 
     // 티어 가로 막대
     const bw = Math.max(16, Math.min(PLOT_W + 4, bx(st.visScore) - PAD_L));

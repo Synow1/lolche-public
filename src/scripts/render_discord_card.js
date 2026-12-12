@@ -217,7 +217,12 @@ function renderDailyHtml(payload, assets) {
 
       const rkCol = i === 0 ? '#E8C468' : i === 1 ? '#D4DDE6' : i === 2 ? '#E2A77F' : '#596274';
       const nmCol = active ? '#F2F4F8' : '#9CA4B5';
-      const dispName = truncName(p.name, PAD_L - 36, 13.5);
+      const fullId = p.id || p.name || '';
+      const hi = fullId.indexOf('#');
+      const baseName = hi >= 0 ? fullId.slice(0, hi) : (p.name || fullId);
+      const tagStr = hi >= 0 ? fullId.slice(hi) : '';
+      const dispName = truncName(baseName, PAD_L - 36, 13.5);
+      const tagCol = active ? '#636D82' : '#4C5466';
 
       let dlTxt = '—', dlCol = '#404756', dlW = 400;
       if (p.today_delta != null && p.today_delta !== 0) {
@@ -250,6 +255,7 @@ function renderDailyHtml(payload, assets) {
           ${i < ranked.length - 1 ? `<line x1="0" y1="${rowTop + ROW_H}" x2="${INNER_W}" y2="${rowTop + ROW_H}" stroke="#171B24" stroke-width="1"/>` : ''}
           <text x="10" y="${(topMidY + 4.5).toFixed(1)}" text-anchor="middle" fill="${rkCol}" font-size="13" font-weight="${i < 3 ? 700 : 600}">${i + 1}</text>
           <text x="${PAD_L - 14}" y="${(topMidY + 4.8).toFixed(1)}" text-anchor="end" fill="${nmCol}" font-size="13.5" font-weight="${active ? 600 : 500}">${esc(dispName)}</text>
+          ${tagStr ? `<text x="${PAD_L - 14}" y="${(botMidY + 3.8).toFixed(1)}" text-anchor="end" fill="${tagCol}" font-size="11" font-weight="500">${esc(tagStr)}</text>` : ''}
           <path d="M${PAD_L},${barY} H${(endX - 4).toFixed(1)} Q${endX.toFixed(1)},${barY} ${endX.toFixed(1)},${barY + 4} V${barY + BAR_H - 4} Q${endX.toFixed(1)},${barY + BAR_H} ${(endX - 4).toFixed(1)},${barY + BAR_H} H${PAD_L} Z" fill="${col}" opacity="${active ? '0.95' : '0.58'}"/>
           ${active ? `<rect x="${(endX - 2.5).toFixed(1)}" y="${barY + 4}" width="2.5" height="${BAR_H - 8}" rx="1.2" fill="rgba(255,255,255,0.28)"/>` : ''}
           ${ic ? `<image href="${ic}" x="${lx.toFixed(1)}" y="${(topMidY - 9).toFixed(1)}" width="18" height="18" opacity="${active ? '1' : '0.76'}"/>` : ''}
@@ -282,9 +288,7 @@ function renderDailyHtml(payload, assets) {
   if (mostSeason) ftParts.push(`시즌 최다 <b>${esc(mostSeason.name)}</b> ${mostSeason.plays}판`);
   ftParts.push(`총 누적 <b>${totSeason}판</b>`);
 
-  const sumHtml = totToday > 0
-    ? `오늘 랭크 <b>${totToday}판</b> · ${activeToday}명 플레이`
-    : `오늘 랭크 기록 없음`;
+  const sumHtml = `오늘 랭크 <b>${totToday}판</b> · ${activeToday}명 플레이`;
 
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 ${assets.fontCss}
@@ -308,7 +312,7 @@ svg text.halo { paint-order: stroke; stroke: #101217; stroke-width: 5px; stroke-
 </style></head><body>
 <div class="card">
   <div class="hd">
-    <div class="hd-l"><h1>롤체 티어 현황</h1><span class="meta">${esc(payload.date_label)} · 시즌 ${esc(payload.set_num)} · ${countLbl}</span></div>
+    <div class="hd-l"><h1>TFT 시즌 ${esc(payload.set_num)} 티어 현황</h1><span class="meta">${esc(payload.date_label)} · ${countLbl}</span></div>
     <div class="sum">${sumHtml}</div>
   </div>
   ${chartBlock}
@@ -339,7 +343,7 @@ function renderWeeklyHtml(payload, assets) {
   if (series.length) {
     const WW = INNER_W; // 820
     const WH = Math.max(320, series.length * 34 + 68);
-    const wpad = { l: 58, r: 318, t: 28, b: 30 };
+    const wpad = { l: 58, r: 352, t: 28, b: 30 };
 
     const allV = series.flatMap(s => s.pts.map(q => q[1]));
     const lo = Math.floor((Math.min(...allV) - 60) / 400) * 400;
@@ -370,7 +374,7 @@ function renderWeeklyHtml(payload, assets) {
     const W_COL_G = WW;            // 820
     const W_COL_D = WW - 48;       // 772
     const W_COL_T = WW - 118;      // 702
-    const W_TX = WW - wpad.r + 18; // 520
+    const W_TX = WW - wpad.r + 18; // 486
 
     const colDeltaLbl = payload.trend_col_delta || '7일 변동';
     const colGamesLbl = payload.trend_col_games || '7일';
@@ -413,6 +417,7 @@ function renderWeeklyHtml(payload, assets) {
         return Math.ceil(textW(sp.lp, 12)) + 5;
       })
     );
+    const nameMaxW = (W_COL_T - lpColW - 26) - (W_TX + 9);
     const wLabels = labels.map(l => {
       const lx = WW - wpad.r;
       const p = l.s.p;
@@ -431,11 +436,16 @@ function renderWeeklyHtml(payload, assets) {
       const leader = Math.abs(l.y - l.rawY) > 2
         ? `<path d="M${(lx + 4).toFixed(1)},${l.rawY.toFixed(1)} L${(lx + 9).toFixed(1)},${l.rawY.toFixed(1)} L${(lx + 13).toFixed(1)},${l.y.toFixed(1)}" fill="none" stroke="${l.s.col}" stroke-opacity="0.48" stroke-width="1.1"/>`
         : `<line x1="${(lx + 4).toFixed(1)}" y1="${l.y.toFixed(1)}" x2="${(lx + 12).toFixed(1)}" y2="${l.y.toFixed(1)}" stroke="${l.s.col}" stroke-opacity="0.38" stroke-width="1"/>`;
-      const dispName = truncName(p.name, 112, 12.5);
+      const fullId = p.id || p.name || '';
+      const hi = fullId.indexOf('#');
+      const baseName = hi >= 0 ? fullId.slice(0, hi) : (p.name || fullId);
+      const tagStr = hi >= 0 ? fullId.slice(hi) : '';
+      const tagW = tagStr ? textW(' ' + tagStr, 10.5) : 0;
+      const dispName = truncName(baseName, Math.max(48, nameMaxW - tagW), 12.5);
       const sp = fmtShortParts(l.lastV, p.league && p.league.tier);
       return `${leader}
         <circle cx="${W_TX}" cy="${l.y.toFixed(1)}" r="3.2" fill="${l.s.col}" opacity="${wkAct ? '1' : '0.55'}"/>
-        <text x="${W_TX + 9}" y="${(l.y + 4.3).toFixed(1)}" fill="${wkAct ? '#ECEFF4' : '#9AA2B2'}" font-size="12.5" font-weight="${wkAct ? 600 : 500}">${esc(dispName)}</text>
+        <text x="${W_TX + 9}" y="${(l.y + 4.3).toFixed(1)}" fill="${wkAct ? '#ECEFF4' : '#9AA2B2'}" font-size="12.5" font-weight="${wkAct ? 600 : 500}">${esc(dispName)}${tagStr ? `<tspan fill="${wkAct ? '#636D82' : '#4C5466'}" font-size="10.5" font-weight="500"> ${esc(tagStr)}</tspan>` : ''}</text>
         <text x="${W_COL_T - lpColW}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="#8E96A7" font-size="12" font-weight="500">${esc(sp.tier)}</text>
         <text x="${W_COL_T}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="#8E96A7" font-size="12" font-weight="500">${esc(sp.lp)}</text>
         <text x="${W_COL_D}" y="${(l.y + 4.3).toFixed(1)}" text-anchor="end" fill="${dlCol}" font-size="12" font-weight="${dlW}">${dlTxt}</text>
@@ -452,7 +462,7 @@ function renderWeeklyHtml(payload, assets) {
   const bestWk = ranked.filter(p => p.wk_delta != null).sort((a, b) => b.wk_delta - a.wk_delta)[0];
   const mostWk = ranked.filter(p => (p.wk_games || 0) > 0).sort((a, b) => b.wk_games - a.wk_games)[0];
 
-  const trendTitle = payload.trend_title || '주간 티어 변동';
+  const trendTitle = payload.trend_title || `TFT 시즌 ${payload.set_num} 주간 티어 변동`;
   const trendSumPrefix = payload.trend_sum_prefix || '7일 랭크';
   const trendBestLbl = payload.trend_best_label || '주간 상승';
 

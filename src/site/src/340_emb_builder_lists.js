@@ -174,7 +174,7 @@
   function tbSave() { try { localStorage.setItem(TB_KEY, JSON.stringify(tbUnits)); } catch (e) {} }
   function traitBreaks(t) {
     var inf = DB.info.t[t]; if (!inf) return [];
-    var out = []; inf.e.forEach(function (e) { if (e[0] != null && out.indexOf(e[0]) < 0) out.push(e[0]); });
+    var out = []; inf.e.forEach(function (e) { if (e[0] != null && e[0] > 0 && out.indexOf(e[0]) < 0) out.push(e[0]); });
     return out;
   }
   function traitCounts(names) {

@@ -728,8 +728,9 @@
         active = 1; style = 6;
       } else if (t && t.steps && t.steps.length) {
         t.steps.forEach(function (s) {
-          if (s.m != null && cnt >= s.m) { if (s.m > active) active = s.m; }
-          else if (s.m != null && s.m > active && (nextM == null || s.m < nextM)) nextM = s.m;
+          if (s.m == null || s.m <= 0) return;
+          if (cnt >= s.m) { if (s.m > active) active = s.m; }
+          else if (s.m > active && (nextM == null || s.m < nextM)) nextM = s.m;
         });
         if (active) style = stepStyleOf(t.steps, cnt) || 1;
       }

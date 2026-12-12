@@ -484,7 +484,7 @@ def main():
     }
     if is_kickoff:
         payload.update({
-            "trend_title": f"시즌 {set_num} 티어 추이",
+            "trend_title": f"TFT 시즌 {set_num} 티어 추이",
             "trend_col_delta": "누적 변동",
             "trend_col_games": "시즌",
             "trend_sum_prefix": "시즌 랭크",

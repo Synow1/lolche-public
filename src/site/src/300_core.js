@@ -572,7 +572,7 @@
     (steps || []).forEach(function (x) {
       var m = Array.isArray(x) ? x[0] : x.m;
       var st = Array.isArray(x) ? x[x.length - 1] : x.s;
-      if (m == null || n < m) return;
+      if (m == null || m <= 0 || n < m) return;
       if (m > bestM) { bestM = m; bestS = st; }
       else if (m === bestM && (bestS === "chromatic" || bestS === 5) && st !== "chromatic" && st !== 5) { bestS = st; }
     });

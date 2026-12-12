@@ -411,7 +411,7 @@ def _sync_s19_guides(decks, patch="19.1"):
     ORDER = {"chromatic": 0, "gold": 1, "silver": 2, "bronze": 3, "unique": 4}
     styles = {}
     for t in s19.get("traits") or []:
-        steps = [s for s in t.get("steps") or [] if s.get("m") is not None]
+        steps = [s for s in t.get("steps") or [] if (s.get("m") or 0) > 0]
         styles[t["n"]] = [[s["m"], (steps[i + 1]["m"] - 1) if i + 1 < len(steps) else None, STYLE.get(s.get("s"), "bronze")]
                           for i, s in enumerate(steps)]
     out_g = []

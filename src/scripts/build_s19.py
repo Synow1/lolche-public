@@ -310,10 +310,19 @@ def main():
         units = sorted(t.get("units") or [], key=lambda x: x.get("unit_cost") or 0)
         steps = []
         for i, ef in enumerate(t.get("effects") or []):
+            m_u = ef.get("minUnits")
             txt = render(ef.get("desc"), t.get("curveValues"), None, i + 1)
             if not HANGUL.search(txt): txt = ko(txt, ko_map, "")
             txt = re.sub(r"^(\(\d+\)) (.+?) per stack$", r"\1 중첩당 \2", txt)  # 한국어 원문에 영어가 남은 단계 (신속타격대 3~5단계, 2026-11-24)
-            steps.append({"m": ef.get("minUnits"), "s": ef.get("style"), "d": txt})
+            if (m_u or 0) <= 0 or "플레이스홀더" in txt:
+                continue
+            steps.append({"m": m_u, "s": ef.get("style"), "d": txt})
+        if t["apiName"] == "DA_OceanSong19" and not steps:
+            steps = [
+                {"m": 3, "s": 1, "d": "(3) 배치 가능한 악기 획득 · 공속 25%, 3초마다 마나 5 회복"},
+                {"m": 5, "s": 3, "d": "(5) 악기 추가 · 공속 45%, 3초마다 마나 9 회복"},
+                {"m": 7, "s": 4, "d": "(7) 악기 추가 · 비치 팝 효과 최대 강화"},
+            ]
         desc = render(t.get("desc"), t.get("curveValues"))
         if not desc and d: desc = render(d.get("desc"))  # MetaTFT에 설명이 비면 롤체지지 한국어 설명 (EDM·HEARTSTEEL)
         if t["apiName"] in ko_map.get("_trait_desc", {}): desc = ko_map["_trait_desc"][t["apiName"]]  # 원문이 ?·틀만 있는 시너지는 손으로 쓴 설명
