@@ -190,11 +190,13 @@ function renderDailyHtml(payload, assets) {
       }
     }
 
+    const colDeltaLbl = payload.day_col_delta || '24시간 변동';
+    const colGamesLbl = payload.day_col_games || '24시간';
     const colHeaders = `
       <text x="10" y="${HEAD_Y}" text-anchor="middle" fill="#555E70" font-size="11.5" font-weight="600">#</text>
       <text x="${PAD_L - 14}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">소환사</text>
-      <text x="${COL_DELTA_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">오늘 변동</text>
-      <text x="${COL_TODAY_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">오늘</text>
+      <text x="${COL_DELTA_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">${esc(colDeltaLbl)}</text>
+      <text x="${COL_TODAY_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">${esc(colGamesLbl)}</text>
       <text x="${COL_SEASON_X}" y="${HEAD_Y}" text-anchor="end" fill="#555E70" font-size="11.5" font-weight="600">시즌</text>
       <line x1="0" y1="${ROWS_Y0 - 4}" x2="${INNER_W}" y2="${ROWS_Y0 - 4}" stroke="#1E232F" stroke-width="1"/>
     `;
@@ -282,13 +284,15 @@ function renderDailyHtml(payload, assets) {
   const mostToday = ranked.filter(p => (p.today_games || 0) > 0).sort((a, b) => b.today_games - a.today_games || (b.today_delta || 0) - (a.today_delta || 0))[0];
   const mostSeason = ranked.filter(p => (p.plays || 0) > 0).sort((a, b) => b.plays - a.plays)[0];
 
+  const dayMostLbl = payload.day_most_label || '24시간 최다';
+  const daySumPrefix = payload.day_sum_prefix || '최근 24시간';
   const ftParts = [];
   if (bestToday) ftParts.push(`최고 상승 <b>${esc(bestToday.name)}</b> +${bestToday.today_delta}LP`);
-  if (mostToday && (!bestToday || mostToday.name !== bestToday.name)) ftParts.push(`오늘 최다 <b>${esc(mostToday.name)}</b> ${mostToday.today_games}판`);
+  if (mostToday && (!bestToday || mostToday.name !== bestToday.name)) ftParts.push(`${esc(dayMostLbl)} <b>${esc(mostToday.name)}</b> ${mostToday.today_games}판`);
   if (mostSeason) ftParts.push(`시즌 최다 <b>${esc(mostSeason.name)}</b> ${mostSeason.plays}판`);
   ftParts.push(`총 누적 <b>${totSeason}판</b>`);
 
-  const sumHtml = `오늘 랭크 <b>${totToday}판</b> · ${activeToday}명 플레이`;
+  const sumHtml = `${esc(daySumPrefix)} <b>${totToday}판</b> · ${activeToday}명 플레이`;
 
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 ${assets.fontCss}

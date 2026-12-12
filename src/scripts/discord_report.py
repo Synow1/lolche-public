@@ -363,10 +363,13 @@ def main():
     set_num = setinfo.LIVE_NUM
 
     today_start = now_kst.replace(hour=0, minute=0, second=0, microsecond=0)
-    day0_ms = int(today_start.timestamp() * 1000)
-    # 일요일(weekday=6) 기준 today_start - 6일 = 월요일 00:00 KST (월~일 정확히 1주일)
-    wk_start = today_start - timedelta(days=6)
-    wk0_ms = int(wk_start.timestamp() * 1000)
+    # 18:00 KST 발송 기준 저녁·새벽 판이 빠지지 않도록 정확히 최근 24시간(어제 동시각~현재) 집계
+    day_start = now_kst - timedelta(hours=24)
+    day0_ms = int(day_start.timestamp() * 1000)
+    # 일요일 18:00 KST 주간 리포트도 일요일 저녁 판 누락 방지를 위해 정확히 최근 7일(168시간) 집계
+    wk_start_dt = now_kst - timedelta(days=7)
+    wk_start = wk_start_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    wk0_ms = int(wk_start_dt.timestamp() * 1000)
     now_ms = int(now_kst.timestamp() * 1000)
     today_key = now_kst.strftime("%Y-%m-%d")
 
@@ -416,7 +419,8 @@ def main():
         first_day = datetime.fromtimestamp(first_log_ms / 1000, KST).replace(hour=0, minute=0, second=0, microsecond=0)
         if first_day < wk_start and (today_start - first_day).days <= 14:
             wk_start = first_day
-            wk0_ms = int(wk_start.timestamp() * 1000)
+            wk_start_dt = first_day
+            wk0_ms = int(first_day.timestamp() * 1000)
 
     # 렌더러용 페이로드 구성
     players_out = []
@@ -461,21 +465,30 @@ def main():
             "wk_pts": wk_pts,
         })
 
-    span_days = max(1, (today_start - wk_start).days + 1)
-    step = 2 if span_days > 9 else 1
-    wk_ticks = []
-    for i in range(0, span_days, step):
-        dt = wk_start + timedelta(days=i)
-        wk_ticks.append({"ts": int(dt.timestamp() * 1000), "lbl": f"{dt.month}/{dt.day}"})
+    # 그래프 X축 눈금: [wk0_ms, now_ms] 구간 안에 들어오는 KST 자정 날짜들
+    first_tick = wk_start_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    if int(first_tick.timestamp() * 1000) < wk0_ms:
+        first_tick += timedelta(days=1)
+    all_ticks = []
+    dt_cur = first_tick
+    while int(dt_cur.timestamp() * 1000) <= now_ms:
+        all_ticks.append({"ts": int(dt_cur.timestamp() * 1000), "lbl": f"{dt_cur.month}/{dt_cur.day}"})
+        dt_cur += timedelta(days=1)
+    step = 2 if len(all_ticks) > 9 else 1
+    wk_ticks = all_ticks[::step]
 
     date_label = f"{now_kst.month}/{now_kst.day} ({WD_KO[now_kst.weekday()]})"
-    wk_range_label = f"{wk_start.month}/{wk_start.day} – {now_kst.month}/{now_kst.day}"
+    wk_range_label = f"{wk_start_dt.month}/{wk_start_dt.day} – {now_kst.month}/{now_kst.day}"
     payload = {
         "season": season,
         "set_num": set_num,
         "date_key": today_key,
         "date_label": date_label,
         "time_label": now_kst.strftime("%H:%M"),
+        "day_col_delta": "24시간 변동",
+        "day_col_games": "24시간",
+        "day_sum_prefix": "최근 24시간",
+        "day_most_label": "24시간 최다",
         "wk_range_label": wk_range_label,
         "wk_start_ms": wk0_ms,
         "now_ms": now_ms,
