@@ -178,10 +178,10 @@
     list.forEach(function (ev) {
       var st = evStatus(ev);
       var r = el("button", "hm-esp-row" + (ev.tier === "S" ? " major" : "")); r.type = "button";
-      r.appendChild(el("span", "hm-esp-b " + (st === "live" ? "live" : "soon"), st === "live" ? "LIVE" : "D-" + dday(ev.start)));
+      r.appendChild(el("span", "hm-esp-b " + (st === "live" ? "period" : "soon"), st === "live" ? "대회 기간" : "D-" + dday(ev.start)));
       var mid = el("div", "hm-esp-m");
       mid.appendChild(el("b", null, ev.name));
-      var sub = (ev.progress && ev.progress.summary) ? ev.progress.summary : [fmtRange(ev.start, ev.end), ev.prize, ev.players || ev.loc].filter(Boolean).join(" · ");
+      var sub = (ev.progress && ev.progress.stage) ? ev.progress.stage : [fmtRange(ev.start, ev.end), ev.prize, ev.players || ev.loc].filter(Boolean).join(" · ");
       mid.appendChild(el("small", null, sub));
       r.appendChild(mid);
       r.addEventListener("click", function () {

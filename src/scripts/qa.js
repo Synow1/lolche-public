@@ -798,10 +798,11 @@ function fresh(file, key, hours) {
     // 이스포츠 탭 구조 (2026-11-14 사용자: "월즈라고 해도 너무 탭을 길게 차지하고 줄일 수도 없잖아"): 월즈·대회·포인트·안내 전환, 순위판 16줄까지
     if (top0.view !== 'events') fail('이스포츠: 처음 보기가 대회 목록이 아님 (' + top0.view + ')');
     if (!top0.firstWd) fail('이스포츠: 월즈 기간인데 대회 목록 맨 위가 월즈 카드가 아님');
-    if (!top0.pastWd) fail('이스포츠: 대회 목록에 역대 월즈 카드가 없음');
+    if (top0.pastWd > 3) fail('이스포츠: 최근 결과가 3개를 넘음');
     if (!(await pg.evaluate(() => { const v = document.querySelector('.fs-view'); return !!v && !!v.querySelector('#esp-live') && !!v.querySelector('#esp-crown'); }))) fail('이스포츠: 월즈 카드를 눌러도 실시간 순위·명단 화면이 안 열림');
     if (r.vis > 18) fail(`이스포츠: 실시간 순위판이 ${r.vis}줄 펼쳐져 있음 (16줄까지만, 나머지는 버튼)`);
     await pg.evaluate(() => { const b = document.querySelector('.fs-view .dc-back'); if (b) b.click(); }); await pg.waitForTimeout(500);
+    await pg.evaluate(() => document.querySelector('#esp-view [data-v=records]').click());
     if (await pg.evaluate(() => !!document.querySelector('.fs-view') || !document.querySelector('#esp-stash #esp-live') || document.querySelectorAll('#esp-list .esp-card').length < 3)) fail('이스포츠: 월즈 화면에서 뒤로가 안 닫히거나, 순위판이 제자리로 안 돌아가거나, 대회 목록이 비어 있음');
     // 대회 카드도 시트 표 (2026-11-15 사용자: "다른 대회들도 그렇게")
     await pg.evaluate(() => { const h = document.querySelector('#esp-list .esp-card .esp-head'); if (h) h.click(); }); await pg.waitForTimeout(600);
@@ -857,26 +858,46 @@ function fresh(file, key, hours) {
     // v3.18.10 메이저 이스포츠 전용 필터 · D/C/쇼매치 차단 · 베이거스 오픈 진행 현황/순위표 검사
     {
       const evCheck = await pg.evaluate(async () => {
-        const nowN = document.querySelectorAll('#esp-now .now-row').length;
+        const nowN = document.querySelectorAll('#esp-list .wd-card, #esp-list .ev-live, #esp-list .soon').length;
         const newsBox = document.querySelector('#esp-news-wrap .esp-news-box');
         const newsN = newsBox ? newsBox.querySelectorAll('.esp-news-item').length : 0;
-        const counts = {};
+        const counts = {}, cards = new Map();
+        const select = document.querySelector('#esp-type');
         for (const r of ['OPEN', 'APAC', 'WORLD', '']) {
-          const btn = document.querySelector(`#esp-reg button[data-r="${r}"]`);
-          if (btn) btn.click();
-          await new Promise(ok => setTimeout(ok, 120));
-          counts[r || 'ALL'] = document.querySelectorAll('#esp-list .ev-card').length;
+          const ids = new Set();
+          select.value = r === 'OPEN' ? 'open' : '';
+          select.dispatchEvent(new Event('change'));
+          document.querySelector('#esp-reg button[data-r="' + (r === 'OPEN' ? '' : r) + '"]').click();
+          for (const mode of ['records', 'events']) {
+            document.querySelector('#esp-view [data-v=' + mode + ']').click();
+            const list = [...document.querySelectorAll('#esp-list .ev-card')];
+            if (new Set(list.map(c => c.dataset.evid)).size !== list.length) throw Error('중복 대회');
+            list.forEach(c => { ids.add(c.dataset.evid); cards.set(c.dataset.evid, c.dataset.tier); });
+          }
+          counts[r || 'ALL'] = ids.size;
         }
-        const badTiers = [...document.querySelectorAll('#esp-list .ev-card')]
-          .map(c => c.dataset.tier || '')
-          .filter(t => /^(C|D|Showmatch|Event)$/i.test(t));
-        const vg = document.querySelector('#esp-list .ev-card[data-evid="vegas-open-2026"] .ev-head');
+        const badTiers = [...cards.values()].filter(t => /^(C|D|Showmatch|Event)$/i.test(t));
+        const vegas = () => document.querySelector('#esp-list .ev-card[data-evid="vegas-open-2026"] .ev-head');
+        if (!vegas()) document.querySelector('#esp-view [data-v=records]').click();
+        const vg = vegas();
         let detail = null;
         if (vg) {
           vg.click();
           await new Promise(ok => setTimeout(ok, 300));
           const v = document.querySelector('.fs-view');
           if (v) {
+            const toggle = v.querySelector('.esp-toggle');
+            if (toggle) {
+              const kr = v.querySelector('tr.kr');
+              const rank = kr.cells[0].textContent;
+              toggle.click();
+              if (kr.hidden || kr.cells[0].textContent !== rank || v.querySelector('.ev-stbl tbody tr:not(.kr):not([hidden])')) throw Error('한국 선수 필터 오류');
+              toggle.click();
+            }
+            for (const btn of v.querySelectorAll('.ev-switch button')) {
+              btn.click();
+              if (v.scrollWidth > 360) throw Error('상세 화면 가로 넘침 ' + btn.textContent);
+            }
             detail = {
               kpis: v.querySelectorAll('.ev-kpis > div').length,
               sched: v.querySelectorAll('.ev-sched li').length,
@@ -893,7 +914,7 @@ function fresh(file, key, hours) {
         }
         return { nowN, newsN, counts, badTiers, detail, stillOpen: !!document.querySelector('.fs-view') };
       });
-      if (evCheck.nowN < 1) fail('이스포츠(v3.18.10): 진행 중·예정 대회(#esp-now)가 비어 있음');
+      if (evCheck.nowN < 1) fail('이스포츠(v3.18.10): 진행 중·예정 대회가 비어 있음');
       if (evCheck.newsN < 3) fail(`이스포츠(v3.18.10): 라이엇 공식 소식이 ${evCheck.newsN}건뿐 (3건 이상이어야 함)`);
       if ((evCheck.counts.OPEN || 0) < 2 || (evCheck.counts.ALL || 0) < 10) fail('이스포츠(v3.18.10): 메이저 대회 필터 카드가 부족함 ' + JSON.stringify(evCheck.counts));
       if (evCheck.badTiers.length) fail('이스포츠(v3.18.10): B/C/D/쇼매치 대회가 섞여 있음 ' + JSON.stringify(evCheck.badTiers));

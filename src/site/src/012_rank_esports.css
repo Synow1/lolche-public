@@ -701,7 +701,7 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .hm-esp-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--border-subtle); width: 100%; min-width: 0; }
 .hm-esp-row.major { border-color: color-mix(in srgb, var(--accent) 48%, var(--border-subtle)); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface) 60%); }
 .hm-esp-b { flex: none; white-space: nowrap; font-family: var(--mono); font-size: var(--fs-xs); font-weight: 800; padding: 3px 8px; border-radius: 999px; }
-.hm-esp-b.live { background: var(--warn); color: #fff; }
+.hm-esp-b.period { background: var(--accent-soft); color: var(--accent); }
 .hm-esp-b.soon { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .hm-esp-m { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .hm-esp-m b { font-size: var(--fs-b); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -709,3 +709,41 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 
 
 
+
+/* 이스포츠 대회·포인트·기록 */
+.esp-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+#esports #esp-view { margin: 0; flex: 1; }
+#esp-help, .esp-section button, .esp-player { background: transparent; color: var(--muted); font: inherit; border: 0; cursor: pointer; padding: 6px 0; }
+#esp-help { display: block; margin-left: auto; font-size: var(--fs-s); min-height: 36px; }
+#esports #esp-reg { margin-top: 0; margin-bottom: 0; }
+.esp-filters, .esp-actions, .esp-cuts { display: flex; gap: 6px; }
+.esp-filters select, .esp-toggle, .esp-actions > * { background: var(--surface); color: var(--ink); border: 1px solid var(--border-subtle); font: inherit; font-size: var(--fs-s); font-weight: 650; padding: 7px 10px; border-radius: 10px; min-height: 36px; cursor: pointer; }
+.esp-filters select { flex: 1; min-width: 0; }
+.esp-filters { margin-bottom: 12px; }
+.esp-section, .esp-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; grid-column: 1 / -1; margin: 16px 0 10px; font-size: var(--fs-b); color: var(--ink); }
+.esp-section button { color: var(--accent); font-size: var(--fs-s); }
+.esp-stat { padding: 10px 0; border-bottom: 1px solid var(--border-subtle); margin: 0; overflow-wrap: anywhere; }
+.esp-stat b { flex-shrink: 0; }
+#esp-list .ev-live { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent) 44%, var(--border-subtle)); }
+.esp-next { margin-top: 6px; font-size: var(--fs-b); line-height: 1.5; color: var(--accent); }
+.ev-live .ev-prog-line { color: var(--ink); font-weight: 500; font-size: var(--fs-s); line-height: 1.55; margin-bottom: 4px; }
+.esp-actions { padding: 0 12px 12px; flex-wrap: wrap; }
+.esp-actions > * { padding: 6px; text-align: center; flex: 1 0 auto; display: grid; place-items: center; text-decoration: none; }
+.esp-actions button, .esp-toggle[aria-pressed=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 36%, var(--border-subtle)); }
+.esp-toggle { display: block; margin: 8px 0 8px auto; }
+.ev-switch { margin-bottom: 12px; }
+.ev-kpis > div { padding: 6px 9px; border-radius: 9px; }
+.esp-cuts { padding: 10px 0; background: var(--surface); border-radius: 12px; margin: 8px 0; }
+.esp-cuts span { flex: 1; color: var(--muted); font-size: var(--fs-xs); text-align: center; }
+.esp-cuts span + span { border-left: 1px solid var(--border-subtle); }
+.esp-cuts b { display: block; color: var(--ink); font-size: var(--fs-b); }
+.esp-player { color: var(--ink); text-align: left; max-width: 100%; overflow-wrap: anywhere; }
+.esp-player small { margin-left: 4px; color: var(--accent); }
+@media (max-width: 410px) {
+  #esports #esp-reg { gap: 4px; }
+  #esports #esp-reg button { flex: 1 0 auto; padding-inline: 5px; min-height: 36px; }
+}
+@media (min-width: 760px) {
+  #esports .esp-filters { max-width: 400px; }
+  #esports .esp-filters select { max-width: 190px; }
+}

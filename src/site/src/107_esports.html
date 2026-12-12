@@ -1,31 +1,12 @@
 <section id="esports">
+  <div class="esp-nav">
   <div class="seg2" id="esp-view" role="tablist" aria-label="이스포츠 보기">
-    <button type="button" data-v="events">대회</button><button type="button" data-v="points">포인트</button><button type="button" data-v="guide">안내</button>
+    <button type="button" data-v="events">대회</button><button type="button" data-v="points">포인트</button><button type="button" data-v="records">기록</button>
   </div>
 
-  <!-- 이번 월즈 실시간 순위·진출자: 목록의 월즈 카드를 누르면 전체 화면 안으로 옮겨 붙인다 -->
-  <div id="esp-stash" hidden><div id="esp-live" hidden></div><div id="esp-crown" hidden></div><div id="esp-worlds" hidden></div></div>
-
-  <div class="esp-pane" data-v="events">
-  <div class="esp-nowbox" id="esp-now"></div>
-  <div id="esp-news-wrap" hidden></div>
-
-  <div class="mt-chips" id="esp-reg" role="group" aria-label="지역 및 분류">
-    <button type="button" data-r="" class="on">전체</button><button type="button" data-r="OPEN">오픈·EWC</button><button type="button" data-r="APAC">APAC</button><button type="button" data-r="AMER">AMER</button><button type="button" data-r="EMEA">EMEA</button><button type="button" data-r="CN">CN</button><button type="button" data-r="WORLD">월즈</button>
+  <button type="button" id="esp-help" aria-controls="esp-guide-panel" aria-expanded="false" aria-label="대회 안내">ⓘ 안내</button>
   </div>
-  <div id="esp-list"></div>
-
-  </div>
-
-  <div class="esp-pane" data-v="points" hidden>
-  <p class="esp-ptnote">프로 포인트 <small id="esp-upd"></small></p>
-    <div class="mt-chips" id="esp-ptreg" role="group" aria-label="지역">
-      <button type="button" data-r="APAC" class="on">APAC</button><button type="button" data-r="AMER">AMER</button><button type="button" data-r="EMEA">EMEA</button>
-    </div>
-    <div id="esp-pts"></div>
-  </div>
-
-  <div class="esp-pane" data-v="guide" hidden>
+  <div id="esp-guide-panel" hidden>
   <details class="ig-wrap">
     <summary>대회 진행 구조 <small>세트 18 기준 예시 · 한국</small></summary>
     <div class="ig2">
@@ -85,5 +66,30 @@
     <p class="about"><b>체크메이트</b> 게임마다 1등 8점 … 8등 1점. 20점을 넘긴 상태에서 1등을 하면 우승.<br><b>한국어 중계</b> SOOP tft · 치지직 · 유튜브 TeamFightTacticsKR</p>
   </details>
   </div>
-</section>
+  <!-- 이번 월즈 실시간 순위·진출자: 목록의 월즈 카드를 누르면 전체 화면 안으로 옮겨 붙인다 -->
+  <div id="esp-stash" hidden><div id="esp-live" hidden></div><div id="esp-crown" hidden></div><div id="esp-worlds" hidden></div></div>
 
+  <div class="esp-pane" data-v="events">
+
+
+  <div class="mt-chips" id="esp-reg" role="group" aria-label="지역">
+    <button type="button" data-r="" class="on">전체</button><button type="button" data-r="APAC">APAC</button><button type="button" data-r="AMER">AMER</button><button type="button" data-r="EMEA">EMEA</button><button type="button" data-r="CN">CN</button><button type="button" data-r="WORLD">국제</button>
+  </div>
+  <div class="esp-filters">
+    <select id="esp-type" aria-label="대회 유형"><option value="">전체 유형</option><option value="circuit">지역 대회</option><option value="open">오픈·EWC</option><option value="worlds">월즈</option></select>
+    <select id="esp-archive" aria-label="세트" hidden><option value="">전체 세트</option></select>
+  </div>
+  <div id="esp-list"></div>
+  <div id="esp-news-wrap" hidden></div>
+
+  </div>
+
+  <div class="esp-pane" data-v="points" hidden>
+  <p class="esp-ptnote">프로 포인트 <small id="esp-upd"></small></p>
+    <div class="mt-chips" id="esp-ptreg" role="group" aria-label="지역">
+      <button type="button" data-r="APAC" class="on">APAC</button><button type="button" data-r="AMER">AMER</button><button type="button" data-r="EMEA">EMEA</button>
+    </div>
+    <div id="esp-pts"></div>
+  </div>
+
+</section>
