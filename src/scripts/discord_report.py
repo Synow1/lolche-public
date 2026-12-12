@@ -297,7 +297,9 @@ def send_discord_webhook(webhook_url, content, files):
     """디스코드 웹후크로 PNG 파일들을 multipart/form-data 직접 첨부 전송한다."""
     boundary = "----LolcheBoundary" + uuid.uuid4().hex
     parts = []
-    payload = {"content": content, "allowed_mentions": {"parse": []}}
+    payload = {"allowed_mentions": {"parse": []}}
+    if content:
+        payload["content"] = content
     parts.append(
         f"--{boundary}\r\n"
         f'Content-Disposition: form-data; name="payload_json"\r\n'
@@ -514,20 +516,12 @@ def main():
         print("DISCORD_WEBHOOK_URL 시크릿이 설정되지 않아 전송을 건너뜁니다.")
         return
 
-    if is_kickoff:
-        content = (
-            f"{date_label}부터 시즌 {set_num} 롤체 티어 현황을 올려요.\n"
-            f"매일 밤 일간 현황을 올리고, 매주 일요일 밤에는 그 주(월–일) 티어 변동을 함께 올려요."
-        )
-    elif render_mode == "daily":
-        content = f"{date_label} 롤체 티어 현황"
-    elif render_mode == "weekly":
-        content = f"{wk_range_label} 주간 롤체 티어 변동"
-    else:
-        content = f"{date_label} 롤체 티어 현황 · 주간 변동 ({wk_range_label})"
-
-    status = send_discord_webhook(webhook_url, content, files)
-    print(f"디스코드 전송 완료 (HTTP {status}): {[fn for fn, _ in files]}")
+    statuses = []
+    for idx, (fname, fpath) in enumerate(files):
+        if idx > 0:
+            time.sleep(0.8)
+        statuses.append(send_discord_webhook(webhook_url, "", [(fname, fpath)]))
+    print(f"디스코드 전송 완료 (HTTP {statuses}): {[fn for fn, _ in files]}")
 
 
 if __name__ == "__main__":

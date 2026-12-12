@@ -27,7 +27,7 @@ async function main() {
     process.exit(1);
   }
 
-  const launchOpts = { headless: true };
+  const launchOpts = { headless: true, args: ['--font-render-hinting=none'] };
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
     launchOpts.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   }

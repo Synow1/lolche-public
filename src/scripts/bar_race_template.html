@@ -183,8 +183,8 @@ const HD_Y = 24;
 const HD_H = 44;
 const COL_HD_Y = HD_Y + HD_H + 24; // 92
 const ROWS_Y0 = COL_HD_Y + 14;     // 106
-const ROW_H = 60;
-const BAR_H = 22;
+const ROW_H = 58;
+const BAR_H = 24;
 const PLOT_H = NUM_SLOTS * ROW_H;
 const HIST_Y = ROWS_Y0 + PLOT_H + 14;
 const HIST_H = 26;
@@ -193,12 +193,12 @@ const FT_Y = TICK_Y + 20;
 const RAW_H = FT_Y + 16;
 const CARD_H = RAW_H % 2 === 0 ? RAW_H : RAW_H + 1;
 
-const PAD_L = PAD_X + 206;                 // 236 (이름#태그 최대 ~162px 여유)
+const PAD_L = PAD_X + 174;                 // 204 (이름#태그 최대 ~138px 여유)
 const COL_SEASON_X = PAD_X + INNER_W;      // 890
-const COL_TODAY_X = PAD_X + INNER_W - 68;  // 822
-const COL_DELTA_X = PAD_X + INNER_W - 134; // 756
-const BAR_ZONE_MAX_X = PAD_X + 532;        // 562 (팁 + 엠블럼 + 텍스트가 COL_DELTA_X 왼쪽에 넉넉히)
-const PLOT_W = BAR_ZONE_MAX_X - PAD_L;     // 326
+const COL_TODAY_X = PAD_X + INNER_W - 60;  // 830
+const COL_DELTA_X = PAD_X + INNER_W - 120; // 770
+const BAR_ZONE_MAX_X = PAD_X + 558;        // 588 (팁 + 엠블럼 + 텍스트가 COL_DELTA_X 왼쪽에 깔끔히)
+const PLOT_W = BAR_ZONE_MAX_X - PAD_L;     // 384
 
 const DPR = 2;
 const cv = document.getElementById('cv');
@@ -287,92 +287,164 @@ function resetSim() {
   });
 }
 
-// 실시간 Web Audio 효과음 엔진 (브라우저 재생 전용, EXPORT_MODE·스크럽 시 무음)
+// 실시간 Web Audio 효과음 엔진 v4 (소프트 우드 + Kenney CC0 글라이드 추월 · 1등 별도음 끔, EXPORT_MODE·스크럽 시 무음)
 let sfxOn = false;
 let sfxLive = false;
 let finalePlayed = false;
+const CC0_PASS_B64 = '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';
 const SFX = (() => {
-  let ac = null, lastPassT = -9, lastTierT = -9;
-  const TIER_CHORDS = {
-    BRONZE: [392.0, 493.88, 587.33],
-    SILVER: [440.0, 523.25, 659.25],
-    GOLD: [523.25, 659.25, 783.99, 1046.5],
-    PLATINUM: [587.33, 739.99, 880.0, 1174.66],
-    EMERALD: [659.25, 783.99, 987.77, 1318.51],
-    DIAMOND: [698.46, 880.0, 1046.5, 1396.91],
-    MASTER: [783.99, 987.77, 1174.66, 1567.98],
-  };
+  let ac = null, revSend = null, passBuf = null, passPromise = null;
+  let lastTickT = -9, lastPassT = -9, lastTierT = -9, recentTicks = [];
+  const TIER_SCALE = { IRON: 0.94, BRONZE: 0.97, SILVER: 1.0, GOLD: 1.04, PLATINUM: 1.08, EMERALD: 1.12, DIAMOND: 1.16, MASTER: 1.20 };
+  const TIER_ROOT = { BRONZE: 261.63, SILVER: 293.66, GOLD: 329.63, PLATINUM: 392.0, EMERALD: 440.0, DIAMOND: 493.88, MASTER: 523.25 };
+  const HIGH_TIERS = new Set(['GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']);
+
+  function preloadPass(a) {
+    if (passPromise) return passPromise;
+    const bin = atob(CC0_PASS_B64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    passPromise = a.decodeAudioData(u8.buffer).then(b => { passBuf = b; }).catch(() => {});
+    return passPromise;
+  }
+
   function ensure() {
     if (EXPORT_MODE) return null;
     if (!ac) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       ac = new Ctx();
+      const sr = ac.sampleRate;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 45;
+      const warmLp = ac.createBiquadFilter(); warmLp.type = 'lowpass'; warmLp.frequency.value = 4000; warmLp.Q.value = 0.65;
+      const makeup = ac.createGain(); makeup.gain.value = 1.9 * 0.78;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 4;
+      comp.attack.value = 0.005; comp.release.value = 0.12;
+      hp.connect(warmLp).connect(makeup).connect(comp).connect(ac.destination);
+
+      const irLen = Math.floor(sr * 0.40), irBuf = ac.createBuffer(2, irLen, sr), pre = Math.floor(sr * 0.007);
+      for (let ch = 0; ch < 2; ch++) {
+        const chd = irBuf.getChannelData(ch); let lp = 0;
+        for (let i = pre; i < irLen; i++) {
+          const u = (i - pre) / (irLen - pre);
+          const w = (Math.random() * 2 - 1) * Math.pow(1 - u, 2.8) * Math.exp(-u * 2.4) * 0.72;
+          lp += 0.17 * (w - lp); chd[i] = lp;
+        }
+      }
+      const revNode = ac.createConvolver(); revNode.buffer = irBuf;
+      const revRet = ac.createGain(); revRet.gain.value = 0.24;
+      revSend = ac.createGain(); revSend.gain.value = 1.0;
+      revSend.connect(revNode).connect(revRet).connect(hp);
+      ac._dryBus = hp;
+      preloadPass(ac);
     }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return ac;
   }
-  function tone(freq, dur, gain, pan, type = 'sine', delay = 0, pitchEnd = null) {
-    const a = ensure();
-    if (!a) return;
-    const t0 = a.currentTime + delay;
-    const osc = a.createOscillator();
-    const g = a.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (pitchEnd) osc.frequency.exponentialRampToValueAtTime(pitchEnd, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gain, t0 + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+  function route(a, node, pan, send) {
     if (a.createStereoPanner) {
-      const p = a.createStereoPanner();
-      p.pan.value = Math.max(-0.5, Math.min(0.5, pan || 0));
-      osc.connect(g).connect(p).connect(a.destination);
-    } else {
-      osc.connect(g).connect(a.destination);
-    }
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.01);
+      const p = a.createStereoPanner(); p.pan.value = Math.max(-0.45, Math.min(0.45, pan || 0));
+      node.connect(p); p.connect(a._dryBus);
+    } else node.connect(a._dryBus);
+    if (send > 0 && revSend) { const sg = a.createGain(); sg.gain.value = send; node.connect(sg).connect(revSend); }
   }
+
+  function hum(cents = 14, vPct = 0.05) {
+    return { p: Math.pow(2, ((Math.random() * 2 - 1) * cents) / 1200), v: 1 + (Math.random() * 2 - 1) * vPct };
+  }
+
+  function woodTone({ t0, freq, dur = 0.095, gain = 0.18, pan = 0, send = 0.16, overtone = 0.12, attack = 0.0035, bend = 1.018 }) {
+    const a = ensure(); if (!a) return;
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(freq * bend, t0);
+    if (bend !== 1.0) osc.frequency.exponentialRampToValueAtTime(freq, t0 + Math.min(0.014, dur * 0.25));
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); route(a, g, pan, send); osc.start(t0); osc.stop(t0 + dur + 0.02);
+    if (overtone > 0 && freq * 3.98 < 3800) {
+      const o2 = a.createOscillator(), g2 = a.createGain(), d2 = Math.max(0.022, dur * 0.28);
+      o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 3.98, t0);
+      g2.gain.setValueAtTime(0.0001, t0); g2.gain.linearRampToValueAtTime(gain * overtone, t0 + attack); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d2);
+      o2.connect(g2); route(a, g2, pan, send * 0.7); o2.start(t0); o2.stop(t0 + d2 + 0.015);
+    }
+  }
+
+  function feltNote({ t0, freq, dur = 0.45, gain = 0.13, pan = 0, send = 0.26, attack = 0.010, lp = 1450 }) {
+    const a = ensure(); if (!a) return;
+    const flt = a.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 0.7;
+    flt.frequency.setValueAtTime(lp, t0); flt.frequency.exponentialRampToValueAtTime(Math.max(360, lp * 0.35), t0 + dur);
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    flt.connect(g); route(a, g, pan, send);
+    const o1 = a.createOscillator(), o2 = a.createOscillator(), gSub = a.createGain();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t0);
+    o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 0.5, t0); gSub.gain.value = 0.38;
+    o1.connect(flt); o2.connect(gSub).connect(flt);
+    o1.start(t0); o2.start(t0); o1.stop(t0 + dur + 0.02); o2.stop(t0 + dur + 0.02);
+  }
+
   return {
     ensure,
-    tick(pl, pan) {
-      if (pl === 1) {
-        tone(783.99, 0.28, 0.14, pan * 0.7);
-        tone(1174.66, 0.30, 0.11, -pan * 0.5, 'sine', 0.024);
-      } else if (pl >= 2 && pl <= 4) {
-        const f = pl === 2 ? 659.25 : pl === 3 ? 587.33 : 523.25;
-        tone(f * 1.02, 0.085, 0.11, pan, 'sine', 0, f);
-        tone(f * 3.98, 0.025, 0.032, pan);
+    ready() { const a = ensure(); return a ? preloadPass(a) : Promise.resolve(); },
+    tick(pl, pan, tier = 'SILVER', lpDiff = 20, force = false) {
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime;
+      if (!force && now - lastTickT < 0.062) return;
+      lastTickT = now;
+      recentTicks = recentTicks.filter(t => now - t <= 0.22);
+      const dg = force ? 1.0 : 1 / Math.sqrt(1 + 0.52 * recentTicks.length);
+      recentTicks.push(now);
+      const h = hum(14, 0.05), ts = TIER_SCALE[tier] || 1.0;
+      const energy = Math.min(1.12, 0.92 + Math.min(80, Math.abs(lpDiff || 20)) / 360);
+      if (pl != null && pl <= 4) {
+        const base = pl <= 2 ? 659.25 : pl === 3 ? 587.33 : 523.25;
+        woodTone({ t0: now, freq: base * ts * h.p, dur: 0.095, gain: 0.19 * dg * energy * h.v, pan, send: 0.16, overtone: 0.12 });
       } else {
-        const f = pl === 5 ? 261.63 : pl === 6 ? 220.0 : pl === 7 ? 196.0 : 164.81;
-        tone(f * 1.04, 0.05, 0.06, pan * 0.5, 'triangle', 0, f);
+        const base = pl === 5 ? 246.94 : pl === 6 ? 220.0 : pl === 7 ? 196.0 : 174.61;
+        woodTone({ t0: now, freq: base * h.p, dur: 0.056, gain: 0.088 * dg * h.v, pan: pan * 0.5, send: 0.06, overtone: 0, attack: 0.0045, bend: 1.05 });
       }
     },
     join(pan) {
-      tone(392.0, 0.075, 0.09, pan * 0.5);
-      tone(523.25, 0.11, 0.11, pan * 0.5, 'sine', 0.036);
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime, h = hum(12, 0.04);
+      woodTone({ t0: now, freq: 392.0 * h.p, dur: 0.085, gain: 0.11, pan: pan * 0.5, send: 0.14, overtone: 0.08 });
+      woodTone({ t0: now + 0.046, freq: 523.25 * h.p, dur: 0.12, gain: 0.14, pan: pan * 0.5, send: 0.18, overtone: 0.10 });
     },
     pass(pan) {
-      const a = ensure();
-      if (!a || a.currentTime - lastPassT < 0.16) return;
-      lastPassT = a.currentTime;
-      tone(415.0, 0.11, 0.095, pan * 0.4, 'sine', 0, 830.0);
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime;
+      if (now - lastPassT < 0.18) return;
+      lastPassT = now;
+      const h = hum(12, 0.04);
+      if (passBuf) {
+        const src = a.createBufferSource(); src.buffer = passBuf; src.playbackRate.setValueAtTime(1.04 * h.p, now);
+        const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2400, now);
+        const g = a.createGain(); g.gain.setValueAtTime(0.105 * h.v, now);
+        src.connect(f).connect(g); route(a, g, pan * 0.4, 0.18); src.start(now);
+        return;
+      }
+      woodTone({ t0: now, freq: 440.0 * h.p, dur: 0.085, gain: 0.105 * h.v, pan: pan * 0.4, send: 0.16, overtone: 0.08 });
+      woodTone({ t0: now + 0.046, freq: 587.33 * h.p, dur: 0.12, gain: 0.120 * h.v, pan: pan * 0.4, send: 0.20, overtone: 0.10 });
     },
-    tierUp(tier) {
-      const a = ensure();
-      if (!a || a.currentTime - lastTierT < 0.14) return;
-      lastTierT = a.currentTime;
-      const notes = TIER_CHORDS[tier] || TIER_CHORDS.SILVER;
-      notes.forEach((f, i) => {
-        const p = -0.3 + (0.6 * i / Math.max(1, notes.length - 1));
-        tone(f, 0.36, 0.10, p, 'sine', i * 0.044);
-        tone(f * 2, 0.18, 0.028, p, 'sine', i * 0.044);
-      });
+    tierUp(tier = 'GOLD') {
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime;
+      if (now - lastTierT < 0.16) return;
+      lastTierT = now;
+      const root = TIER_ROOT[tier] || 329.63;
+      if (!HIGH_TIERS.has(tier)) {
+        woodTone({ t0: now, freq: root, dur: 0.18, gain: 0.11, pan: -0.15, send: 0.20, overtone: 0.08 });
+        woodTone({ t0: now + 0.062, freq: root * 1.5, dur: 0.25, gain: 0.12, pan: 0.15, send: 0.24, overtone: 0.09 });
+      } else {
+        feltNote({ t0: now, freq: root, dur: 0.42, gain: 0.095, pan: -0.18, send: 0.26, attack: 0.012, lp: 1320 });
+        feltNote({ t0: now + 0.074, freq: root * 1.5, dur: 0.54, gain: 0.105, pan: 0.18, send: 0.30, attack: 0.012, lp: 1520 });
+      }
     },
     finale() {
-      [[261.63, -0.25], [392.0, 0.2], [587.33, -0.15], [659.25, 0.25]].forEach(([f, p], i) => {
-        tone(f, 1.3, 0.075, p, 'sine', i * 0.032);
+      const a = ensure(); if (!a) return;
+      const now = a.currentTime;
+      [[261.63, -0.22, 0.082], [392.0, 0.16, 0.075], [587.33, 0.0, 0.068]].forEach(([f, p, g], i) => {
+        feltNote({ t0: now + i * 0.028, freq: f, dur: 1.32, gain: g, pan: p, send: 0.32, attack: 0.022, lp: 1280 });
       });
     },
   };
@@ -449,17 +521,17 @@ function stepFixed(dt) {
   const rankMap = new Map();
   ranked.forEach((s, i) => rankMap.set(s.pid, i));
 
+  // One Hero Per Beat: 승급 > 합류 > 추월 > 일반 판 (1등 별도음 없이 순방 리듬으로 자연 통일)
   if (sfxLive && sfxOn) {
     for (const f of fired) {
       const rk = rankMap.has(f.ev.pid) ? rankMap.get(f.ev.pid) : 3;
       const pan = -0.26 + 0.52 * (Math.min(rk, 5) / 5);
-      SFX.tick(f.ev.pl, pan);
-      if (!f.wasActive) SFX.join(pan);
-      else {
-        if (f.didTierUp) SFX.tierUp(f.ev.tier);
-        const prevRk = prevRankMap.get(f.ev.pid);
-        if (prevRk != null && rk < prevRk) SFX.pass(pan);
-      }
+      const prevRk = prevRankMap.get(f.ev.pid);
+      const didPass = f.wasActive && prevRk != null && rk < prevRk;
+      if (f.didTierUp) SFX.tierUp(f.ev.tier);
+      else if (!f.wasActive) SFX.join(pan);
+      else if (didPass) SFX.pass(pan);
+      else SFX.tick(f.ev.pl, pan, f.ev.tier, f.ev.diff);
     }
     if (!finalePlayed && prevSec < RACE_DUR && simSec >= RACE_DUR) {
       finalePlayed = true;
@@ -467,9 +539,9 @@ function stepFixed(dt) {
     }
   }
 
-  // 동적 X축 줌 (최고 티어에 맞춰 부드럽게 확장, 400LP 눈금이 자연스럽게 흐름)
+  // 동적 X축 줌 (최고 티어에 맞춰 부드럽게 확장, 막대가 플롯 폭을 시원하게 채우도록)
   const topScore = ranked.length ? ranked[0].score : 400;
-  const targetAxisMax = Math.max(920, topScore * 1.14);
+  const targetAxisMax = Math.max(920, topScore * 1.03);
   simAxisMax += (targetAxisMax - simAxisMax) * (1 - Math.exp(-4.5 * dt));
 
   const kScore = 1 - Math.exp(-15 * dt);
@@ -621,7 +693,7 @@ function drawFrame() {
 
   // ---- 400LP 수직 티어 경계선 & 눈금 ----
   const bx = v => PAD_L + Math.max(0, v / simAxisMax) * PLOT_W;
-  const gridMaxX = COL_DELTA_X - 66;
+  const gridMaxX = COL_DELTA_X - 62;
   for (let v = 0; v <= Math.min(simAxisMax * 1.15, 3200); v += 200) {
     const x = bx(v);
     if (x > gridMaxX + 20) break;
@@ -656,9 +728,9 @@ function drawFrame() {
   ctx.font = `600 11.5px ${FONT_FAM}`;
   ctx.fillStyle = '#555E70';
   ctx.textAlign = 'center';
-  ctx.fillText('#', PAD_X + 12, COL_HD_Y);
+  ctx.fillText('#', PAD_X + 10, COL_HD_Y);
   ctx.textAlign = 'right';
-  ctx.fillText('소환사', PAD_L - 18, COL_HD_Y);
+  ctx.fillText('소환사', PAD_L - 14, COL_HD_Y);
   ctx.fillText('오늘 변동', COL_DELTA_X, COL_HD_Y);
   ctx.fillText('오늘', COL_TODAY_X, COL_HD_Y);
   ctx.fillText('시즌', COL_SEASON_X, COL_HD_Y);
@@ -690,10 +762,10 @@ function drawFrame() {
 
   for (const st of drawList) {
     const rowTop = st.visY;
-    const barY = rowTop + 8;
+    const barY = rowTop + 6;
     const topMidY = barY + BAR_H / 2;
-    const chipY = barY + BAR_H + 6;
-    const botMidY = chipY + 9;
+    const chipY = barY + BAR_H + 5;
+    const botMidY = chipY + 9.5;
 
     const isTodayActive = st.dayKey === kp.key && st.dayGames > 0;
     const recency = isHold
@@ -708,12 +780,12 @@ function drawFrame() {
     ctx.textAlign = 'center';
     ctx.font = `${st.rank < 3 ? 700 : 600} 13px ${FONT_FAM}`;
     ctx.fillStyle = st.rank === 0 ? '#E8C468' : st.rank === 1 ? '#D4DDE6' : st.rank === 2 ? '#E2A77F' : '#596274';
-    ctx.fillText(String(st.rank + 1), PAD_X + 12, topMidY + 4.5);
+    ctx.fillText(String(st.rank + 1), PAD_X + 10, topMidY + 4.5);
 
     // 소환사 이름 + #태그 (우측 정렬, 태그 풀 표기)
     ctx.textAlign = 'right';
-    const nameRightX = PAD_L - 18;
-    const maxTotalNameW = PAD_L - PAD_X - 44;
+    const nameRightX = PAD_L - 14;
+    const maxTotalNameW = PAD_L - PAD_X - 34;
     let tagW = 0;
     if (st.tag) {
       ctx.font = `500 11.5px ${FONT_FAM}`;
@@ -727,7 +799,7 @@ function drawFrame() {
     ctx.fillText(dispName, nameRightX - tagW, topMidY + 4.8);
 
     // 티어 가로 막대
-    const bw = Math.max(14, Math.min(PLOT_W + 8, bx(st.visScore) - PAD_L));
+    const bw = Math.max(16, Math.min(PLOT_W + 4, bx(st.visScore) - PAD_L));
     const endX = PAD_L + bw;
     const barCol = st.colorBlend < 1 ? lerpColor(st.prevColor, st.curColor, st.colorBlend) : st.curColor;
     const barOp = 0.58 + 0.37 * lit;
@@ -775,21 +847,29 @@ function drawFrame() {
     ctx.fillStyle = lit > 0.4 ? '#EAEEF5' : '#949CAE';
     ctx.fillText(ti.label, textX, topMidY + 4.4);
 
-    // 방금 끝난 판의 ±LP 마이크로 팝 (티어 텍스트 바로 오른쪽 여유 공간 있을 때만)
+    // 방금 끝난 판의 ±LP 마이크로 팝 (오른쪽 여유 부족 시 막대 끝 안쪽에 깔끔히 표시)
     if (!isHold && st.diffAge < 0.72 && st.lastDiff != null && st.lastDiff !== 0) {
       const tipW = ctx.measureText(ti.label).width;
       const px = textX + tipW + 7;
-      if (px + 34 < COL_DELTA_X - 58) {
-        const u = st.diffAge / 0.72;
-        const popAlpha = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
-        const popY = topMidY + 4.0 - u * 4.5;
-        ctx.save();
-        ctx.globalAlpha = st.visAlpha * popAlpha * 0.92;
-        ctx.font = `700 11px ${FONT_FAM}`;
+      const u = st.diffAge / 0.72;
+      const popAlpha = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
+      const popStr = (st.lastDiff > 0 ? '+' : '') + st.lastDiff;
+      ctx.save();
+      ctx.globalAlpha = st.visAlpha * popAlpha * 0.92;
+      ctx.font = `700 11px ${FONT_FAM}`;
+      if (px + 32 < COL_DELTA_X - 58) {
+        ctx.textAlign = 'left';
         ctx.fillStyle = st.lastDiff > 0 ? '#55D192' : '#EE6E72';
-        ctx.fillText((st.lastDiff > 0 ? '+' : '') + st.lastDiff, px, popY);
-        ctx.restore();
+        ctx.fillText(popStr, px, topMidY + 4.0 - u * 4.5);
+      } else if (bw > 56) {
+        ctx.textAlign = 'right';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(16,18,23,0.75)';
+        ctx.strokeText(popStr, endX - 7, topMidY + 4.0 - u * 3.0);
+        ctx.fillStyle = st.lastDiff > 0 ? '#A9F0CA' : '#FFC0C2';
+        ctx.fillText(popStr, endX - 7, topMidY + 4.0 - u * 3.0);
       }
+      ctx.restore();
     }
 
     // ---- 우측 3열 상단: 오늘 변동 · 오늘 · 시즌 ----
@@ -819,7 +899,7 @@ function drawFrame() {
     ctx.fillText(`${st.plays}판`, COL_SEASON_X, topMidY + 4.5);
 
     // ---- 하단 좌측: 최근 10판 등수 칩 (실시간 슬라이딩 티커!) ----
-    const CW = 21, CH = 18, GAP = 4, STEP = CW + GAP;
+    const CW = 23, CH = 19, GAP = 4, STEP = CW + GAP;
     const chipClipW = 10 * STEP - GAP + 4;
     ctx.save();
     ctx.beginPath();
@@ -879,7 +959,7 @@ function drawFrame() {
       ctx.stroke();
 
       ctx.textAlign = 'center';
-      ctx.font = `${fw} 11px ${FONT_FAM}`;
+      ctx.font = `${fw} 11.5px ${FONT_FAM}`;
       ctx.fillStyle = ink;
       ctx.fillText(String(pl), cx + CW / 2, chipY + CH / 2 + 4);
       ctx.restore();
@@ -1037,13 +1117,13 @@ function rafLoop(ts) {
 }
 
 if (!EXPORT_MODE) {
-  btnSfx.addEventListener('click', () => {
+  btnSfx.addEventListener('click', async () => {
     sfxOn = !sfxOn;
     btnSfx.textContent = sfxOn ? '효과음 켜짐' : '효과음 끔';
     btnSfx.classList.toggle('on', sfxOn);
     if (sfxOn) {
-      SFX.ensure();
-      SFX.tick(2, 0);
+      await SFX.ready();
+      SFX.tick(2, 0, 'GOLD', 40, true);
     }
   });
   btnPlay.addEventListener('click', () => {
