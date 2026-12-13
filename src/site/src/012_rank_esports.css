@@ -762,3 +762,28 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .ev-game-line > :nth-child(n+3) { text-align: right; white-space: nowrap; }
 .ev-game-line b { color: var(--ink); }
 .ev-places { display: flex; flex-wrap: wrap; gap: 3px; }
+
+/* 오픈 조별 순위 */
+.seg2.ev-switch.has-groups button { padding: 8px 1px; font-size: var(--fs-s); white-space: nowrap; }
+.ev-group-bar { display: flex; gap: 6px; }
+.ev-group-bar > * { box-sizing: border-box; padding: 6px 8px; min-height: 36px; font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 10px; }
+.ev-group-bar input { min-width: 0; flex: 1; }
+.ev-group-bar button { cursor: pointer; white-space: nowrap; }
+.ev-group-bar button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.ev-group-note { font-size: var(--fs-xs); margin: 9px 0; color: var(--muted); }
+.ev-group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 350px),1fr)); gap: 12px; align-items: start; }
+.ev-lobby { min-width: 0; border: 1px solid var(--border-subtle); background: var(--surface); border-radius: 14px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.ev-lobby h4 { display: flex; align-items: center; gap: 9px; margin: 0; padding: 10px 12px; font-size: var(--fs-b); background: var(--elev2); }
+.ev-lobby h4 span { color: var(--accent2); font-size: var(--fs-s); overflow-wrap: anywhere; }
+.ev-lobby h4 small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.ev-lobby table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: var(--fs-s); font-weight: 650; }
+.ev-lobby th, .ev-lobby td { padding: 6px 3px; border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
+.ev-lobby th { font-size: var(--fs-xs); color: var(--muted); }
+.ev-lobby :is(td,th):first-child { width: 35px; text-align: center; color: var(--muted); }
+.ev-lobby :is(td,th):nth-child(3) { width: 39%; }
+.ev-lobby :is(td,th):last-child { width: 40px; text-align: right; padding-right: 10px; }
+.ev-lobby td small { margin-left: 5px; color: var(--accent); white-space: nowrap; }
+.ev-lobby tr.is-kr { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 9%, transparent); }
+.ev-lobby tr.found { background: var(--accent-soft); }
+.ev-lobby .ev-places { gap: 2px; }
+.ev-lobby .ev-places .pv { width: clamp(15px, 5vw, 20px); height: 21px; }

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612131127">
+<meta name="lolche-web" content="202612131151">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -2020,6 +2020,31 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .ev-game-line > :nth-child(n+3) { text-align: right; white-space: nowrap; }
 .ev-game-line b { color: var(--ink); }
 .ev-places { display: flex; flex-wrap: wrap; gap: 3px; }
+
+/* 오픈 조별 순위 */
+.seg2.ev-switch.has-groups button { padding: 8px 1px; font-size: var(--fs-s); white-space: nowrap; }
+.ev-group-bar { display: flex; gap: 6px; }
+.ev-group-bar > * { box-sizing: border-box; padding: 6px 8px; min-height: 36px; font: inherit; font-size: var(--fs-s); color: var(--ink); background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 10px; }
+.ev-group-bar input { min-width: 0; flex: 1; }
+.ev-group-bar button { cursor: pointer; white-space: nowrap; }
+.ev-group-bar button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.ev-group-note { font-size: var(--fs-xs); margin: 9px 0; color: var(--muted); }
+.ev-group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 350px),1fr)); gap: 12px; align-items: start; }
+.ev-lobby { min-width: 0; border: 1px solid var(--border-subtle); background: var(--surface); border-radius: 14px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.ev-lobby h4 { display: flex; align-items: center; gap: 9px; margin: 0; padding: 10px 12px; font-size: var(--fs-b); background: var(--elev2); }
+.ev-lobby h4 span { color: var(--accent2); font-size: var(--fs-s); overflow-wrap: anywhere; }
+.ev-lobby h4 small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.ev-lobby table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: var(--fs-s); font-weight: 650; }
+.ev-lobby th, .ev-lobby td { padding: 6px 3px; border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
+.ev-lobby th { font-size: var(--fs-xs); color: var(--muted); }
+.ev-lobby :is(td,th):first-child { width: 35px; text-align: center; color: var(--muted); }
+.ev-lobby :is(td,th):nth-child(3) { width: 39%; }
+.ev-lobby :is(td,th):last-child { width: 40px; text-align: right; padding-right: 10px; }
+.ev-lobby td small { margin-left: 5px; color: var(--accent); white-space: nowrap; }
+.ev-lobby tr.is-kr { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 9%, transparent); }
+.ev-lobby tr.found { background: var(--accent-soft); }
+.ev-lobby .ev-places { gap: 2px; }
+.ev-lobby .ev-places .pv { width: clamp(15px, 5vw, 20px); height: 21px; }
 /* ===== 디자인 v3 (v1.66.0): 3단계 표면 깊이(Elevation) · 2축 컬러(Gold/Cyan) · 5탭 독 · 오버레이 컴팩트 ===== */
 body { letter-spacing: -.01em; font-variant-numeric: tabular-nums; padding-bottom: calc(var(--bnh) + env(safe-area-inset-bottom, 0px) + 34px); }
 /* 바탕: 위쪽에 은은한 금빛 번짐 */
@@ -11849,6 +11874,72 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
     };
     box.appendChild(btn);
   }
+  function openPlaceChips(places) {
+    var chips = el("div", "ev-places");
+    places.forEach(function (place, i) {
+      var chip = el("span", "pv " + (place ? plCls(place) : ""), place || "–");
+      chip.title = (i + 1) + "판 " + (place ? place + "등" : "기록 대기");
+      chip.setAttribute("aria-label", chip.title);
+      chips.appendChild(chip);
+    });
+    return chips;
+  }
+  function openGroupView(pr) {
+    var box = el("div", "ev-groups"), bar = el("div", "ev-group-bar");
+    var stages = el("select"), query = el("input"), korean = el("button", null, "한국 선수 조");
+    stages.setAttribute("aria-label", "라운드 선택");
+    ["결승", "64강", "128강", "256강", "1024강"].forEach(function (label) {
+      if (pr.groups[label] && pr.groups[label].length) stages.add(new Option(label, label));
+    });
+    query.type = "search"; query.placeholder = "선수명 검색"; query.setAttribute("aria-label", query.placeholder);
+    korean.type = "button"; korean.setAttribute("aria-pressed", "false");
+    bar.append(stages, query, korean);
+    var note = el("div", "ev-group-note"), list = el("div", "ev-group-list");
+    box.append(bar, note, list);
+    function draw() {
+      var label = stages.value, only = korean.getAttribute("aria-pressed") === "true";
+      var q = query.value.trim().toLowerCase();
+      var groups = pr.groups[label].filter(function (g) {
+        return (!only || g.rows.some(function (p) { return p.kr; })) &&
+          g.rows.some(function (p) { return p.name.toLowerCase().includes(q); });
+      });
+      note.textContent = groups.length + "개 조 · 왼쪽부터 판별 등수" + (pr.updated ? " · " + pr.updated : "");
+      list.replaceChildren();
+      if (!groups.length) list.appendChild(el("p", "empty", "조건에 맞는 조가 없어요"));
+      groups.forEach(function (g) {
+        var card = el("div", "ev-lobby");
+        var title = el("h4", null, (g.heat ? g.heat + " · " : "") + g.station + "조");
+        var kr = g.rows.filter(function (p) { return p.kr; }).map(function (p) { return p.name; });
+        if (kr.length) title.appendChild(el("span", null, "🇰🇷 " + kr.join(" · ")));
+        var games = Math.max.apply(null, g.rows.map(function (r) { return r.places.length; }));
+        title.appendChild(el("small", null, games ? games + "판" : "대기"));
+        card.appendChild(title);
+        var table = el("table"), head = table.createTHead().insertRow();
+        ["순위", "선수", "판별 등수", "점수"].forEach(function (name) { head.appendChild(el("th", null, name)); });
+        var body = table.createTBody();
+        g.rows.forEach(function (row) {
+          var tr = body.insertRow();
+          if (row.kr) tr.classList.add("is-kr");
+          if (q && row.name.toLowerCase().includes(q)) tr.classList.add("found");
+          tr.appendChild(el("td", null, row.rank || "–"));
+          var name = el("td", null, row.name);
+          if (row.advanced || row.check) name.appendChild(el("small", null, row.advanced ? (label === "결승" ? "우승" : "진출") : "체크"));
+          tr.appendChild(name);
+          var td = tr.insertCell();
+          td.appendChild(openPlaceChips(row.places));
+          tr.appendChild(el("td", null, row.pts == null ? "–" : row.pts));
+        });
+        card.appendChild(table); list.appendChild(card);
+      });
+    }
+    korean.onclick = function () {
+      korean.setAttribute("aria-pressed", String(korean.getAttribute("aria-pressed") !== "true"));
+      draw();
+    };
+    stages.onchange = query.oninput = draw;
+    draw();
+    return box;
+  }
   function openGameRow(row) {
     var tr = el("tr", row.kr ? "kr" : null), cell = el("td", "ev-player-games");
     var top = el("div", "ev-game-head");
@@ -11863,14 +11954,7 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
     (row.games || []).forEach(function (g) {
       var line = el("div", "ev-game-line");
       line.appendChild(el("span", null, g.label));
-      var chips = el("div", "ev-places");
-      g.places.forEach(function (place, i) {
-        var chip = el("span", "pv " + (place ? plCls(place) : ""), place || "–");
-        chip.title = (i + 1) + "판 " + (place ? place + "등" : "기록 대기");
-        chip.setAttribute("aria-label", chip.title);
-        chips.appendChild(chip);
-      });
-      line.appendChild(chips);
+      line.appendChild(openPlaceChips(g.places));
       line.appendChild(el("span", null, g.rank ? (g.label === "결승" ? "" : "조 ") + g.rank + "위" : "–"));
       line.appendChild(el("b", null, g.pts != null ? g.pts + "점" : "–"));
       cell.appendChild(line);
@@ -12047,7 +12131,12 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
         info.appendChild(lk);
       }
       var pages = [["순위", results], ["일정", timing], ["대회 정보", info]].filter(function (x) { return x[1].childElementCount; });
-      var tabs = el("div", "seg2 ev-switch");
+      var grouped = ev.progress && ev.progress.groups && Object.values(ev.progress.groups).some(function (g) { return g.length; });
+      if (grouped) {
+        pages[0][0] = ev.winner ? "최종 순위" : "누적 순위";
+        pages.splice(ev.winner ? 1 : 0, 0, ["조별 순위", openGroupView(ev.progress)]);
+      }
+      var tabs = el("div", "seg2 ev-switch" + (grouped ? " has-groups" : ""));
       if (pages.length > 1) b.appendChild(tabs);
       pages.forEach(function (entry, i) {
         var btn = el("button", null, entry[0]); btn.type = "button";

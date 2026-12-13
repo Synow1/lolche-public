@@ -126,6 +126,19 @@ function fresh(file, key, hours) {
   // 역대 월즈에 아직 안 끝난 월즈가 들어가면 안 됨 (2026-11-14: 진행 중 상금표의 33위가 '우승'으로 나왔었음)
   { const e = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')), t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     const vegas = (e.events_all || []).find(x => x.id === 'vegas-open-2026');
+    for (const [stage, groups] of Object.entries(vegas?.progress?.groups || {})) {
+      const seen = new Set();
+      for (const g of groups) {
+        const id = (g.heat || '') + '/' + g.station;
+        if (seen.has(id) || g.rows.length !== 8) fail('베이거스 오픈 조 편성 오류 ' + stage + ' ' + id);
+        seen.add(id);
+        for (const row of g.rows) {
+          if (row.places.length && !row.places.includes(null) && row.pts != null &&
+              row.places.reduce((sum, place) => sum + 9 - place, 0) !== row.pts)
+            fail('베이거스 오픈 조별 점수 오류 ' + stage + ' ' + row.name);
+        }
+      }
+    }
     for (const row of vegas?.progress?.standings || []) {
       for (const g of row.games || []) {
         const played = g.places.filter(x => x != null);
@@ -895,6 +908,20 @@ function fresh(file, key, hours) {
           await new Promise(ok => setTimeout(ok, 300));
           const v = document.querySelector('.fs-view');
           if (v) {
+            const groupBar = v.querySelector('.ev-group-bar');
+            if (groupBar) {
+              const select = groupBar.querySelector('select');
+              if (Array.from(select.options).some(o => o.value === '64강')) {
+                select.value = '64강';
+                select.dispatchEvent(new Event('change'));
+                if (v.querySelectorAll('.ev-lobby tbody tr').length !== 64) throw Error('64강 조별 순위 누락');
+                const filter = groupBar.querySelector('button');
+                filter.click();
+                if ([...v.querySelectorAll('.ev-lobby')].some(g => !g.querySelector('.is-kr') || g.querySelectorAll('tbody tr').length !== 8))
+                  throw Error('한국 선수 조 필터 오류');
+                filter.click();
+              }
+            }
             const toggle = v.querySelector('.esp-toggle');
             if (toggle) {
               const kr = v.querySelector('tr.kr');

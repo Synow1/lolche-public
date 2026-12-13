@@ -1159,7 +1159,7 @@ def _open_match(mapping, name):
     return candidates[0] if len(candidates) == 1 else {}
 
 
-def _open_lobby_scores(page):
+def _open_lobby_scores(page, groups=None):
     """CompeteTFT의 공개 라운드 표. 첫 화면에 안 보이는 조도 포함한다."""
     decoder = json.JSONDecoder()
     chunks = []
@@ -1172,32 +1172,49 @@ def _open_lobby_scores(page):
             continue
     raw = "".join(chunks)
     scores = {}
-    for m in re.finditer(r'"lobbies":\s*', raw):
+    for m in re.finditer(r'"heats":\s*', raw):
         try:
-            lobbies, _ = decoder.raw_decode(raw, m.end())
+            heats, _ = decoder.raw_decode(raw, m.end())
         except ValueError:
             continue
-        for lobby in lobbies or []:
-            games = {}
-            for g in lobby.get("games") or []:
-                if g.get("resultState") != "RECORDED":
-                    continue
-                awards = {a["esportsTeamId"]: a["points"] for a in g["awards"]}
-                # 8명에게 1~8점이 각각 한 번씩 배분된 경기만 순위로 변환한다.
-                if sorted(awards.values()) == list(range(1, 9)):
-                    games[g["number"]] = awards
-            if not games:
+        for heat in heats or []:
+            if not isinstance(heat, dict):
                 continue
-            for p in (lobby.get("standings") or {}).get("participants") or []:
-                team = p["esportsTeamId"]
-                places = [9 - games[i][team] if team in games.get(i, {}) else None
-                          for i in range(1, max(games) + 1)]
-                scores[p["displayName"].strip().casefold()] = {
-                    "places": places, "rank": p.get("rank"), "pts": p.get("points")}
+            for lobby in heat.get("lobbies") or []:
+                station = re.search(r"_match_(\d+)$", lobby.get("structuralId", ""))
+                group = {"station": int(station[1]) if station else None, "rows": []}
+                if len(heats) > 1:
+                    group["heat"] = heat.get("name")
+                games = {}
+                for g in lobby.get("games") or []:
+                    if g.get("resultState") != "RECORDED":
+                        continue
+                    awards = {a["esportsTeamId"]: a["points"] for a in g["awards"]}
+                    # 8명에게 1~8점이 각각 한 번씩 배분된 경기만 순위로 변환한다.
+                    if sorted(awards.values()) == list(range(1, 9)):
+                        games[g["number"]] = awards
+                for p in (lobby.get("standings") or {}).get("participants") or []:
+                    team = p["esportsTeamId"]
+                    places = [9 - games[i][team] if team in games.get(i, {}) else None
+                              for i in range(1, max(games, default=0) + 1)]
+                    scores[p["displayName"].strip().casefold()] = {
+                        "places": places, "rank": p.get("rank"), "pts": p.get("points")}
+                    if groups is not None:
+                        row = {"name": p["displayName"].strip(), "places": places,
+                               "rank": p.get("rank"), "pts": p.get("points")}
+                        check = lobby.get("checkmate") or {}
+                        if p.get("confirmedAdvancement") == "MOVED_ON" or team == check.get("esportsWinnerTeamId"):
+                            row["advanced"] = True
+                        elif team in (check.get("esportsInCheckTeamIds") or []):
+                            row["check"] = True
+                        group["rows"].append(row)
+                if groups is not None and station and len(group["rows"]) == 8:
+                    group["rows"].sort(key=lambda r: r["rank"] or 99)
+                    groups.append(group)
     return scores
 
 
-def _open_stage_scores(overview, base, headers, stage):
+def _open_stage_scores(overview, base, headers, stage, group_stages=None):
     # 2026 베이거스 오픈의 공식 라운드별 로비. 이전 라운드 조회 실패 시 현재 표는 유지한다.
     labels = ["1024강", "256강", "128강", "64강", "결승"]
     links = {}
@@ -1209,7 +1226,10 @@ def _open_stage_scores(overview, base, headers, stage):
     for n in range(1, stage + 1):
         try:
             page = overview if n == stage else get(links[n], headers)
-            scores = _open_lobby_scores(page)
+            groups = []
+            scores = _open_lobby_scores(page, groups)
+            if group_stages is not None and groups:
+                group_stages[labels[n - 1]] = groups
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             print(f"CompeteTFT R{n} 경기별 순위 조회 실패", exc)
             continue
@@ -1290,8 +1310,14 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
         return False
 
     scores = {}
+    group_stages = {}
     if ev.get("id") == "vegas-open-2026":
-        scores = _open_stage_scores(h_ov, base, hdrs, 5 if is_final else 4 if is_r4 else 3)
+        scores = _open_stage_scores(h_ov, base, hdrs, 5 if is_final else 4 if is_r4 else 3, group_stages)
+        for groups in group_stages.values():
+            for group in groups:
+                for player in group["rows"]:
+                    if is_kr(player["name"]):
+                        player["kr"] = True
     kr_all = [x for x in lb_rows if is_kr(x["name"])]
     kr_alive = [x for x in kr_all if x["rank"] <= (8 if is_final else 64 if is_r4 else 128)]
     kr_out = [x for x in kr_all if x not in kr_alive]
@@ -1374,6 +1400,8 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
         "standings": standings,
         "footnote": footnote,
     }
+    if group_stages:
+        ev["progress"]["groups"] = group_stages
     print(f"CompeteTFT 라이브 반영: {ev['id']} ({cur_stage}, 한국 생존 {len(kr_alive)}명)")
     return True
 
@@ -1517,6 +1545,9 @@ def _keep_open_games(item, previous):
                         and not item.get("winner") and any(r.get("games") for r in previous["standings"])):
         item["progress"] = previous
         return
+    for label, groups in previous.get("groups", {}).items():
+        if len(progress.get("groups", {}).get(label, [])) < len(groups):
+            progress.setdefault("groups", {})[label] = groups
     old = {r["name"].casefold(): r for r in previous["standings"]}
     for row in progress["standings"]:
         prev = _open_match(old, row["name"].casefold())
