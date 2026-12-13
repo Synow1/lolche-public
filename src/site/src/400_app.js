@@ -459,7 +459,7 @@
     document.querySelectorAll(".bnav a").forEach(function (a) { a.classList.toggle("on", a.dataset.nav === navId); });
     document.querySelectorAll(".pc-side-extra a").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
     try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
-    if (id === "esports") setTimeout(function () { apacLiveIfDue(false); lvIfDue(false); }, 0);
+    if (id === "esports") setTimeout(function () { apacLiveIfDue(false); lvIfDue(false); vegasPoll(false); }, 0);
     if (id === "dc") setTimeout(dcStart, 0);
     if (id === "rank") setTimeout(function () { rkRefresh(false); }, 0);
     if (id === "meta" || id === "home") setTimeout(metaAutoRefresh, 0);

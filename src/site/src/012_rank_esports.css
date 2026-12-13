@@ -787,3 +787,6 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .ev-lobby tr.found { background: var(--accent-soft); }
 .ev-lobby .ev-places { gap: 2px; }
 .ev-lobby .ev-places .pv { width: clamp(15px, 5vw, 20px); height: 21px; }
+
+.ev-refresh { margin-left: auto; font: inherit; font-size: var(--fs-xs); color: var(--accent); border: 1px solid var(--border-subtle); background: var(--surface); border-radius: 9px; min-height: 32px; padding: 5px 8px; cursor: pointer; }
+.ev-refresh:disabled { color: var(--muted); }

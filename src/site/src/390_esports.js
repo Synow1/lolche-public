@@ -18,7 +18,7 @@
     return "";
   }
   function todayStr() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function evStatus(e) { var t = todayStr(); if (e.start && t < e.start) return "up"; if (e.end && t <= e.end) return "live"; return "done"; }
+  function evStatus(e) { if (vegasEnabled(e)) return "live"; var t = todayStr(); if (e.start && t < e.start) return "up"; if (e.end && t <= e.end) return "live"; return "done"; }
   // 올해면 "7/11", 다른 해면 "2025/7/11" (2026-11-15 사용자: "년도 다르면 년도 써줘")
   function fmtDay(iso, noYear) { if (!iso) return ""; var p = iso.slice(5, 10).split("-"), y = iso.slice(0, 4); return (!noYear && y !== todayStr().slice(0, 4) ? y + "/" : "") + (+p[0]) + "/" + (+p[1]); }
   function fmtRange(a, b) { if (!a) return ""; if (!b || a === b) return fmtDay(a); return fmtDay(a) + "~" + fmtDay(b, (a || "").slice(0, 4) === (b || "").slice(0, 4)); }
@@ -190,6 +190,129 @@
     });
     return chips;
   }
+  // 베이거스 오픈은 대회 현지 종료일 다음 날(KST)에 결승이 열린다.
+  var vegasAt = 0, vegasBusy = false, vegasError = false, vegasTimer;
+  function vegasEnabled(ev) {
+    return APP && ev && ev.id === "vegas-open-2026" && ev.progress && ev.progress.groups &&
+      !ev.winner && !ev.progress.finished && Date.now() < Date.parse("2026-12-15T00:00:00+09:00");
+  }
+  function vegasData(page, field) {
+    // 공개 순위표의 데이터 조각만 JSON으로 읽는다. 외부 스크립트는 실행하지 않는다.
+    var chunks = [], re = /self\.__next_f\.push\((\[1,.*?\])\)<\/script>/g, m;
+    while ((m = re.exec(page))) chunks.push(JSON.parse(m[1])[1]);
+    var lines = chunks.join("").split("\n");
+    for (var line of lines) {
+      if (!line.includes('"' + field + '":[')) continue;
+      var part = JSON.parse(line.slice(line.indexOf(":") + 1))[3];
+      if (part && part.data && part.data[field] && !part.data.stale && !part.data.incomplete) return part.data;
+    }
+    throw Error("공식 순위표 대기");
+  }
+  function vegasUpdate(pr, stage, board) {
+    var final = /final/i.test(stage.name), label = final ? "결승" : "64강";
+    if (!final && (stage.name !== "Round 4" || pr.groups["결승"])) throw Error("이전 라운드");
+    var heat = stage.heats[0], at = Date.parse(heat.fetchedAt);
+    if (heat.cacheState === "STALE" || !Number.isFinite(at) || at < (pr.liveAt || 0)) throw Error("이전 기록");
+    var kr = new Set(), prev = pr.groups[label] || [];
+    Object.values(pr.groups).flat().forEach(function (g) {
+      g.rows.forEach(function (r) { if (r.kr) kr.add(r.name); });
+    });
+    var groups = heat.lobbies.map(function (lobby) {
+      var station = Number(lobby.structuralId.match(/_match_(\d+)$/)[1]);
+      var games = lobby.games.filter(function (g) { return g.resultState === "RECORDED"; });
+      games.sort(function (a, b) { return a.number - b.number; });
+      games.forEach(function (g, i) {
+        if (g.number !== i + 1 || g.awards.map(function (a) { return a.points; }).sort().join("") !== "12345678") throw Error("미완료 판");
+      });
+      var old = prev.find(function (g) { return g.station === station; });
+      if (old && old.rows[0].places.length > games.length) throw Error("이전 경기");
+      var check = lobby.checkmate || {};
+      var rows = lobby.standings.participants.map(function (p) {
+        var places = games.map(function (g) { return 9 - g.awards.find(function (a) { return a.esportsTeamId === p.esportsTeamId; }).points; });
+        var name = p.displayName.trim();
+        if (places.length && places.reduce(function (s, n) { return s + 9 - n; }, 0) !== p.points) throw Error("점수 집계 중");
+        return { name: name, rank: p.rank, pts: p.points, places: places, kr: kr.has(name),
+          advanced: p.confirmedAdvancement === "MOVED_ON" || check.esportsWinnerTeamId === p.esportsTeamId,
+          check: (check.esportsInCheckTeamIds || []).includes(p.esportsTeamId) };
+      }).sort(function (a, b) { return a.rank - b.rank; });
+      if (rows.length !== 8) throw Error("조 편성 대기");
+      return { station: station, rows: rows };
+    });
+    if (groups.length !== (final ? 1 : 8)) throw Error("조 집계 대기");
+    if (!final && groups.some(function (g) { return !g.rows[0].places.length; })) throw Error("판별 기록 대기");
+    var all = Object.assign({}, pr.groups);
+    all[label] = groups;
+    var players = groups.flatMap(function (g) { return g.rows; });
+    var winners = players.filter(function (r) { return r.advanced; });
+    var done = winners.length === groups.length;
+    var now = players.filter(function (r) { return r.kr; }).map(function (r) {
+      return r.name + " " + (r.advanced ? (final ? "우승" : "결승 진출") : (final ? "" : "조 ") + r.rank + "위 " + r.pts + "점");
+    });
+    var next = {
+      groups: all, liveAt: at, finished: final && done,
+      updated: new Date(at + 32400000).toISOString().slice(5, 16).replace("-", "/").replace("T", " ") + " KST",
+      stage: final ? (done ? "대회 종료 · 우승 " + winners[0].name : "3일차 · 결승 8명 진행 중") :
+        "64강 · " + winners.length + "/8개 조 종료 · 결승 12/14 04:00 KST",
+      summary: (done ? (final ? "우승 " : "결승 진출 · ") + winners.map(function (r) { return r.name; }).join(", ") :
+        now.join(" · ") || "결승 8명 · 20점 체크메이트"),
+      rounds: pr.rounds.map(function (r) {
+        if (/64강 체크메이트/.test(r.name)) return { name: r.name, status: final || done ? "done" : "live", note: final ? "결승 8명 확정" : winners.length + "개 조 종료" };
+        if (final && /결승 8명/.test(r.name)) return { name: r.name, status: done ? "done" : "live", note: "20점 체크메이트" };
+        return r;
+      })
+    };
+    // 누적 순위가 조별 결과보다 늦을 수 있어 모든 판의 합이 맞을 때만 함께 교체한다.
+    if (board) {
+      var rows = board.participants.slice().sort(function (a,b) { return a.rank - b.rank; }).filter(function (p,i) {
+        return i < 8 || (kr.has(p.displayName.trim()) && p.rank <= 256);
+      }).map(function (p) {
+        var name = p.displayName.trim(), games = [];
+        ["1024강","256강","128강","64강","결승"].forEach(function (l) {
+          for (var g of all[l] || []) {
+            var hit = g.rows.find(function (r) { return r.name === name; });
+            if (hit) { games.push({label:l, places:hit.places, rank:hit.rank, pts:hit.pts}); break; }
+          }
+        });
+        var last = games[games.length - 1], currentRow = players.find(function (r) { return r.name === name; });
+        var note = currentRow && currentRow.advanced ? (final ? "우승" : "결승 진출") : last && last.label;
+        return {name:name, rank:p.rank, pts:p.points, kr:kr.has(name), games:games, note:note};
+      });
+      if (rows.length >= 8 && rows.every(function (r) { return r.games.length && r.games.reduce(function (s,g) { return s + g.pts; },0) === r.pts; })) {
+        next.standings = rows;
+        next.standings_title = "누적 순위 · 상위권과 한국 선수";
+        next.footnote = "CompeteTFT 공식 누적 순위";
+      }
+    }
+    next.boardAt = next.standings ? next.updated : pr.boardAt || pr.updated;
+    Object.assign(pr, next);
+  }
+  function vegasStatus() {
+    document.querySelectorAll(".ev-refresh").forEach(function (btn) {
+      btn.disabled = vegasBusy;
+      btn.textContent = vegasBusy ? "조회 중…" : vegasError ? "갱신 실패 · 다시 시도" : "3분마다 확인 · 새로고침";
+    });
+  }
+  function vegasPoll(force) {
+    if (!ESP || !APP || current !== "esports" || document.hidden || vegasBusy || (!force && Date.now() - vegasAt < 180000)) return;
+    var ev = (ESP.events_all || []).find(vegasEnabled);
+    if (!ev) return;
+    vegasAt = Date.now(); vegasBusy = true; vegasStatus();
+    clearTimeout(vegasTimer);
+    vegasTimer = setTimeout(function () { vegasPoll(false); }, 180000);
+    var base = "https://competetft.com/en-US/tournament/117726410886782770/";
+    Promise.all([viaAppText(base + "overview").then(function (s) { return vegasData(s, "heats"); }),
+      viaAppText(base + "leaderboard").then(function (s) { return vegasData(s, "participants"); }).catch(function () { return null; })
+    ]).then(function (pair) {
+      vegasUpdate(ev.progress, pair[0], pair[1]);
+      vegasError = false;
+      var card = document.querySelector('[data-evid="vegas-open-2026"]');
+      if (card) card.replaceWith(evCard(ev));
+      homeRenderEsports();
+      document.querySelectorAll(".ev-vegas").forEach(function (box) { box.refreshVegas(); });
+    }).catch(function () { vegasError = true; }).finally(function () { vegasBusy = false; vegasStatus(); });
+  }
+  document.addEventListener("visibilitychange", function () { vegasPoll(false); });
+
   function openGroupView(pr) {
     var box = el("div", "ev-groups"), bar = el("div", "ev-group-bar");
     var stages = el("select"), query = el("input"), korean = el("button", null, "한국 선수 조");
@@ -240,6 +363,13 @@
     }
     korean.onclick = function () {
       korean.setAttribute("aria-pressed", String(korean.getAttribute("aria-pressed") !== "true"));
+      draw();
+    };
+    box.redraw = function () {
+      if (pr.groups["결승"] && !stages.querySelector('option[value="결승"]')) {
+        stages.add(new Option("결승", "결승"), 0);
+        if (!query.value) stages.value = "결승";
+      }
       draw();
     };
     stages.onchange = query.oninput = draw;
@@ -328,7 +458,7 @@
         var pbox = el("div", "ev-prog");
         var phd = el("div", "ev-prog-hd");
         phd.appendChild(el("b", null, "진행 현황 · 결과"));
-        if (pr.updated) phd.appendChild(el("small", null, pr.updated));
+        if (pr.updated) phd.appendChild(el("small", null, pr.boardAt || pr.updated));
         pbox.appendChild(phd);
         if (pr.stage) pbox.appendChild(el("p", "ev-prog-st", pr.stage));
         if (pr.rounds && pr.rounds.length) {
@@ -456,6 +586,38 @@
         };
       });
       if (pages.length) tabs.firstChild.click();
+      if (grouped && vegasEnabled(ev)) {
+        var refresh = el("button", "ev-refresh");
+        refresh.type = "button";
+        refresh.onclick = function () { vegasPoll(true); };
+        tags.appendChild(refresh);
+        b.classList.add("ev-vegas");
+        b.refreshVegas = function () {
+          var y = b.scrollTop;
+          b.querySelector(".ev-groups").redraw();
+          var only = stHd.querySelector('[aria-pressed="true"]');
+          tbody.replaceChildren();
+          pr.standings.forEach(function (row) { tbody.appendChild(openGameRow(row)); });
+          var oldToggle = stHd.querySelector(".esp-toggle");
+          if (oldToggle) oldToggle.remove();
+          espKoreanFilter(stHd, tbody);
+          if (only && stHd.querySelector("button")) stHd.querySelector("button").click();
+          stHd.querySelector(".ev-stbl-t").textContent = pr.standings_title;
+          phd.querySelector("small").textContent = pr.boardAt;
+          pbox.querySelector(".ev-prog-st").textContent = pr.stage;
+          var foot = pbox.querySelector(".ev-prog-fn");
+          if (foot) foot.textContent = pr.footnote;
+          timing.querySelectorAll(".ev-rd").forEach(function (item,i) {
+            var r = pr.rounds[i];
+            item.className = "ev-rd st-" + r.status;
+            item.querySelector(".ev-rd-b").textContent = r.status === "done" ? "완료" : r.status === "live" ? "진행 중" : "예정";
+            item.querySelector("small").textContent = r.note;
+          });
+          refresh.hidden = !!pr.finished;
+          b.scrollTop = y;
+        };
+        vegasStatus(); vegasPoll(false);
+      }
     });
   }
   function evCard(ev) {
@@ -1209,6 +1371,7 @@
     espMode = v;
     document.getElementById("esp-news-wrap").hidden = v !== "events" || !(ESP.news || []).length;
     if (v !== "points") espList();
+    if (v === "events") vegasPoll(false);
     document.querySelectorAll("#esp-view button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-selected", b.dataset.v === v); });
     document.querySelectorAll("#esports .esp-pane").forEach(function (p) { p.hidden = p.dataset.v !== (v === "records" ? "events" : v); });
     if (save) { try { localStorage.setItem("tft-guide-espview", v); } catch (e) {} window.scrollTo(0, 0); }

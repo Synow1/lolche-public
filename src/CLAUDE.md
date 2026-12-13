@@ -124,6 +124,7 @@ python3 scripts/snap_rank.py        # 한국 1~1000위 매일 스냅샷 -> data/
 
 ## 이스포츠 탭
 - **메이저 대회 수집**은 위의 이스포츠 대회 등급 결정을 따른다. `scripts/build_esports.py`는 `data/esports/events_catalog.json`과 Liquipedia `Portal:Tournaments`에서 S급만 병합해 `site/esports.json`의 `events_all`로 내보낸다. 베이거스 오픈의 CompeteTFT 조별 순위·판별 등수와 누적 순위는 갱신 때 보존한다.
+- 베이거스 오픈은 안드로이드에서 이스포츠를 보는 동안 CompeteTFT 공개 순위를 3분마다 확인한다. 조별·누적 집계 시각을 구분하고 검색·한국 선수 필터를 유지한다. PC 웹은 배포된 데이터 기준이다.
 - APAC은 공식 사이트(set<N>.apactft.com) 순위표, 나머지는 MetaTFT 게임 기록. 결승 우승자는 체크메이트(20점 넘긴 뒤 1등)로 정한다 (점수 1위가 우승이 아니다).
 - 결승 동점은 스위스(앞 단계) 순위로 갈린다 (스페이스 갓 크라운: steelo 4위·bensac 5위, A Long 7위·TianLong 8위 둘 다 이걸로만 맞음. Liquipedia의 일반 동점 규칙과 다름). 공식 순위가 있으면 그걸 쓴다: `build_esports.py`의 `OFFICIAL`(Liquipedia 상금표 순서). 크라운이 끝나면 그 Liquipedia 페이지를 `data/esports/`에 받아둔다.
 - **Liquipedia 공식 순위로 결승을 맞춘다** (`apply_liquipedia`): `data/esports/lq_*.json`의 상금표 순서로 결승 순위·우승자를 덮어쓰고, MetaTFT에 결승 게임이 없으면 공식 순위만으로 결승 표를 만든다(`lq`, 게임별 점수 없음). 이번 세트 지역 결승·TPC 컵·프로 포인트 페이지가 없으면 빌드가 30초에 한 번씩 받아 둔다(`lq_fetch_missing`, 429면 멈춤 → 다음 날 이어서). 국적은 Liquipedia 표 + 선수 페이지(한 번에 50명, `lq_players.json` 캐시). 이름은 팀 태그·띄어쓰기를 빼고 맞춘다 (L3SCoco = M8 L3S Coco). Liquipedia는 너무 자주 부르면 429로 한참 막힌다 — 한 번에 몰아서 부르지 말 것.
