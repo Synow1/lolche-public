@@ -1,7 +1,11 @@
 # 인수인계 (새 세션이 처음 읽을 것)
 
-마지막 정리: 2026-11-22, 앱 v3.2.0 (android/NATIVE 12). **브랜치는 `main` 하나** (클로드·제미나이 공용, PR 없음). 작업 전 `WORK.md` 확인.
+마지막 정리: 2026-11-22, 앱 v3.2.0 (android/NATIVE 12). **브랜치는 `main` 하나** (Claude·Gemini·Codex 공용, PR 없음). 작업 전 `WORK.md` 확인.
 규칙 전체는 `CLAUDE.md`, 앱 문구 기준은 `guide/WRITING.md`, 디자인은 `guide/DESIGN.md`, 게임 지식은 `guide/kb/` (먼저 `python3 scripts/kb.py 키워드`).
+
+## 공동 작업의 최신 기준 (2026-12-13)
+
+Claude·Gemini·Codex는 작업 전에 `WORK.md`의 사용자 결정과 진행 중 항목을 읽고, 작업 후 변경점과 검증 결과를 공유한다. 공개 소스 사본에서는 `CLAUDE.md`를 참조한다. 이스포츠 대회 카드는 S급과 별도 월즈·지역 결승만 유지한다. 새 시즌에도 A·B급을 다시 추가하지 않는다.
 
 ## 0. 지금 상태 (2026-11-22)
 - **v3.2.0 덱 탭 목록 통합 + 같은 덱 묶음 합치기 (제미나이)**:
@@ -19,7 +23,7 @@
   - CSS 5분할(`010_base.css` · `011_decks.css` · `012_rank_esports.css` · `013_theme_v2.css` · `014_desktop.css`), `android/build.sh` 자동 APK/assets 생략(`--fast`), `publish_app.sh` 최신 `main`·버전 역전 가드 및 변경 없는 바이너리 복사 생략, `qa.js` `proxyGet` 공용 캐시·`--fast`·`014_desktop.css` PC 단독 검사, `.github/workflows/ci-deploy.yml`, `WORK.md`.
 - **v2.0.0 전면 개편**:
   - **19시즌 중심 메인 홈 허브(`#home`, `099_home.html`, `399_v2_hub.js`)** · **하단 5탭(v3.0.0부터 `홈 · 덱 · 도감 · 전적 · 더보기`)** · **19시즌 스쿼드 빌더·해금 체크리스트(`398_s19.js`)** · **통합 스포트라이트 검색(`/`, `Cmd/Ctrl+K`)** · **테마 전환(시스템/다크/라이트)**.
-- **역할 (2026-11-21부터)**: 클로드·제미나이 둘 다 디자인·구조·기능·데이터를 모두 한다 (정해진 몫 없음). 매일 점검·전적 코칭은 클로드 세션이 돌린다. 둘 다 `main`에 직접 푸시.
+- **역할 (2026-11-21부터)**: Claude·Gemini·Codex 모두 디자인·구조·기능·데이터를 모두 한다 (정해진 몫 없음). 매일 점검·전적 코칭은 클로드 세션이 돌린다. 둘 다 `main`에 직접 푸시.
 
 ## 1. 새 세션에서 맨 처음 할 일
 1. `git checkout main && git pull --ff-only origin main` (작업·예약 루틴마다 먼저. 끝나면 `git push origin main`, 거절되면 다시 pull 후 점검·푸시. force push 금지)

@@ -125,6 +125,10 @@ function fresh(file, key, hours) {
     c.forEach(p => { const k = p.n.toLowerCase(); if (seen[k]) fail('이스포츠: 월즈 진출자 명단에 ' + p.n + '가 두 번 들어감'); seen[k] = 1; }); }
   // 역대 월즈에 아직 안 끝난 월즈가 들어가면 안 됨 (2026-11-14: 진행 중 상금표의 33위가 '우승'으로 나왔었음)
   { const e = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')), t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+    const catalog = JSON.parse(fs.readFileSync(path.join(SITE, '..', 'data', 'esports', 'events_catalog.json'), 'utf8'));
+    const eventIds = new Set((e.events_all || []).map(x => x.id));
+    if (!catalog.length || catalog.some(x => !eventIds.has(x.id)) || catalog.concat(e.events_all || []).some(x => x.tier !== 'S'))
+      fail('이스포츠 S급 카탈로그 누락 또는 다른 등급 혼입');
     const vegas = (e.events_all || []).find(x => x.id === 'vegas-open-2026');
     for (const [stage, groups] of Object.entries(vegas?.progress?.groups || {})) {
       const seen = new Set();
@@ -840,7 +844,7 @@ function fresh(file, key, hours) {
       if (gap != null && gap < 8) fail(`이스포츠: 지역 칩과 첫 대회 카드 사이가 ${Math.round(gap)}px (붙어서 겹쳐 보임)`); }
     // 게임 수가 다른 칸 (2026-11-15 사용자: "게임을 하다 만 거여?"): 빈 칸이 탈락이면 '탈락', MetaTFT 기록이 빠진 단계면 경고
     { const E = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8'));
-      const pick = (want) => { for (const t of E.tournaments.filter(t => t.kind !== 'crown')) for (const e of t.events) for (const st of e.stages) { const gs = st.table.map(r => r.g || 0), mx = Math.max(...gs), tot = gs.reduce((a, b) => a + b, 0), kinds = new Set(gs).size;
+      const pick = (want) => { for (const t of E.tournaments.filter(t => t.kind === 'finals')) for (const e of t.events) for (const st of e.stages) { const gs = st.table.map(r => r.g || 0), mx = Math.max(...gs), tot = gs.reduce((a, b) => a + b, 0), kinds = new Set(gs).size;
         const gaps = t.source !== 'apactft' && !st.lq && !st.lqg && (tot % 8 !== 0 || kinds > 4);
         if (want === 'gaps' ? gaps : !gaps && st.table.some(r => (r.p || []).length && (r.p || []).length < mx && !r.adv)) return { name: t.name, ev: e.ev, st: st.name, many: e.stages.length > 1 }; } return null; };
       for (const want of ['gaps', 'clean']) {
@@ -877,7 +881,7 @@ function fresh(file, key, hours) {
       await pg.evaluate(() => { const b = document.querySelector('.fs-view .dc-back'); if (b) b.click(); }); await pg.waitForTimeout(400);
       if (hasSt) { const n = await pg.evaluate(() => { const hs = [...document.querySelectorAll('#esp-list article.wd .wd-head')]; return hs.length; }); if (!n) fail('이스포츠: 역대 월즈 목록이 비어 있음'); } }
     await pg.evaluate(() => document.querySelector('#esp-view [data-v=events]').click()); await pg.waitForTimeout(300);
-    // v3.18.10 메이저 이스포츠 전용 필터 · D/C/쇼매치 차단 · 베이거스 오픈 진행 현황/순위표 검사
+    // v3.18.10 메이저 이스포츠 전용 필터 · S급 외 대회 차단 · 베이거스 오픈 진행 현황/순위표 검사
     {
       const evCheck = await pg.evaluate(async () => {
         const nowN = document.querySelectorAll('#esp-list .wd-card, #esp-list .ev-live, #esp-list .soon').length;
@@ -892,13 +896,14 @@ function fresh(file, key, hours) {
           document.querySelector('#esp-reg button[data-r="' + (r === 'OPEN' ? '' : r) + '"]').click();
           for (const mode of ['records', 'events']) {
             document.querySelector('#esp-view [data-v=' + mode + ']').click();
+            if (document.querySelector('#esp-list .esp-card[data-name]:not([data-kind="finals"])')) throw Error('지역 결승 외 공식 시트가 대회 목록에 표시됨');
             const list = [...document.querySelectorAll('#esp-list .ev-card')];
             if (new Set(list.map(c => c.dataset.evid)).size !== list.length) throw Error('중복 대회');
             list.forEach(c => { ids.add(c.dataset.evid); cards.set(c.dataset.evid, c.dataset.tier); });
           }
           counts[r || 'ALL'] = ids.size;
         }
-        const badTiers = [...cards.values()].filter(t => /^(C|D|Showmatch|Event)$/i.test(t));
+        const badTiers = [...cards.values()].filter(t => t !== 'S');
         const vegas = () => document.querySelector('#esp-list .ev-card[data-evid="vegas-open-2026"] .ev-head');
         if (!vegas()) document.querySelector('#esp-view [data-v=records]').click();
         const vg = vegas();
@@ -952,8 +957,10 @@ function fresh(file, key, hours) {
       });
       if (evCheck.nowN < 1) fail('이스포츠(v3.18.10): 진행 중·예정 대회가 비어 있음');
       if (evCheck.newsN < 3) fail(`이스포츠(v3.18.10): 라이엇 공식 소식이 ${evCheck.newsN}건뿐 (3건 이상이어야 함)`);
-      if ((evCheck.counts.OPEN || 0) < 2 || (evCheck.counts.ALL || 0) < 10) fail('이스포츠(v3.18.10): 메이저 대회 필터 카드가 부족함 ' + JSON.stringify(evCheck.counts));
-      if (evCheck.badTiers.length) fail('이스포츠(v3.18.10): B/C/D/쇼매치 대회가 섞여 있음 ' + JSON.stringify(evCheck.badTiers));
+      const majors = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')).events_all;
+      if (evCheck.counts.ALL !== majors.length || evCheck.counts.OPEN !== majors.filter(x => ['open','ewc'].includes(x.cat)).length)
+        fail('이스포츠 S급 목록과 유형 필터 결과 불일치 ' + JSON.stringify(evCheck.counts));
+      if (evCheck.badTiers.length) fail('이스포츠(v3.18.10): S급 외 대회가 섞여 있음 ' + JSON.stringify(evCheck.badTiers));
       if (!evCheck.detail || evCheck.detail.kpis < 3 || evCheck.detail.sched < 3 || evCheck.detail.links < 3) fail('이스포츠(v3.18.10): 베이거스 오픈 상세(지표·KST 일정·링크)가 누락됨 ' + JSON.stringify(evCheck.detail));
       if (!evCheck.detail.prog || evCheck.detail.stRows < 6) fail('이스포츠(v3.18.10): 베이거스 오픈 진행 현황/순위표(.ev-prog)가 비어 있음 ' + JSON.stringify(evCheck.detail));
       if (evCheck.detail && evCheck.detail.nan) fail('이스포츠(v3.18.10): 이벤트 상세에 NaN/undefined 글자');

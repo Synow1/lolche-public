@@ -59,6 +59,8 @@ def _all_events():
             continue
         arr = raw.get("events_all", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
         for x in arr:
+            if x.get("tier") != "S":
+                continue
             k = x.get("id") or x.get("name")
             if k and k not in seen:
                 seen.add(k)
@@ -67,7 +69,7 @@ def _all_events():
 
 
 def esports_window(today, last_done=""):
-    # 최소 2일마다 Liquipedia Portal·쇼매치·라이엇 공식 소식 자동 탐색 (신규 이벤트·오픈·쇼매치 누락 방지)
+    # 최소 2일마다 Liquipedia S급 대회·라이엇 공식 소식 자동 탐색
     if not last_done:
         return True
     try:

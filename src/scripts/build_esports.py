@@ -1515,7 +1515,7 @@ def _enrich_open_progress(ev, today_kst):
 
 
 def lq_discover_events():
-    """Liquipedia Portal:Tournaments에서 S/A급 메이저 공식 대회만 자동 수집 (Showmatch·B/C/D급 제외)."""
+    """Liquipedia Portal:Tournaments에서 S급 메이저 공식 대회만 자동 수집 (Showmatch·A/B/C/D급 제외)."""
     out = []
     seen = set()
     d = lq_page_fresh_html("Portal:Tournaments", max_h=20)
@@ -1525,8 +1525,8 @@ def lq_discover_events():
     for ev in lq_parse_listing(html_txt, default_tier="", min_end=""):
         tier = ev.get("tier") or ""
         low = ((ev.get("name") or "") + " " + (ev.get("lq_page") or "") + " " + tier).lower()
-        # S/A급 메이저 대회만 허용 (Showmatch·B/C/D급·커뮤니티 이벤트 전면 차단)
-        if tier not in ("S", "A") or any(k in low for k in MAJOR_SKIP_KW):
+        # S급 메이저 대회만 허용 (Showmatch·A/B/C/D급·커뮤니티 이벤트 전면 차단)
+        if tier != "S" or any(k in low for k in MAJOR_SKIP_KW):
             continue
         key = (ev["lq_page"] or norm(ev["name"])).lower()
         if key in seen:
@@ -1558,9 +1558,9 @@ def _keep_open_games(item, previous):
 
 
 def build_all_events(tours, wd_list):
-    """메이저 카탈로그(events_catalog.json) + Liquipedia S/A급 자동 수집 병합 및 진행 현황 보강."""
+    """메이저 카탈로그(events_catalog.json) + Liquipedia S급 자동 수집 병합 및 진행 현황 보강."""
     catalog = json.loads(CATALOG_FILE.read_text(encoding="utf-8")) if CATALOG_FILE.exists() else []
-    merged = [dict(x) for x in catalog]
+    merged = [dict(x) for x in catalog if x.get("tier") == "S"]
     by_slug = {(x.get("lq_page") or "").lower(): x for x in merged if x.get("lq_page")}
     by_name = {norm(x.get("en") or x.get("name")): x for x in merged}
 

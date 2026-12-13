@@ -84,8 +84,14 @@ def check_site():
 
     # 월즈 명단: Liquipedia 크라운 본 페이지에 이름이 다 있는데 '미정'으로 남기면 안 됨 (2026-11-13 중국 JOC 4명)
     esp = load("site/esports.json") or {}
-    if n(esp.get("events_all")) < 10:
-        bad.append(f"esports.json 전체 이벤트 {n(esp.get('events_all'))}개 (최소 10)")
+    # 2026-12-13 사용자 결정: 개수 대신 S급 카탈로그의 실제 ID로 누락을 검사한다.
+    catalog = load("data/esports/events_catalog.json") or []
+    events = esp.get("events_all") or []
+    if not catalog or any(x.get("tier") != "S" for x in catalog + events):
+        bad.append("이스포츠 카탈로그가 비었거나 S급 외 대회가 포함됨")
+    missing = {x["id"] for x in catalog} - {x["id"] for x in events}
+    if missing:
+        bad.append(f"esports.json S급 대회 누락 {sorted(missing)}")
     # 끝난 대회 일정·우승자가 빈 채로 덮이면 안 됨 (2026-12-01: APAC 공식 사이트가 set19로 넘어가 S18 대회 8개가 날짜·우승자 없이 나옴)
     for t in esp.get("tournaments") or []:
         evs = t.get("events") or []
