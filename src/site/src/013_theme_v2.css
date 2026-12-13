@@ -247,9 +247,9 @@ body.overlay .tfa-tabs { margin-left: -10px; margin-right: -10px; padding-left: 
 .sht .gend { display: inline-block; font-size: var(--fs-xs); color: var(--muted); padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--muted) 12%, transparent); white-space: nowrap; }
 .sht .g0 { border-left: 2px solid var(--line); }
 .sht .sht-g th { text-align: left; padding-left: 6px; color: var(--ink); font-size: var(--fs-2xs); font-weight: 700; }
-.sht .pv { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-weight: 800; font-size: var(--fs-xs); color: #fff; background: var(--pl5); }
-.sht .pv.pl1 { background: var(--pl1); } .sht .pv.pl2 { background: var(--pl2); } .sht .pv.pl3 { background: var(--pl3); } .sht .pv.pl4 { background: var(--pl4); }
-.sht .pv.pl5 { background: var(--pl5-bg); color: var(--pl5-ink); }
+:is(.sht, .ev-places) .pv { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-weight: 800; font-size: var(--fs-xs); color: #fff; background: var(--pl5); }
+:is(.sht, .ev-places) .pv.pl1 { background: var(--pl1); } :is(.sht, .ev-places) .pv.pl2 { background: var(--pl2); } :is(.sht, .ev-places) .pv.pl3 { background: var(--pl3); } :is(.sht, .ev-places) .pv.pl4 { background: var(--pl4); }
+:is(.sht, .ev-places) .pv.pl5 { background: var(--pl5-bg); color: var(--pl5-ink); }
 .sht tr.kr td { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .sht tr.adv td, .sht tr.win td { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .sht tr.out td { color: var(--muted); }
@@ -687,3 +687,5 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
   body:not(.overlay) #ag-list .ag-add { width: 36px; height: 36px; border-radius: 8px; font-size: 17px; margin-left: 1px; }
   body:not(.overlay) #ag-list .ag-add.on { background: var(--on-bg); color: var(--on-ink); }
 }
+
+.ev-places .pv.pl1, .ev-places .pv.pl2 { color: #111827; }

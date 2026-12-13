@@ -125,6 +125,15 @@ function fresh(file, key, hours) {
     c.forEach(p => { const k = p.n.toLowerCase(); if (seen[k]) fail('이스포츠: 월즈 진출자 명단에 ' + p.n + '가 두 번 들어감'); seen[k] = 1; }); }
   // 역대 월즈에 아직 안 끝난 월즈가 들어가면 안 됨 (2026-11-14: 진행 중 상금표의 33위가 '우승'으로 나왔었음)
   { const e = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')), t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+    const vegas = (e.events_all || []).find(x => x.id === 'vegas-open-2026');
+    for (const row of vegas?.progress?.standings || []) {
+      for (const g of row.games || []) {
+        const played = g.places.filter(x => x != null);
+        if (played.some(x => !Number.isInteger(x) || x < 1 || x > 8) ||
+            (played.length === g.places.length && g.pts != null && played.reduce((a, x) => a + 9 - x, 0) !== g.pts))
+          fail('베이거스 오픈 판별 순위·점수 불일치 ' + row.name + ' ' + g.label);
+      }
+    }
     (e.worlds || []).filter(w => w.top && w.top.length && (w.end || '9999') >= t).forEach(w => fail(`이스포츠: 역대 월즈에 안 끝난 S${w.set}가 들어감 (우승 ${w.top[0][0]})`)); }
   fresh('meta.json', 'updated', 48); fresh('items.json', 'updated', 48); fresh('tfa.json', 'updated', 48); fresh('db.json', 'updated', 48);
   // TFT 아카데미 미번역 검사 (2026-12-03): 새 덱 제목·팁이 data/tfa_ko.json에 빠져 영어 그대로 나가는 문제 차단

@@ -750,3 +750,15 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
   #esports .esp-filters { max-width: 400px; }
   #esports .esp-filters select { max-width: 190px; }
 }
+
+/* TFT 오픈: 누적 순위 아래에 경기별 등수와 조 순위 */
+.ev-by-game th { white-space: normal; font-weight: 500; line-height: 1.5; }
+.ev-by-game td.ev-player-games { white-space: normal; padding: 9px 6px; font-variant-numeric: tabular-nums; }
+.ev-game-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: var(--fs-m); margin-bottom: 5px; overflow-wrap: anywhere; }
+.ev-game-head .rk { width: auto; font-family: inherit; color: var(--ink); }
+.ev-game-head small { color: var(--muted); font-size: var(--fs-xs); }
+.ev-total { margin-left: auto; color: var(--accent); }
+.ev-game-line { display: grid; grid-template-columns: 45px minmax(0,1fr) 44px 36px; align-items: center; gap: 3px; color: var(--muted); padding: 2px 0; font-size: var(--fs-s); }
+.ev-game-line > :nth-child(n+3) { text-align: right; white-space: nowrap; }
+.ev-game-line b { color: var(--ink); }
+.ev-places { display: flex; flex-wrap: wrap; gap: 3px; }

@@ -180,6 +180,36 @@
     };
     box.appendChild(btn);
   }
+  function openGameRow(row) {
+    var tr = el("tr", row.kr ? "kr" : null), cell = el("td", "ev-player-games");
+    var top = el("div", "ev-game-head");
+    top.appendChild(el("b", "rk", row.rank + "위"));
+    var player = el("b", null, row.name);
+    var flag = row.flag || flagOf(row.name);
+    if (flag) player.prepend((FLAG[flag] || flagEmoji(flag)) + " ");
+    top.appendChild(player);
+    if (row.note) top.appendChild(el("small", null, row.note));
+    if (row.pts != null) top.appendChild(el("b", "ev-total", row.pts + "점"));
+    cell.appendChild(top);
+    (row.games || []).forEach(function (g) {
+      var line = el("div", "ev-game-line");
+      line.appendChild(el("span", null, g.label));
+      var chips = el("div", "ev-places");
+      g.places.forEach(function (place, i) {
+        var chip = el("span", "pv " + (place ? plCls(place) : ""), place || "–");
+        chip.title = (i + 1) + "판 " + (place ? place + "등" : "기록 대기");
+        chip.setAttribute("aria-label", chip.title);
+        chips.appendChild(chip);
+      });
+      line.appendChild(chips);
+      line.appendChild(el("span", null, g.rank ? (g.label === "결승" ? "" : "조 ") + g.rank + "위" : "–"));
+      line.appendChild(el("b", null, g.pts != null ? g.pts + "점" : "–"));
+      cell.appendChild(line);
+    });
+    if (!row.games || !row.games.length) cell.appendChild(el("small", "ev-meta", "판별 기록 대기"));
+    tr.appendChild(cell);
+    return tr;
+  }
   function espOpenEvent(ev) {
     var st = evStatus(ev);
     var subParts = [];
@@ -266,9 +296,15 @@
           trh.appendChild(el("th", "pl", "선수"));
           if (hasPts) trh.appendChild(el("th", "pt", "점수"));
           trh.appendChild(el("th", "nt", "기록"));
+          var byGame = pr.standings.some(function (r) { return r.games && r.games.length; });
+          if (byGame) {
+            tbl.classList.add("ev-by-game");
+            trh.replaceChildren(el("th", null, "라운드별 등수 · 왼쪽부터 1판, 2판, 3판…"));
+          }
           thead.appendChild(trh); tbl.appendChild(thead);
           var tbody = el("tbody");
           pr.standings.forEach(function (row) {
+            if (byGame) { tbody.appendChild(openGameRow(row)); return; }
             var tr = el("tr", row.kr ? "kr" : null);
             tr.appendChild(el("td", "rk", String(row.rank)));
             var tdPl = el("td", "pl");

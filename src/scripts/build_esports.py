@@ -1151,6 +1151,73 @@ def _parse_open_final(wt):
     return out[:8]
 
 
+# 결승 결과에는 팀 접두사가 빠질 수 있다. 유일하게 매칭되는 이름만 사용한다.
+def _open_match(mapping, name):
+    if name in mapping:
+        return mapping[name]
+    candidates = [value for k, value in mapping.items() if k.endswith(" " + name)]
+    return candidates[0] if len(candidates) == 1 else {}
+
+
+def _open_lobby_scores(page):
+    """CompeteTFT의 공개 라운드 표. 첫 화면에 안 보이는 조도 포함한다."""
+    decoder = json.JSONDecoder()
+    chunks = []
+    for m in re.finditer(re.escape("self.__next_f.push([1,"), page):
+        try:
+            chunk, _ = decoder.raw_decode(page, m.end())
+            if isinstance(chunk, str):
+                chunks.append(chunk)
+        except ValueError:
+            continue
+    raw = "".join(chunks)
+    scores = {}
+    for m in re.finditer(r'"lobbies":\s*', raw):
+        try:
+            lobbies, _ = decoder.raw_decode(raw, m.end())
+        except ValueError:
+            continue
+        for lobby in lobbies or []:
+            games = {}
+            for g in lobby.get("games") or []:
+                if g.get("resultState") != "RECORDED":
+                    continue
+                awards = {a["esportsTeamId"]: a["points"] for a in g["awards"]}
+                # 8명에게 1~8점이 각각 한 번씩 배분된 경기만 순위로 변환한다.
+                if sorted(awards.values()) == list(range(1, 9)):
+                    games[g["number"]] = awards
+            if not games:
+                continue
+            for p in (lobby.get("standings") or {}).get("participants") or []:
+                team = p["esportsTeamId"]
+                places = [9 - games[i][team] if team in games.get(i, {}) else None
+                          for i in range(1, max(games) + 1)]
+                scores[p["displayName"].strip().casefold()] = {
+                    "places": places, "rank": p.get("rank"), "pts": p.get("points")}
+    return scores
+
+
+def _open_stage_scores(overview, base, headers, stage):
+    # 2026 베이거스 오픈의 공식 라운드별 로비. 이전 라운드 조회 실패 시 현재 표는 유지한다.
+    labels = ["1024강", "256강", "128강", "64강", "결승"]
+    links = {}
+    for path, label in re.findall(r'href="([^"]+/stage/\d+)"[^>]*>(.*?)</a>', overview, re.S):
+        m = re.search(r"Round\s*([1-4])", re.sub("<[^>]*>", "", label), re.I)
+        if m and int(m[1]) < stage:
+            links[int(m[1])] = base + "/stage/" + path.split("/")[-1]
+    out = defaultdict(list)
+    for n in range(1, stage + 1):
+        try:
+            page = overview if n == stage else get(links[n], headers)
+            scores = _open_lobby_scores(page)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            print(f"CompeteTFT R{n} 경기별 순위 조회 실패", exc)
+            continue
+        for name, data in scores.items():
+            out[name].append({"label": labels[n - 1], **data})
+    return out
+
+
 def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
     """공식 competetft.com 라이브 페이지에서 TFT 오픈 2일차(라운드 2~4)·결승 진행 현황과 누적 순위표를 가져온다."""
     ct_url = next((u for _, u in (ev.get("links") or []) if "competetft.com" in u and "/tournament/" in u), "")
@@ -1171,7 +1238,7 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
     tm = re.search(r"<title[^>]*>(.*?)</title>", h_ov, re.S)
     title_txt = tm.group(1) if tm else ""
     cur_stage = ""
-    m_st = re.search(r"\|\s*(Round\s*\d+|Finals?|Final Lobby)", title_txt, re.I)
+    m_st = re.search(r"\|\s*(Round\s*\d+|Grand Final|Finals?|Final Lobby)", title_txt, re.I)
     if m_st:
         cur_stage = m_st.group(1).strip()
 
@@ -1222,6 +1289,9 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
     if not (is_r4 or is_r3 or is_final):
         return False
 
+    scores = {}
+    if ev.get("id") == "vegas-open-2026":
+        scores = _open_stage_scores(h_ov, base, hdrs, 5 if is_final else 4 if is_r4 else 3)
     kr_all = [x for x in lb_rows if is_kr(x["name"])]
     kr_alive = [x for x in kr_all if x["rank"] <= (8 if is_final else 64 if is_r4 else 128)]
     kr_out = [x for x in kr_all if x not in kr_alive]
@@ -1239,9 +1309,10 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
         nm = x["name"]
         k = nm.lower()
         lp = live_pts.get(k)
+        history = scores.get(nm.casefold(), [])
         if is_r4:
             if rk <= 64:
-                note = f"64강 생존" + (f" · R4 {lp}점" if lp else "")
+                note = f"64강 생존" + (f" · R4 {lp}점" if lp and not history else "")
             elif rk <= 128:
                 note = "128강 탈락"
             else:
@@ -1258,6 +1329,7 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
             "pts": x["pts"],
             "note": note,
             "kr": is_kr(nm),
+            "games": history,
         })
 
     kr_hi = " · ".join(f"{x['name']}({x['rank']}위, {x['pts']}점)" for x in kr_alive[:3])
@@ -1270,7 +1342,7 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
             {"name": "2일차 · 64강 체크메이트", "status": "live", "note": "8개 조 × 20점 체크메이트 진행 중 · 각 조 1등 결승"},
             {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"},
         ]
-        st_title = f"2일차 누적 상위권 & 한국 선수 (64강 {len(kr_alive)}명 생존)"
+        st_title = f"누적 순위 · 상위권과 한국 선수 (64강 {len(kr_alive)}명 생존)"
     elif is_final:
         stage_lbl = "3일차 · 최종 결승 8명 진행 중"
         summary = f"결승 8명 확정 · 한국 {len(kr_alive)}명 진출" + (f" ({kr_hi})" if kr_hi else "")
@@ -1328,6 +1400,16 @@ def _enrich_open_progress(ev, today_kst):
             ev["winner"] = final_top8[0]["name"]
         if len(final_top8) > 1 and not ev.get("runner"):
             ev["runner"] = final_top8[1]["name"]
+        final_games = {}
+        if ev.get("id") == "vegas-open-2026":
+            base = next((u.rsplit("/", 1)[0] for _, u in ev.get("links", []) if "competetft.com" in u and u.endswith("/overview")), "")
+            if base:
+                try:
+                    overview = get(base + "/overview")
+                    if re.search(r"<title[^>]*>[^<]*[|]\s*(?:Grand )?Final", overview, re.I):
+                        final_games = _open_stage_scores(overview, base, None, 5)
+                except OSError as exc:
+                    print("결승 판별 기록 조회 실패", exc)
         kr_top = [x for x in final_top8 if x["flag"] == "kr"]
         kr_txt = (" · 한국 결승 " + ", ".join(f"{x['name']}({x['rank']}위)" for x in kr_top)) if kr_top else ""
         ev["progress"] = {
@@ -1341,7 +1423,8 @@ def _enrich_open_progress(ev, today_kst):
             ],
             "standings_title": "최종 결승 순위 (Top 8)",
             "standings": [
-                {"rank": x["rank"], "name": x["name"], "flag": x["flag"], "team": x["team"], "pts": None, "note": "우승" if x["rank"] == 1 else f"{x['rank']}위", "kr": x["flag"] == "kr"}
+                {"rank": x["rank"], "name": x["name"], "flag": x["flag"], "team": x["team"], "pts": None, "note": "우승" if x["rank"] == 1 else f"{x['rank']}위", "kr": x["flag"] == "kr",
+                 "games": _open_match(final_games, x["name"].casefold()) or []}
                 for x in final_top8
             ],
         }
@@ -1425,6 +1508,24 @@ def lq_discover_events():
     return out
 
 
+def _keep_open_games(item, previous):
+    """일시적인 조회 실패와 대회 종료 뒤 재빌드에도 확인된 판별 기록을 보존한다."""
+    if not previous or not previous.get("standings"):
+        return
+    progress = item.get("progress")
+    if not progress or (not any(r.get("games") for r in progress["standings"])
+                        and not item.get("winner") and any(r.get("games") for r in previous["standings"])):
+        item["progress"] = previous
+        return
+    old = {r["name"].casefold(): r for r in previous["standings"]}
+    for row in progress["standings"]:
+        prev = _open_match(old, row["name"].casefold())
+        games = {g["label"]: g for g in prev.get("games", [])}
+        games.update({g["label"]: g for g in row.get("games", [])})
+        if games:
+            row["games"] = sorted(games.values(), key=lambda g: ["1024강", "256강", "128강", "64강", "결승"].index(g["label"]))
+
+
 def build_all_events(tours, wd_list):
     """메이저 카탈로그(events_catalog.json) + Liquipedia S/A급 자동 수집 병합 및 진행 현황 보강."""
     catalog = json.loads(CATALOG_FILE.read_text(encoding="utf-8")) if CATALOG_FILE.exists() else []
@@ -1497,8 +1598,13 @@ def build_all_events(tours, wd_list):
         added += 1
 
     today_kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+    prior = {}
+    if OUT.exists():
+        prior = {x["id"]: x.get("progress") for x in json.loads(OUT.read_text(encoding="utf-8")).get("events_all", [])}
     for item in merged:
         _enrich_open_progress(item, today_kst)
+        if item.get("id") == "vegas-open-2026":
+            _keep_open_games(item, prior.get(item["id"]))
 
     def sort_key(x):
         s, e = x.get("start") or "0000-00-00", x.get("end") or x.get("start") or "0000-00-00"
