@@ -1318,13 +1318,28 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
                 for player in group["rows"]:
                     if is_kr(player["name"]):
                         player["kr"] = True
+    finalist_names = {r["name"].casefold() for g in group_stages.get("결승", []) for r in g.get("rows", [])}
+    r4_names = {r["name"].casefold() for g in group_stages.get("64강", []) for r in g.get("rows", [])}
+    r3_names = {r["name"].casefold() for g in group_stages.get("128강", []) for r in g.get("rows", [])}
+    final_started = any(r.get("places") for g in group_stages.get("결승", []) for r in g.get("rows", []))
+    final_winner = next((r["name"] for g in group_stages.get("결승", []) for r in g.get("rows", []) if r.get("advanced")), "")
+
     kr_all = [x for x in lb_rows if is_kr(x["name"])]
-    kr_alive = [x for x in kr_all if x["rank"] <= (8 if is_final else 64 if is_r4 else 128)]
+    if is_final and finalist_names:
+        kr_alive = [x for x in kr_all if x["name"].casefold() in finalist_names]
+    elif is_r4 and r4_names:
+        kr_alive = [x for x in kr_all if x["name"].casefold() in r4_names]
+    else:
+        kr_alive = [x for x in kr_all if x["rank"] <= (8 if is_final else 64 if is_r4 else 128)]
     kr_out = [x for x in kr_all if x not in kr_alive]
 
     picked = {}
     for x in lb_rows[:8]:
         picked[(x["rank"], x["name"])] = x
+    if is_final and finalist_names:
+        for x in lb_rows:
+            if x["name"].casefold() in finalist_names:
+                picked[(x["rank"], x["name"])] = x
     for x in kr_all:
         if x["rank"] <= 256:
             picked[(x["rank"], x["name"])] = x
@@ -1334,17 +1349,28 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
         rk = x["rank"]
         nm = x["name"]
         k = nm.lower()
+        cf = nm.casefold()
         lp = live_pts.get(k)
-        history = scores.get(nm.casefold(), [])
+        history = scores.get(cf, [])
         if is_r4:
-            if rk <= 64:
+            if (r4_names and cf in r4_names) or (not r4_names and rk <= 64):
                 note = f"64강 생존" + (f" · R4 {lp}점" if lp and not history else "")
-            elif rk <= 128:
+            elif (r3_names and cf in r3_names) or (not r3_names and rk <= 128):
                 note = "128강 탈락"
             else:
                 note = "256강 탈락"
         elif is_final:
-            note = "결승 진출" if rk <= 8 else "64강 탈락"
+            if finalist_names:
+                if cf in finalist_names:
+                    note = "우승" if final_winner and nm == final_winner else "결승 진출"
+                elif cf in r4_names:
+                    note = "64강 탈락"
+                elif cf in r3_names:
+                    note = "128강 탈락"
+                else:
+                    note = "256강 탈락"
+            else:
+                note = "결승 진출" if rk <= 8 else "64강 탈락"
         else:
             note = "128강 생존" if rk <= 128 else "256강 탈락"
         standings.append({
@@ -1370,14 +1396,26 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
         ]
         st_title = f"누적 순위 · 상위권과 한국 선수 (64강 {len(kr_alive)}명 생존)"
     elif is_final:
-        stage_lbl = "3일차 · 최종 결승 8명 진행 중"
-        summary = f"결승 8명 확정 · 한국 {len(kr_alive)}명 진출" + (f" ({kr_hi})" if kr_hi else "")
+        kr_r4_txt = "·".join(x["name"] for x in kr_all if x["name"].casefold() in r4_names)
+        if final_winner:
+            ev["winner"] = final_winner
+            stage_lbl = f"대회 종료 · 우승 {final_winner}"
+            summary = f"우승 {final_winner}" + (f" · 한국 {len(kr_alive)}명 결승" if kr_alive else "")
+            r3_st, r3_note = "done", f"우승 {final_winner}"
+        elif final_started:
+            stage_lbl = "3일차 · 최종 결승 8명 진행 중"
+            summary = f"결승 8명 진행 중" + (f" · 한국 {len(kr_alive)}명 ({kr_hi})" if kr_alive else " · 한국 전원 탈락")
+            r3_st, r3_note = "live", "20점 체크메이트 진행 중 (최대 8게임)"
+        else:
+            stage_lbl = "2일차 종료 · 결승 8명 확정 · 3일차 결승 12/14(월) 04:00 KST"
+            summary = "결승 8명 확정 · " + (f"한국 {len(kr_alive)}명 진출 ({kr_hi})" if kr_alive else f"한국 전원 탈락 ({kr_r4_txt} 64강)" if kr_r4_txt else "한국 전원 탈락")
+            r3_st, r3_note = "next", "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"
         rounds = [
-            {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출"},
+            {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출 (한국 6명)"},
             {"name": "2일차 · 256→8강", "status": "done", "note": "64강 체크메이트 완료 · 결승 8명 확정"},
-            {"name": "3일차 · 결승 8명", "status": "live", "note": "20점 체크메이트 (최대 8게임)"},
+            {"name": "3일차 · 결승 8명", "status": r3_st, "note": r3_note},
         ]
-        st_title = "결승 진출 & 한국 선수 순위"
+        st_title = "결승 진출 & 한국 선수 누적 순위"
     else:
         stage_lbl = "2일차 · 라운드 3 (128강) 진행 중"
         summary = f"128강 진행 중 · 한국 {len(kr_alive)}명 생존" + (f" ({kr_hi})" if kr_hi else "")
