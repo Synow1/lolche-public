@@ -328,6 +328,8 @@ def send_discord_webhook(webhook_url, content, files):
         },
     )
     with urllib.request.urlopen(req, timeout=30) as r:
+        if os.environ.get("DISCORD_CONFIRM_UPLOAD") == "1" and not json.load(r).get("attachments"):
+            raise RuntimeError("Discord did not confirm image upload")
         return r.status
 
 
@@ -525,6 +527,12 @@ def main():
         return
 
     webhook_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    if os.environ.get("DISCORD_CONFIRM_UPLOAD") == "1":
+        if not webhook_url:
+            raise RuntimeError("Discord webhook missing")
+        url = urllib.parse.urlsplit(webhook_url)
+        query = dict(urllib.parse.parse_qsl(url.query), wait="true")
+        webhook_url = url._replace(query=urllib.parse.urlencode(query)).geturl()
     if not webhook_url:
         print("DISCORD_WEBHOOK_URL 시크릿이 설정되지 않아 전송을 건너뜁니다.")
         return

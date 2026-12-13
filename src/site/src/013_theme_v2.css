@@ -601,8 +601,6 @@ body.overlay :is(#meta, #tfa) > .deck-seg {
 }
 body.overlay :is(#meta, #tfa) > .deck-seg a { min-height: 32px; padding: 5px 3px; }
 body.overlay :is(#meta, #tfa) .dk-xsw { display: none; }
-body.overlay .mt-first-board { margin: 8px 0 10px; }
-body.overlay .mt-first-board .mt-sec { margin-top: 8px; }
 
 .dk-toprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
 .dk-toprow .back { margin: 0; }
@@ -667,9 +665,6 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
   body:not(.overlay) .dk-hero :is(.dk-mc,.dk-hex) { width: 56px; height: 62px; }
   body:not(.overlay) .dk-kpi { background: var(--surface); border-radius: 12px; gap: 0; margin: 8px 0 12px; }
   body:not(.overlay) .dk-kpi > div { background: none; box-shadow: none; text-align: center; padding: 9px 2px; border: none; }
-  body:not(.overlay) .mt-first-board { margin-bottom: 14px; }
-  body:not(.overlay) .mt-first-board .mt-legend { font-size: var(--fs-s); }
-  body:not(.overlay) .mt-first-board .mt-sec { margin-top: 12px; }
   body:not(.overlay) .lvtabs button { min-width: 40px; padding-inline: 3px; }
   body:not(.overlay) :is(.dk-kpi,.dk-kpi2) .dk-op { text-shadow: none; }
   body:not(.overlay) .rr-sctl button { width: 36px; height: 36px; }

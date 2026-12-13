@@ -360,10 +360,7 @@ function fresh(file, key, hours) {
     }
     await go('meta'); await pg.waitForTimeout(400);
     await q(() => document.querySelector('#mt-rows .mt-row').click()); await pg.waitForTimeout(500);
-    if (!await q(() => {
-      const board = document.querySelector('#mt-detail .mt-first-board .hexboard');
-      return board && board.getBoundingClientRect().bottom < document.querySelector('.bnav').getBoundingClientRect().top;
-    })) fail('모바일 첫 덱 배치도가 첫 화면에 들어오지 않음');
+    if (!await q(() => !!document.querySelector('#mt-detail .hexboard'))) fail('덱 상세: 배치도가 보이지 않음');
     const kpi = await q(() => [...document.querySelectorAll('#mt-detail .dk-kpi > div')].map(x => x.textContent));
     if (kpi.length !== 4) notes.push('덱 상세: 숫자 칸이 4개가 아님 (통계 없는 추천 덱일 수 있음)');
     else if (!/선택률/.test(kpi[3])) fail('덱 상세: 넷째 칸이 선택률이 아님');
@@ -1570,7 +1567,7 @@ function fresh(file, key, hours) {
     const academyY = await remember(220);
     await jump('meta');
     await pg.locator('#mt-rows .mt-row').first().click({ timeout: 3000 });
-    if (!await pg.locator('#mt-detail .dk-hero + .mt-first-board').isVisible()) fail('[게임 위 창] 덱 이름 아래 배치도 누락');
+    if (!await pg.locator('#mt-detail .hexboard').first().isVisible()) fail('[게임 위 창] 덱 상세 배치도 누락');
     const deckY = await remember(390);
     await jump('tfa'); await checkPosition('tfa', academyY);
     await jump('meta'); await checkPosition('meta', deckY);

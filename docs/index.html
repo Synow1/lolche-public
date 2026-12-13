@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612130854">
+<meta name="lolche-web" content="202612131456">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -2651,8 +2651,6 @@ body.overlay :is(#meta, #tfa) > .deck-seg {
 }
 body.overlay :is(#meta, #tfa) > .deck-seg a { min-height: 32px; padding: 5px 3px; }
 body.overlay :is(#meta, #tfa) .dk-xsw { display: none; }
-body.overlay .mt-first-board { margin: 8px 0 10px; }
-body.overlay .mt-first-board .mt-sec { margin-top: 8px; }
 
 .dk-toprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
 .dk-toprow .back { margin: 0; }
@@ -2717,9 +2715,6 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
   body:not(.overlay) .dk-hero :is(.dk-mc,.dk-hex) { width: 56px; height: 62px; }
   body:not(.overlay) .dk-kpi { background: var(--surface); border-radius: 12px; gap: 0; margin: 8px 0 12px; }
   body:not(.overlay) .dk-kpi > div { background: none; box-shadow: none; text-align: center; padding: 9px 2px; border: none; }
-  body:not(.overlay) .mt-first-board { margin-bottom: 14px; }
-  body:not(.overlay) .mt-first-board .mt-legend { font-size: var(--fs-s); }
-  body:not(.overlay) .mt-first-board .mt-sec { margin-top: 12px; }
   body:not(.overlay) .lvtabs button { min-width: 40px; padding-inline: 3px; }
   body:not(.overlay) :is(.dk-kpi,.dk-kpi2) .dk-op { text-shadow: none; }
   body:not(.overlay) .rr-sctl button { width: 36px; height: 36px; }
@@ -6675,14 +6670,8 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
     var smBox = smeechRouteBox(detailBoard);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    // 폰과 게임 위 창은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
-    var boardHost = A;
-    if (!wide) {
-      boardHost = el("div", "mt-first-board");
-      box.insertBefore(boardHost, (OVERLAY ? head : st || head).nextSibling);
-    }
-    boardHost.appendChild(levelBoards(dv, d));
-    boardHost.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
+    A.appendChild(levelBoards(dv, d));
+    A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
     // 추천 증강: 프리즘·골드·실버 3개씩. 롤체지지 가이드 픽(★)이 먼저, 다음은 MetaTFT 프로 가이드 등급 또는 이 덱 시너지 증강
     // 롤체지지 가이드 공략 원문 (scripts/build_guides.py parse_guide)
     var GD = v.gd || null;
@@ -6754,7 +6743,7 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
         });
         sb.appendChild(row);
       });
-      boardHost.appendChild(sb);
+      A.appendChild(sb);
     }
     if (GD && GD.items && GD.items.length) {  // 롤체지지 가이드: 챔피언별 주요·대체 아이템
       var si = sec("아이템 공략", "출처 롤체지지");
