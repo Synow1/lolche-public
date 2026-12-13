@@ -1510,6 +1510,27 @@ function fresh(file, key, hours) {
     await pg.evaluate(() => (document.querySelector('#tfa-list [data-slug]') || document.querySelector('#tfa-rows > *'))?.click()); await pg.waitForTimeout(800);
     const tfaW = await pg.evaluate(() => { window.scrollTo(400, 0); return { x: window.scrollX, det: !document.getElementById('tfa-detail').hidden }; });
     if (tfaW.det && tfaW.x > 0) fail(`[게임 위 창] 아카데미 상세가 옆으로 ${tfaW.x}px 밀림`);
+    // 게임 위 창에서 상세를 오가도 각 화면의 위치를 유지하고 메뉴는 위에 남는다.
+    const jump = async (to) => {
+      await pg.locator('section:not([hidden]) > .deck-seg a[href="#' + to + '"]').click({ timeout: 3000 });
+      await pg.waitForTimeout(250);
+    };
+    const remember = async (y) => pg.evaluate(y => { window.scrollTo(0, y); return window.scrollY; }, y);
+    const checkPosition = async (id, y) => {
+      const ok = await pg.evaluate(({ id, y }) => {
+        const menu = document.querySelector('#' + id + ' > .deck-seg');
+        return y > 0 && Math.abs(window.scrollY - y) < 2 && menu.offsetHeight > 0 &&
+          Math.abs(menu.getBoundingClientRect().top) < 2 && !document.getElementById('deck-tfa-fab').offsetHeight;
+      }, { id, y });
+      if (!ok) fail('[게임 위 창] ' + id + ' 전환 시 상단 메뉴 또는 스크롤 복원 오류');
+    };
+    const academyY = await remember(220);
+    await jump('meta');
+    await pg.locator('#mt-rows .mt-row').first().click({ timeout: 3000 });
+    if (!await pg.locator('#mt-detail .dk-hero + .mt-first-board').isVisible()) fail('[게임 위 창] 덱 이름 아래 배치도 누락');
+    const deckY = await remember(390);
+    await jump('tfa'); await checkPosition('tfa', academyY);
+    await jump('meta'); await checkPosition('meta', deckY);
     await pg.close();
   });
   // PC 웹 모드 (1280px): 왼쪽 사이드 메뉴, 앱 전용 UI 숨김, 덱 목록·상세, 프록시 없이 직접 CORS fetch(덱 새로고침·랭킹·전적 검색), #dc 링크 전용, 개인 친구/계정 미노출

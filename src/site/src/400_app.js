@@ -448,10 +448,10 @@
     }
     var fab = document.getElementById("deck-tfa-fab");
     if (fab) {
-      fab.hidden = !isMT;
-      if (isMT) {
+      fab.hidden = !isMT || OVERLAY;
+      if (!fab.hidden) {
         // 목록 끝에서도 바로 전환하되 마지막 덱이나 상세 배치도를 가리지 않는다.
-        if (!OVERLAY) document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
+        document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
         fab.dataset.to = id === "meta" ? "tfa" : "meta";
         fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg><span>' + (id === "meta" ? "아카데미" : "메타 덱") + '</span>';
       }
@@ -476,6 +476,12 @@
   document.querySelectorAll("#ab-deck-sw button").forEach(function (b) {
     b.addEventListener("click", function () { goTab(b.dataset.to); });
   });
+  // 게임 위 창에서는 목록을 숨긴 상세 화면에서도 같은 메뉴를 쓴다.
+  if (OVERLAY) {
+    document.querySelectorAll("#meta .deck-seg, #tfa .deck-seg").forEach(function (menu) {
+      menu.closest("section").prepend(menu);
+    });
+  }
   // 목록의 탭이 화면 위로 사라졌을 때만 상단 전환기를 노출한다.
   if (!OVERLAY && window.IntersectionObserver) {
     var deckMenus = new IntersectionObserver(function (entries) {

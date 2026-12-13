@@ -10,6 +10,7 @@
 - 프로 포인트: MetaTFT public/pro_players. 선수 국적: APAC 사이트 + Liquipedia(raw/esports/lq_*.json).
 """
 import gzip
+import html
 import json
 import re
 import unicodedata
@@ -796,7 +797,7 @@ def lq_point_order():
 def lq_fetch_missing(tours=()):
     """이번 세트 지역 결승·TPC 컵·프로 포인트 페이지가 data/esports/에 없으면 받아 둔다 (30초에 한 번, 막히면 그만)."""
     name = dict(WORLDS).get(APAC_SET)
-    if not name or (tours is not None and not any(t.get("set") == APAC_SET for t in tours)):
+    if not name or (tours is not None and not any(t.get("set") == APAC_SET and any(e.get("stages") for e in t.get("events", [])) for t in tours)):
         return
     pages = [f"{name}/{r}/Regional Finals" for r in ("AMER", "EMEA", "APAC")]
     pages += [f"{name}/TFT Pro Circuit/{r}/Pro Points" for r in ("AMER", "EMEA", "APAC")]
@@ -1150,6 +1151,161 @@ def _parse_open_final(wt):
     return out[:8]
 
 
+def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
+    """공식 competetft.com 라이브 페이지에서 TFT 오픈 2일차(라운드 2~4)·결승 진행 현황과 누적 순위표를 가져온다."""
+    ct_url = next((u for _, u in (ev.get("links") or []) if "competetft.com" in u and "/tournament/" in u), "")
+    if not ct_url:
+        return False
+    m_id = re.search(r"/tournament/(\d+)", ct_url)
+    if not m_id:
+        return False
+    base = f"https://competetft.com/en-US/tournament/{m_id.group(1)}"
+    hdrs = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36"}
+    try:
+        h_ov = get(base + "/overview", hdrs)
+        h_lb = get(base + "/leaderboard", hdrs)
+    except Exception as e:
+        print("CompeteTFT 조회 실패", e)
+        return False
+
+    tm = re.search(r"<title[^>]*>(.*?)</title>", h_ov, re.S)
+    title_txt = tm.group(1) if tm else ""
+    cur_stage = ""
+    m_st = re.search(r"\|\s*(Round\s*\d+|Finals?|Final Lobby)", title_txt, re.I)
+    if m_st:
+        cur_stage = m_st.group(1).strip()
+
+    # 리더보드 RSC JSON에서 전체 누적 순위 추출
+    lb_rows = []
+    seen = set()
+    for m in re.finditer(r'\\"displayName\\":\\"([^"\\]+)\\",\\"points\\":(\d+),\\"rank\\":(\d+)', h_lb):
+        nm, pts, rk = m.group(1).strip(), int(m.group(2)), int(m.group(3))
+        k = nm.lower()
+        if k not in seen:
+            seen.add(k)
+            lb_rows.append({"rank": rk, "name": nm, "pts": pts})
+    if not lb_rows:
+        return False
+    lb_rows.sort(key=lambda x: (x["rank"], -x["pts"]))
+
+    # 현재 스테이지(/overview) 테이블에서 스테이션·라이브 점수 추출
+    live_pts = {}
+    live_station = {}
+    cur_stn = ""
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", h_ov, re.S):
+        cells = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", td))).strip() for td in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
+        if len(cells) == 1 and cells[0].startswith("Station"):
+            cur_stn = cells[0]
+        elif len(cells) >= 2 and cells[0] != "Participant" and cells[1].isdigit():
+            k = cells[0].lower()
+            live_pts[k] = int(cells[1])
+            if cur_stn:
+                live_station[k] = cur_stn
+
+    # 한국 선수 판별 (1일차 Liquipedia flag=kr 목록 + 팀 태그 제거 매칭)
+    def is_kr(name):
+        lo = name.lower().strip()
+        tail = lo.split(" ")[-1] if " " in lo else lo
+        return lo in r1_kr_map or tail in r1_kr_map
+
+    def flag_of(name):
+        lo = name.lower().strip()
+        tail = lo.split(" ")[-1] if " " in lo else lo
+        if lo in r1_kr_map or tail in r1_kr_map:
+            return "kr"
+        return ""
+
+    # 현재 라운드 기준으로 64강/128강/256강 상태 라벨링
+    is_r4 = bool(re.search(r"Round\s*4", cur_stage, re.I))
+    is_r3 = bool(re.search(r"Round\s*3", cur_stage, re.I))
+    is_final = bool(re.search(r"Final", cur_stage, re.I))
+    if not (is_r4 or is_r3 or is_final):
+        return False
+
+    kr_all = [x for x in lb_rows if is_kr(x["name"])]
+    kr_alive = [x for x in kr_all if x["rank"] <= (8 if is_final else 64 if is_r4 else 128)]
+    kr_out = [x for x in kr_all if x not in kr_alive]
+
+    picked = {}
+    for x in lb_rows[:8]:
+        picked[(x["rank"], x["name"])] = x
+    for x in kr_all:
+        if x["rank"] <= 256:
+            picked[(x["rank"], x["name"])] = x
+
+    standings = []
+    for _, x in sorted(picked.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        rk = x["rank"]
+        nm = x["name"]
+        k = nm.lower()
+        lp = live_pts.get(k)
+        if is_r4:
+            if rk <= 64:
+                note = f"64강 생존" + (f" · R4 {lp}점" if lp else "")
+            elif rk <= 128:
+                note = "128강 탈락"
+            else:
+                note = "256강 탈락"
+        elif is_final:
+            note = "결승 진출" if rk <= 8 else "64강 탈락"
+        else:
+            note = "128강 생존" if rk <= 128 else "256강 탈락"
+        standings.append({
+            "rank": rk,
+            "name": nm,
+            "flag": flag_of(nm),
+            "team": "",
+            "pts": x["pts"],
+            "note": note,
+            "kr": is_kr(nm),
+        })
+
+    kr_hi = " · ".join(f"{x['name']}({x['rank']}위, {x['pts']}점)" for x in kr_alive[:3])
+    if is_r4:
+        stage_lbl = "2일차 · 라운드 4 (64강 체크메이트) 진행 중 · 결승 12/14(월) 04:00 KST"
+        summary = f"64강 생존 한국 {len(kr_alive)}명" + (f" ({kr_hi})" if kr_hi else "") + " · 8개 조 1등 결승 진출"
+        rounds = [
+            {"name": "1일차 · 1024강", "status": "done", "note": "128조 × 4게임 완료 · 256명 진출 (한국 6명)"},
+            {"name": "2일차 · 256→64강", "status": "done", "note": f"라운드 2·3 완료 · 한국 {len(kr_alive)}명 64강 생존"},
+            {"name": "2일차 · 64강 체크메이트", "status": "live", "note": "8개 조 × 20점 체크메이트 진행 중 · 각 조 1등 결승"},
+            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"},
+        ]
+        st_title = f"2일차 누적 상위권 & 한국 선수 (64강 {len(kr_alive)}명 생존)"
+    elif is_final:
+        stage_lbl = "3일차 · 최종 결승 8명 진행 중"
+        summary = f"결승 8명 확정 · 한국 {len(kr_alive)}명 진출" + (f" ({kr_hi})" if kr_hi else "")
+        rounds = [
+            {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출"},
+            {"name": "2일차 · 256→8강", "status": "done", "note": "64강 체크메이트 완료 · 결승 8명 확정"},
+            {"name": "3일차 · 결승 8명", "status": "live", "note": "20점 체크메이트 (최대 8게임)"},
+        ]
+        st_title = "결승 진출 & 한국 선수 순위"
+    else:
+        stage_lbl = "2일차 · 라운드 3 (128강) 진행 중"
+        summary = f"128강 진행 중 · 한국 {len(kr_alive)}명 생존" + (f" ({kr_hi})" if kr_hi else "")
+        rounds = [
+            {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출 (한국 6명)"},
+            {"name": "2일차 · 256→64강", "status": "live", "note": "라운드 2·3 진행 중"},
+            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST"},
+        ]
+        st_title = f"2일차 누적 상위권 & 한국 선수"
+
+    stn_notes = [f"{x['name']}({live_station[x['name'].lower()]})" for x in kr_alive if x["name"].lower() in live_station]
+    footnote = "라이엇 공식 실시간 리더보드(competetft.com) 기준" + (f" · 64강 조 배정: {', '.join(stn_notes)}" if stn_notes else "")
+
+    ev["progress"] = {
+        "updated": now_lbl,
+        "stage": stage_lbl,
+        "summary": summary,
+        "rounds": rounds,
+        "standings_title": st_title,
+        "standings": standings,
+        "footnote": footnote,
+    }
+    print(f"CompeteTFT 라이브 반영: {ev['id']} ({cur_stage}, 한국 생존 {len(kr_alive)}명)")
+    return True
+
+
 def _enrich_open_progress(ev, today_kst):
     """진행 중이거나 최근 종료된 TFT 오픈 시리즈(예: 2026 베이거스 오픈)의 라운드 진행 현황·순위표 자동 보강."""
     slug = ev.get("lq_page") or ""
@@ -1191,12 +1347,15 @@ def _enrich_open_progress(ev, today_kst):
         }
         return
 
-    # 2) 아직 결승 전이면 Round 1 Leaderboard(1-512)로 1일차 결과·256강 진출 현황 표시
-    if not is_active:
-        return
-    r1_d = lq_page_fresh(slug + "/Leaderboard/Round_1/1-512", max_h=max_h)
+    # 2) Liquipedia Round 1 캐시에서 한국 참가자 국적 맵 확보 + CompeteTFT 공식 2일차/결승 라이브 우선 반영
+    r1_d = lq_page_fresh(slug + "/Leaderboard/Round_1/1-512", max_h=24)
     r1_wt = ((r1_d or {}).get("parse") or {}).get("wikitext", {}).get("*", "") if r1_d else ""
     r1_rows = _parse_open_r1_leaderboard(r1_wt)
+    r1_kr_map = {x["name"].lower(): True for x in r1_rows if x["flag"] == "kr"}
+    if _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
+        return
+
+    # 3) CompeteTFT 미개시/실패 시 Round 1 Leaderboard(1-512) 폴백
     if not r1_rows:
         return
     adv_all = [x for x in r1_rows if x["up"]]

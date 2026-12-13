@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612130056">
+<meta name="lolche-web" content="202612130206">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -1976,8 +1976,8 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 #esports #esp-reg { margin-top: 0; margin-bottom: 0; }
 .esp-filters, .esp-actions, .esp-cuts { display: flex; gap: 6px; }
 .esp-filters select, .esp-toggle, .esp-actions > * { background: var(--surface); color: var(--ink); border: 1px solid var(--border-subtle); font: inherit; font-size: var(--fs-s); font-weight: 650; padding: 7px 10px; border-radius: 10px; min-height: 36px; cursor: pointer; }
-.esp-filters select { flex: 1; min-width: 0; }
-.esp-filters { margin-bottom: 12px; }
+.esp-filters select { flex: 0 1 168px; min-width: 120px; max-width: 184px; }
+.esp-filters { margin-bottom: 10px; flex-wrap: wrap; }
 .esp-section, .esp-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; grid-column: 1 / -1; margin: 16px 0 10px; font-size: var(--fs-b); color: var(--ink); }
 .esp-section button { color: var(--accent); font-size: var(--fs-s); }
 .esp-stat { padding: 10px 0; border-bottom: 1px solid var(--border-subtle); margin: 0; overflow-wrap: anywhere; }
@@ -1988,6 +1988,9 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .esp-actions { padding: 0 12px 12px; flex-wrap: wrap; }
 .esp-actions > * { padding: 6px; text-align: center; flex: 1 0 auto; display: grid; place-items: center; text-decoration: none; }
 .esp-actions button, .esp-toggle[aria-pressed=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 36%, var(--border-subtle)); }
+.ev-stbl-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ev-stbl-hd .ev-stbl-t { margin-top: 0; }
+.ev-stbl-hd .esp-toggle { margin: 0; padding: 4px 10px; min-height: 30px; font-size: var(--fs-xs); flex-shrink: 0; }
 .esp-toggle { display: block; margin: 8px 0 8px auto; }
 .ev-switch { margin-bottom: 12px; }
 .ev-kpis > div { padding: 6px 9px; border-radius: 9px; }
@@ -2602,7 +2605,14 @@ body.on-mt .ab-in { gap: 7px; }
 .deck-tfa-fab:active { transform: scale(.96); }
 .deck-tfa-fab svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
 body.dc-open .deck-tfa-fab, body.spot-open .deck-tfa-fab { display: none; }
-body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-bottom, 0px) + 12px); right: 10px; padding: 6px 11px; font-size: var(--fs-xs); }
+body.overlay :is(#meta, #tfa) > .deck-seg {
+  position: sticky; top: 0; z-index: 7; margin-bottom: 6px;
+  background: var(--sunk); box-shadow: 0 0 0 5px var(--bg);
+}
+body.overlay :is(#meta, #tfa) > .deck-seg a { min-height: 32px; padding: 5px 3px; }
+body.overlay :is(#meta, #tfa) .dk-xsw { display: none; }
+body.overlay .mt-first-board { margin: 8px 0 10px; }
+body.overlay .mt-first-board .mt-sec { margin-top: 8px; }
 
 .dk-toprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
 .dk-toprow .back { margin: 0; }
@@ -6614,11 +6624,11 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
     var smBox = smeechRouteBox(detailBoard);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    // 폰은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
+    // 폰과 게임 위 창은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
     var boardHost = A;
-    if (!wide && !OVERLAY) {
+    if (!wide) {
       boardHost = el("div", "mt-first-board");
-      box.insertBefore(boardHost, (st || head).nextSibling);
+      box.insertBefore(boardHost, (OVERLAY ? head : st || head).nextSibling);
     }
     boardHost.appendChild(levelBoards(dv, d));
     boardHost.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
@@ -11893,7 +11903,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
           timing.appendChild(rlist);
         }
         if (pr.standings && pr.standings.length) {
-          if (pr.standings_title) pbox.appendChild(el("div", "ev-stbl-t", pr.standings_title));
+          var stHd = el("div", "ev-stbl-hd");
+          if (pr.standings_title) stHd.appendChild(el("div", "ev-stbl-t", pr.standings_title));
           var hasPts = pr.standings.some(function (row) { return row.pts !== null && row.pts !== undefined; });
           var tbl = el("table", "ev-stbl");
           var thead = el("thead"), trh = el("tr");
@@ -11919,7 +11930,8 @@ body.overlay .deck-tfa-fab { bottom: calc(var(--bnh) + env(safe-area-inset-botto
             tbody.appendChild(tr);
           });
           tbl.appendChild(tbody);
-          espKoreanFilter(pbox, tbody);
+          espKoreanFilter(stHd, tbody);
+          if (stHd.childNodes.length) pbox.appendChild(stHd);
           pbox.appendChild(tbl);
         }
         if (pr.footnote) pbox.appendChild(el("small", "ev-prog-fn", pr.footnote));
@@ -15132,10 +15144,10 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     }
     var fab = document.getElementById("deck-tfa-fab");
     if (fab) {
-      fab.hidden = !isMT;
-      if (isMT) {
+      fab.hidden = !isMT || OVERLAY;
+      if (!fab.hidden) {
         // 목록 끝에서도 바로 전환하되 마지막 덱이나 상세 배치도를 가리지 않는다.
-        if (!OVERLAY) document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
+        document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
         fab.dataset.to = id === "meta" ? "tfa" : "meta";
         fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg><span>' + (id === "meta" ? "아카데미" : "메타 덱") + '</span>';
       }
@@ -15160,6 +15172,12 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
   document.querySelectorAll("#ab-deck-sw button").forEach(function (b) {
     b.addEventListener("click", function () { goTab(b.dataset.to); });
   });
+  // 게임 위 창에서는 목록을 숨긴 상세 화면에서도 같은 메뉴를 쓴다.
+  if (OVERLAY) {
+    document.querySelectorAll("#meta .deck-seg, #tfa .deck-seg").forEach(function (menu) {
+      menu.closest("section").prepend(menu);
+    });
+  }
   // 목록의 탭이 화면 위로 사라졌을 때만 상단 전환기를 노출한다.
   if (!OVERLAY && window.IntersectionObserver) {
     var deckMenus = new IntersectionObserver(function (entries) {

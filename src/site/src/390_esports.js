@@ -257,7 +257,8 @@
           timing.appendChild(rlist);
         }
         if (pr.standings && pr.standings.length) {
-          if (pr.standings_title) pbox.appendChild(el("div", "ev-stbl-t", pr.standings_title));
+          var stHd = el("div", "ev-stbl-hd");
+          if (pr.standings_title) stHd.appendChild(el("div", "ev-stbl-t", pr.standings_title));
           var hasPts = pr.standings.some(function (row) { return row.pts !== null && row.pts !== undefined; });
           var tbl = el("table", "ev-stbl");
           var thead = el("thead"), trh = el("tr");
@@ -283,7 +284,8 @@
             tbody.appendChild(tr);
           });
           tbl.appendChild(tbody);
-          espKoreanFilter(pbox, tbody);
+          espKoreanFilter(stHd, tbody);
+          if (stHd.childNodes.length) pbox.appendChild(stHd);
           pbox.appendChild(tbl);
         }
         if (pr.footnote) pbox.appendChild(el("small", "ev-prog-fn", pr.footnote));

@@ -752,11 +752,11 @@
     var smBox = smeechRouteBox(detailBoard);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    // 폰은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
+    // 폰과 게임 위 창은 레벨별 배치와 캐리 템부터, PC는 기존 두 열 배치를 유지한다.
     var boardHost = A;
-    if (!wide && !OVERLAY) {
+    if (!wide) {
       boardHost = el("div", "mt-first-board");
-      box.insertBefore(boardHost, (st || head).nextSibling);
+      box.insertBefore(boardHost, (OVERLAY ? head : st || head).nextSibling);
     }
     boardHost.appendChild(levelBoards(dv, d));
     boardHost.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
