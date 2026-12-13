@@ -706,7 +706,9 @@
       txl.appendChild(txm);
       txl.appendChild(el("span", "dk-xgo", "공략 보기 ›"));
       txl.addEventListener("click", function () { tfaOpenComp(tc.slug); });
-      box.appendChild(txl);
+      // 게임 위 창에서는 목록 옆의 빈 공간을 써서 배치도를 밀지 않는다.
+      if (OVERLAY) toprow.appendChild(txl);
+      else box.appendChild(txl);
     }
     box.appendChild(synRow(detailSyn, true));
     var names = detailBoard.filter(function (b) { return !b.plant; }).map(function (b) { return b.u; });

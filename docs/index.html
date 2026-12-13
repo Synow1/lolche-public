@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612130206">
+<meta name="lolche-web" content="202612131119">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -2621,6 +2621,13 @@ body.overlay .mt-first-board .mt-sec { margin-top: 8px; }
 .dk-xsw:focus-visible { outline: 2px solid var(--accent); }
 
 .dk-xlink { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 8px 0 10px; border-radius: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent2) 12%, var(--elev2)), var(--elev2) 58%); border: 1px solid color-mix(in srgb, var(--accent2) 34%, var(--border-elev2)); min-width: 0; transition: transform .12s ease, border-color .15s; }
+body.overlay #mt-detail .dk-toprow .back { flex: none; }
+body.overlay #mt-detail .dk-toprow .dk-xlink {
+  width: auto; min-width: 0; max-width: 380px; flex: 1; margin: 0;
+  padding: 5px 8px; gap: 6px; border-radius: 10px; min-height: 40px;
+}
+body.overlay #mt-detail .dk-toprow .dk-xm { grid-template-columns: minmax(0, 1fr); gap: 0; }
+body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
 .dk-xlink:active { transform: scale(.985); }
 .dk-xlink:focus-visible { outline: 2px solid var(--accent); }
 .dk-xm { display: grid; gap: 2px; min-width: 0; flex: 1; }
@@ -6578,7 +6585,9 @@ body.overlay .mt-first-board .mt-sec { margin-top: 8px; }
       txl.appendChild(txm);
       txl.appendChild(el("span", "dk-xgo", "공략 보기 ›"));
       txl.addEventListener("click", function () { tfaOpenComp(tc.slug); });
-      box.appendChild(txl);
+      // 게임 위 창에서는 목록 옆의 빈 공간을 써서 배치도를 밀지 않는다.
+      if (OVERLAY) toprow.appendChild(txl);
+      else box.appendChild(txl);
     }
     box.appendChild(synRow(detailSyn, true));
     var names = detailBoard.filter(function (b) { return !b.plant; }).map(function (b) { return b.u; });
