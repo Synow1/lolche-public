@@ -130,6 +130,9 @@ function fresh(file, key, hours) {
     if (!catalog.length || catalog.some(x => !eventIds.has(x.id)) || catalog.concat(e.events_all || []).some(x => x.tier !== 'S'))
       fail('이스포츠 S급 카탈로그 누락 또는 다른 등급 혼입');
     const vegas = (e.events_all || []).find(x => x.id === 'vegas-open-2026');
+    // 2026-12-14: 결승 시작이 04:00 KST로 적혀 있었음. CompeteTFT 공식 Grand Final은 2:30 PM PT = 12/14 07:30 KST
+    { const html = fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8');
+      if (/12\/14(\(월\))? 04:00/.test(JSON.stringify(vegas || {}) + html)) fail('베이거스 오픈 결승 시각이 04:00 KST로 남아 있음 (공식 2:30 PM PT = 07:30 KST)'); }
     for (const [stage, groups] of Object.entries(vegas?.progress?.groups || {})) {
       const seen = new Set();
       for (const g of groups) {

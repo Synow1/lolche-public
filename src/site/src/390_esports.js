@@ -252,7 +252,7 @@
       groups: all, liveAt: at, finished: final && done,
       updated: new Date(at + 32400000).toISOString().slice(5, 16).replace("-", "/").replace("T", " ") + " KST",
       stage: final ? (done ? "대회 종료 · 우승 " + winners[0].name : "3일차 · 결승 8명 진행 중") :
-        "64강 · " + winners.length + "/8개 조 종료 · 결승 12/14 04:00 KST",
+        "64강 · " + winners.length + "/8개 조 종료 · 결승 12/14 07:30 KST",
       summary: (done ? (final ? "우승 " : "결승 진출 · ") + winners.map(function (r) { return r.name; }).join(", ") :
         now.join(" · ") || "결승 8명 · 20점 체크메이트"),
       rounds: pr.rounds.map(function (r) {

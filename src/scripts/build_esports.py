@@ -1386,13 +1386,13 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
 
     kr_hi = " · ".join(f"{x['name']}({x['rank']}위, {x['pts']}점)" for x in kr_alive[:3])
     if is_r4:
-        stage_lbl = "2일차 · 라운드 4 (64강 체크메이트) 진행 중 · 결승 12/14(월) 04:00 KST"
+        stage_lbl = "2일차 · 라운드 4 (64강 체크메이트) 진행 중 · 결승 12/14(월) 07:30 KST"
         summary = f"64강 생존 한국 {len(kr_alive)}명" + (f" ({kr_hi})" if kr_hi else "") + " · 8개 조 1등 결승 진출"
         rounds = [
             {"name": "1일차 · 1024강", "status": "done", "note": "128조 × 4게임 완료 · 256명 진출 (한국 6명)"},
             {"name": "2일차 · 256→64강", "status": "done", "note": f"라운드 2·3 완료 · 한국 {len(kr_alive)}명 64강 생존"},
             {"name": "2일차 · 64강 체크메이트", "status": "live", "note": "8개 조 × 20점 체크메이트 진행 중 · 각 조 1등 결승"},
-            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"},
+            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 07:30 KST · 20점 체크메이트 (최대 8게임)"},
         ]
         st_title = f"누적 순위 · 상위권과 한국 선수 (64강 {len(kr_alive)}명 생존)"
     elif is_final:
@@ -1407,9 +1407,9 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
             summary = f"결승 8명 진행 중" + (f" · 한국 {len(kr_alive)}명 ({kr_hi})" if kr_alive else " · 한국 전원 탈락")
             r3_st, r3_note = "live", "20점 체크메이트 진행 중 (최대 8게임)"
         else:
-            stage_lbl = "2일차 종료 · 결승 8명 확정 · 3일차 결승 12/14(월) 04:00 KST"
+            stage_lbl = "2일차 종료 · 결승 8명 확정 · 3일차 결승 12/14(월) 07:30 KST"
             summary = "결승 8명 확정 · " + (f"한국 {len(kr_alive)}명 진출 ({kr_hi})" if kr_alive else f"한국 전원 탈락 ({kr_r4_txt} 64강)" if kr_r4_txt else "한국 전원 탈락")
-            r3_st, r3_note = "next", "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"
+            r3_st, r3_note = "next", "12/14(월) 07:30 KST · 20점 체크메이트 (최대 8게임)"
         rounds = [
             {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출 (한국 6명)"},
             {"name": "2일차 · 256→8강", "status": "done", "note": "64강 체크메이트 완료 · 결승 8명 확정"},
@@ -1422,7 +1422,7 @@ def _enrich_open_from_competetft(ev, r1_kr_map, now_lbl):
         rounds = [
             {"name": "1일차 · 1024강", "status": "done", "note": "1,024명 → 256명 진출 (한국 6명)"},
             {"name": "2일차 · 256→64강", "status": "live", "note": "라운드 2·3 진행 중"},
-            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST"},
+            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 07:30 KST"},
         ]
         st_title = f"2일차 누적 상위권 & 한국 선수"
 
@@ -1544,7 +1544,7 @@ def _enrich_open_progress(ev, today_kst):
         "rounds": [
             {"name": "1일차 · 1024강", "status": "done", "note": f"128조 × 4게임 완료 · {len(adv_all)}명 진출 (한국 {len(kr_adv)}명 생존)"},
             {"name": "2일차 · 256→8강", "status": "next", "note": "12/13(일) 05:00 KST · 256→128→64(체크메이트)→결승 8명"},
-            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 04:00 KST · 20점 체크메이트 (최대 8게임)"},
+            {"name": "3일차 · 결승 8명", "status": "wait", "note": "12/14(월) 07:30 KST · 20점 체크메이트 (최대 8게임)"},
         ],
         "standings_title": f"1일차 상위권 & 한국 256강 진출자 ({len(kr_adv)}명)",
         "standings": standings,
