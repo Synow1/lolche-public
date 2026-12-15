@@ -38,11 +38,13 @@ const BASE = path.join(__dirname, '..', 'data', 'qa_base.json');
 // 모든 탭에 걸리는 조각: 바뀌면 전부
 const CORE = ['000_head.html', '010_base.css', '013_theme_v2.css', '020_shell.html', '200_script_open.html', '300_core.js', '399_v2_hub.js', '400_app.js', '900_script_close.html'];
 const CSS_TAGS = {
+  '015_lab.css': ['lab','items','meta','builder','web'],
   '011_decks.css': ['meta', 'units', 'tfa', 'parts', 'builder', 'items', 'augments', 'traits', 'emb', 'home', 'overlay'],
   '012_rank_esports.css': ['rank', 'friends', 'power', 'esports', 'home'],
   '014_desktop.css': ['web'],
 };
 const JS_TAGS = {
+  '396_lab.js': ['lab','items','meta','builder','web'],
   '310_parts.js': ['parts'], '320_tfa.js': ['tfa'], '330_meta_items.js': ['meta', 'items', 'home', 'overlay'],
   '335_units.js': ['units', 's19', 'meta', 'find'],
   '337_traits.js': ['traits', 's19', 'meta', 'units', 'home'],
@@ -52,6 +54,7 @@ const JS_TAGS = {
   '390_esports.js': ['esports', 'home'], '395_dc.js': ['dc'], '397_whatsnew.js': ['whatsnew'], '398_s19.js': ['s19', 'home', 'units'],
 };
 const DATA_TAGS = {
+  'lab.json': ['lab'],
   'meta.json': ['meta', 'home', 'parts', 'emb', 'overlay', 'units'], 'guides.json': ['meta', 'home', 'parts', 'emb'], 'tfa.json': ['tfa', 'augments'],
   'items.json': ['items'], 'db.json': ['find', 'builder', 'items', 'traits', 'meta', 'rank', 'augments', 'units', 's19'], 'esports.json': ['esports', 'home'],
   'friends.json': ['friends'], 'rank.json': ['rank'], 'rank_hist.json': ['rank'], 'dist.json': ['rank'], 'cutoffs.json': ['rank'],
@@ -208,7 +211,7 @@ function fresh(file, key, hours) {
 
   const b = await chromium.launch(Object.assign({ args: ['--disable-dev-shm-usage'] }, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}));
   const tasks = []; const task = (tags, fn) => { if (tags.some(need)) tasks.push(fn); };
-  const TABS = ['home', 's19', 'meta', 'units', 'tfa', 'dc', 'rank', 'augments', 'items', 'more', 'traits', 'find', 'builder', 'esports', 'friends', 'power', 'parts', 'emb', 'flow', 'wisps', 'numbers', 'scout', 'patch'];
+  const TABS = ['home', 'lab', 's19', 'meta', 'units', 'tfa', 'dc', 'rank', 'augments', 'items', 'more', 'traits', 'find', 'builder', 'esports', 'friends', 'power', 'parts', 'emb', 'flow', 'wisps', 'numbers', 'scout', 'patch'];
   for (const [W, scheme] of [[360, 'dark'], [412, 'light']]) task(TABS, async () => {
     const pg = await b.newPage({ viewport: { width: W, height: 860 }, colorScheme: scheme, reducedMotion: 'reduce' });  // 탭 들어올 때 움직임(v2in)이 끝나기 전에 재면 여백이 5px 커 보임
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -227,6 +230,7 @@ function fresh(file, key, hours) {
     for (const t of TABS.filter(need)) {
       errs.length = 0;
       await go(t); await pg.waitForTimeout(FAST ? 300 : (['rank', 'friends', 'esports', 'power'].includes(t) ? 3500 : 1000));
+      if (t === 'lab') await pg.locator('#lab-out .lab-chooser').waitFor({timeout:15000});
       const r = await pg.evaluate((W) => {
         const sec = document.querySelector('section:not([hidden])'), o = { sw: document.documentElement.scrollWidth, broken: [], hid: [], text: sec ? sec.innerText.length : 0 };
         if (!sec) return o;
@@ -252,6 +256,37 @@ function fresh(file, key, hours) {
       if (errs.length) fail(`${tag} ${t}: 페이지 오류 ${errs.slice(0, 2).join(' ; ')}`);
     }
     if (W !== 360) { await pg.close(); return; }  // 내용·기능 검사는 한 번만
+    if (need('lab')) {
+      await go('lab');
+      const lab = pg.locator('#lab');
+      // 사다리 결과로 이동한 뒤에는 상단 앱 바·하단 메뉴에 가리지 않게 버튼을 가운데로 스크롤한다.
+      const press = async (name, target = lab.getByRole('button',{name,exact:true}).first()) => {
+        try {
+          await target.waitFor({state:'visible', timeout:8000});
+          await target.evaluate(node => node.scrollIntoView({block:'center',inline:'nearest'}));
+          await target.click({timeout:8000});
+        } catch (e) {
+          const visible = await lab.locator('button:visible').allTextContents();
+          throw Error('연구실 ' + name + ' 클릭 실패 · ' + e.message.split('\n')[0] + ' · ' + visible.slice(0,10).join('/'));
+        }
+      };
+      await press('찬란한');
+      await press('찬란한 아이템', lab.locator('.lab-grid button').first());
+      await press('조건 분석 ›');
+      await lab.locator('.lab-box input[type=search]').waitFor({timeout:8000});
+      await press('초기화');
+      const sample = JSON.parse(fs.readFileSync(path.join(SITE,'lab.json'),'utf8'));
+      if (sample.boards && !(await lab.locator('.lab-kpis').count())) fail('연구실 전체 보드 통계 누락');
+      await press('사다리');
+      await press('조합 찾기');
+      if (!(await lab.locator('.lab-box .lab-icon').count())) fail('연구실 스미치 조합 누락');
+      await press('리롤');
+      await press('새로고침 · 2골드');
+      if (!(await lab.innerText()).includes('48골드') || await lab.locator('.lab-shop button').count() !== 5) fail('연구실 리롤 비용 또는 상점 칸 오류');
+      await press('팁');
+      await lab.locator('.lab-box').first().waitFor({timeout:8000});
+      if (errs.length) fail('연구실 동작 오류 '+errs[0]);
+    }
     // ---- 2·3. 탭별 내용과 기능
     // 버튼이 없어서 누르기가 실패해도 멈추지 말고 실패로 적고 계속 (있어야 할 버튼이 없는 것도 고장)
     const q = async (fn, arg) => { try { return await pg.evaluate(fn, arg); } catch (e) { fail('동작 실패: ' + String(e.message).split('\n')[0].slice(0, 120)); return null; } };
@@ -1639,6 +1674,7 @@ function fresh(file, key, hours) {
       for (const t of TABS.filter(needWeb)) {
         errs.length = 0;
         await go(t); await pg.waitForTimeout(FAST ? 300 : (['rank', 'esports', 'power'].includes(t) ? 2500 : 700));
+        if (t === 'lab') await pg.locator('#lab-out .lab-chooser').waitFor({timeout:15000});
         const r = await pg.evaluate(() => {
           const sec = document.querySelector('section:not([hidden])'), o = { sw: document.documentElement.scrollWidth, broken: [], hid: [], tiny: [], text: sec ? sec.innerText.length : 0 };
           if (!sec) return o;
@@ -3007,7 +3043,7 @@ function fresh(file, key, hours) {
         return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
       });
       await pgpc.goto('https://lolche.local/index.html#friends');
-      await pgpc.waitForTimeout(1500);
+      await pgpc.locator('#fr-chart svg.frchart text.ylab').first().waitFor({timeout:10000});
       const ch = await pgpc.evaluate(() => {
         const s = document.querySelector('#fr-chart svg.frchart');
         const y = s && s.querySelector('text.ylab');

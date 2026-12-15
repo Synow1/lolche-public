@@ -25,6 +25,7 @@ WEB_JSONS = [
     "esports.json",
     "guides.json",
     "items.json",
+    "lab.json",
     "version.json",
     "dist.json",
     "cutoffs.json",

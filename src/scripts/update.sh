@@ -133,6 +133,8 @@ for mode in "$@"; do
   esac
 done
 # 빈 데이터는 앱에 올리지 않는다 (이상하면 여기서 멈춤 -> 사용자에게 알릴 것)
+python3 scripts/build_lab.py
+python3 scripts/test_lab.py
 python3 scripts/check_data.py site
 # 매일 앱 업데이트도 올린다 (앱이 켜질 때 알아서 받음). 올리기 실패해도 넘어감.
 bash android/build.sh

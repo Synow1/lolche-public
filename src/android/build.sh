@@ -45,7 +45,7 @@ rm -rf "$WORK" && mkdir -p "$WORK/assets/www" "$WORK/gen" "$WORK/classes" "$WORK
 } > "$WORK/assets/www/index.html"
 cp -r "$ROOT/site/icons" "$ROOT/site/img" "$ROOT/site/fonts" \
   "$ROOT/site/db.json" "$ROOT/site/meta.json" "$ROOT/site/rank.json" "$ROOT/site/esports.json" \
-  "$ROOT/site/guides.json" "$ROOT/site/items.json" "$ROOT/site/friends.json" "$ROOT/site/version.json" \
+  "$ROOT/site/guides.json" "$ROOT/site/items.json" "$ROOT/site/lab.json" "$ROOT/site/friends.json" "$ROOT/site/version.json" \
   "$ROOT/site/dist.json" "$ROOT/site/cutoffs.json" "$ROOT/site/rank_hist.json" "$ROOT/site/power.json" \
   "$ROOT/site/power_top.json" "$ROOT/site/power_s19.json" "$ROOT/site/power_top_s19.json" "$ROOT/site/deck_power.json" "$ROOT/site/oldsets.json" "$ROOT/site/tfa.json" "$ROOT/site/changes.json" "$ROOT/site/s19.json" \
   "$WORK/assets/www/"

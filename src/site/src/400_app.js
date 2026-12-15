@@ -121,6 +121,7 @@
     ((u && u.traits) || []).forEach(function (t) { sub.appendChild(traitChip(t)); });
     var box = el("div");
     box.appendChild(shHead(ic && ic.icon, cost, base, sub));
+    if (u) box.appendChild(practiceLab.link("챔피언별 아이템 궁합", "unit", base));
     // 해금 챔피언이면 조건부터 (2026-11-21 사용자: "누르면 해금 조건도 챔 정보에"). 도감 챔피언 화면과 같은 상자
     var unl = unlockOf(base);
     if (unl) {
@@ -158,6 +159,7 @@
     if (!inf && !ic) return null;
     var box = el("div");
     box.appendChild(shHead(ic && ic.icon, null, name, inf ? inf.g : ""));
+    if (inf) box.appendChild(practiceLab.link("누구에게 줄까?  착용 통계 보기", "item", name));
     var recipe = (inf && inf.r.length ? inf.r : ic && ic.recipe) || [];
     if (recipe.length) {
       var r = el("div", "sh-items");
@@ -394,6 +396,7 @@
     var same = current === id;
     if (current && !same) TAB_Y[current] = window.scrollY;
     current = id;
+    if (id === "lab") practiceLab.show();
     secs.forEach(function (s) { if (s) s.hidden = s.id !== id; });
     links.forEach(function (a) {
       var on = a.getAttribute("href") === "#" + id;
