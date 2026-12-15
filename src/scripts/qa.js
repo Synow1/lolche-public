@@ -2495,7 +2495,10 @@ function fresh(file, key, hours) {
     const top18 = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top.json'), 'utf8'));
     const all18 = (top18.top && top18.top.all) || [];
     { const asc4 = r => (r.u || []).filter(u => u[1] >= 4).length >= 5;  // K/DA 21★ 승천(전원 4성) 실제 1등 보드는 600까지
-      const over = all18.filter(r => r.pw > (asc4(r) ? 600 : 450));
+      // 2026-12-15: K/DA 15·10렙·14명 전원 3성(5코 3성 4명, 남은 골드 1350) 실제 1등 보드 702 (롤체지지 8504361002 확인).
+      // 3성 이상 10명 넘는 '전부 3성' 보드는 모델 폭주가 아니라 실제 극단 보드라 800까지 허용
+      const full3 = r => (r.u || []).filter(u => u[1] >= 3).length >= 10;
+      const over = all18.filter(r => r.pw > (full3(r) ? 800 : asc4(r) ? 600 : 450));
       if (over.length) fail(`v3.11.0 power_top.json: 덱파워 폭주 보드 존재 (${over.slice(0, 5).map(r => r.pw + (asc4(r) ? '·4성' : '')).join(', ')})`); }
 
     const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
