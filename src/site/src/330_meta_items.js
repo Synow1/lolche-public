@@ -271,6 +271,11 @@
     if (v.subs && v.subs.length > 1) nm.appendChild(el("span", "tfa-more", "비슷한 덱 " + v.subs.length));
     if (v.tag === "hot") nm.appendChild(el("span", "hot", "HOT"));
     if (d && d.mine) nm.appendChild(el("span", "tag", d.mine));
+    if (OVERLAY) {
+      nm.prepend(meta.firstChild);
+      var styleChip = mtxt.querySelector(".stc");
+      if (styleChip) nm.appendChild(styleChip);
+    }
     mid.appendChild(nm);
     var rest = starOrder(v.board, mc && mc.u).filter(function (b) { return b !== mc; });
     mid.appendChild(rest.some(function (b) { return (b.s || 0) >= 3; }) ? tfaUnitIcons(rest) : strip(rest.map(function (b) { return b.u; })));
@@ -301,6 +306,59 @@
     return r;
   }
 
+  // 원래 필터 버튼을 그대로 사용해 검색·정렬·저장 동작을 공유한다.
+  function overlayFilters() {
+    var list = document.getElementById("mt-list-view");
+    var bar = el("div", "ol-tools");
+    var toggle = el("button", null, "필터");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", "mt-upd ol-options");
+    list.querySelector(".mt-bar").id = "ol-options";
+    toggle.addEventListener("click", function () {
+      var open = list.classList.toggle("ol-open");
+      toggle.setAttribute("aria-expanded", String(open));
+      var active = chips.querySelector(".on");
+      toggle.textContent = open ? "접기" : active ? active.textContent : "필터";
+    });
+    var chips = document.getElementById("mt-filter");
+    ["all", "fav"].forEach(function (key) {
+      var b = chips.querySelector('[data-f="' + key + '"]');
+      bar.appendChild(b);
+      b.addEventListener("click", function () {
+        if (key === "all") document.getElementById("mt-q").value = "";
+      });
+    });
+    bar.appendChild(document.getElementById("mt-q"));
+    bar.appendChild(toggle);
+    list.prepend(bar);
+  }
+
+  function overlayShortcuts(box, back, board, items, stars, unlock) {
+    var bar = el("div", "ol-jumps");
+    var menu = document.querySelector("#meta > .deck-seg");
+    function jump(label, target) {
+      if (!target) return;
+      var btn = el("button", null, label);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        var y = target.getBoundingClientRect().top + window.scrollY - menu.offsetHeight - 6;
+        window.scrollTo(0, Math.max(0, y));
+      });
+      bar.appendChild(btn);
+    }
+    var list = el("button", null, "‹ 목록");
+    list.type = "button";
+    list.addEventListener("click", function () { back.click(); });
+    bar.appendChild(list);
+    jump("요약", box);
+    jump("배치", board);
+    jump("아이템", items);
+    jump("3성", stars);
+    jump("해금", unlock);
+    box.appendChild(bar);
+  }
+
   function metaList() {
     var box = document.getElementById("mt-rows");
     pcHome();
@@ -308,6 +366,11 @@
     var q = document.getElementById("mt-q").value.trim();
     var basis = document.getElementById("mt-basis").value;
     box.innerHTML = "";
+    var filterToggle = document.querySelector(".ol-tools [aria-expanded]");
+    if (filterToggle) {
+      var active = document.querySelector("#mt-filter .on");
+      filterToggle.textContent = filterToggle.getAttribute("aria-expanded") === "true" ? "접기" : active ? active.textContent : "필터";
+    }
     var matchQ = function (v) {
       if (!q) return true;
       var hit = function (b) { return matches(b.u, q); };
@@ -754,7 +817,11 @@
     var smBox = smeechRouteBox(detailBoard);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    A.appendChild(levelBoards(dv, d));
+    var levelPanel = levelBoards(dv, d);
+    // 짧은 창에서도 레벨 버튼과 마지막 줄이 함께 보이도록 시너지는 보드 바로 아래에 둔다.
+    var levelInfo = levelPanel.querySelector(".lvbar");
+    if (OVERLAY && levelInfo) levelPanel.appendChild(levelInfo);
+    A.appendChild(levelPanel);
     A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
     // 추천 증강: 프리즘·골드·실버 3개씩. 롤체지지 가이드 픽(★)이 먼저, 다음은 MetaTFT 프로 가이드 등급 또는 이 덱 시너지 증강
     // 롤체지지 가이드 공략 원문 (scripts/build_guides.py parse_guide)
@@ -901,6 +968,7 @@
       }
     }
     cols.appendChild(A); cols.appendChild(B); box.appendChild(cols);
+    if (OVERLAY) overlayShortcuts(box, back, levelPanel, sb || si, sgBox, smBox);
     document.getElementById("mt-list-view").hidden = !wide;
     box.hidden = false;
     document.querySelectorAll("#mt-rows .mt-row").forEach(function (row) { row.classList.toggle("sel", row.dataset.id === v.id); });
@@ -1108,7 +1176,8 @@
         b.addEventListener("click", function () { set(b.dataset[attr]); document.querySelectorAll(sel + " button[data-" + attr + "]").forEach(function (x) { x.classList.toggle("on", x === b); }); metaList(); metaSave(); });
       });
     }
-    chips("#mt-filter", "f", function () { return mtFilter; }, function (v) { mtFilter = v; });  // (정렬 버튼은 data-f가 없어서 아래에서 따로)
+    if (OVERLAY) overlayFilters();
+    chips(OVERLAY ? "#mt-list-view" : "#mt-filter", "f", function () { return mtFilter; }, function (v) { mtFilter = v; });  // (정렬 버튼은 data-f가 없어서 아래에서 따로)
     if (saved.o) mtSort = saved.o;
     var sortSel = document.getElementById("mt-sort");
     sortSel.value = mtSort; if (sortSel.value !== mtSort) { mtSort = "avg"; sortSel.value = "avg"; }

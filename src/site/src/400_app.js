@@ -544,7 +544,7 @@
   homeInit();
   spotInit();
   v2SheetGesture();
-  showTab(start || "home", false);
+  showTab(start || (OVERLAY ? "meta" : "home"), false);
   v2PrismInit();
   setupMetaRefresh();
   rkUpdSetup();

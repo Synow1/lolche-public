@@ -684,3 +684,46 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
 }
 
 .ev-places .pv.pl1, .ev-places .pv.pl2 { color: #111827; }
+
+/* 가로 게임 창: 위쪽 덱 메뉴는 유지하고 목록과 상세의 하단 동작을 구분한다. */
+body.overlay #meta .ol-tools, body.overlay .ol-jumps {
+  display: flex; align-items: stretch; gap: 4px; margin: 0 0 5px;
+}
+body.overlay .ol-tools button, body.overlay .ol-jumps button {
+  font: inherit; font-size: 13px; font-weight: 700; min-height: 36px; border: 0;
+  padding: 0 10px; color: var(--ink); background: var(--raise); border-radius: 9px; white-space: nowrap;
+}
+body.overlay .ol-tools button.on, body.overlay .ol-tools [aria-expanded="true"],
+body.overlay .ol-jumps button:active { color: var(--on-ink); background: var(--on-bg); }
+body.overlay .ol-tools #mt-q {
+  flex: 1; width: 0; min-width: 0; padding: 0 8px; border-radius: 9px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 13px;
+}
+body.overlay #mt-list-view:not(.ol-open) :is(.mt-upd, .mt-bar),
+body.overlay #mt-rows .dk-meta { display: none; }
+body.overlay #mt-rows { gap: 4px; }
+body.overlay #mt-rows .mt-row.dk { padding: 4px 8px 6px 10px; gap: 7px; }
+body.overlay #mt-rows .mt-name { gap: 4px; }
+body.overlay #mt-rows .mt-mid { gap: 2px; }
+body.overlay #mt-rows .dk-tbadge { flex: none; }
+body.overlay.on-mt .bnav a { height: 38px; flex-direction: row; gap: 4px; font-size: 12px; }
+body.overlay.on-mt .bnav a svg { width: 16px; height: 16px; }
+body.overlay.on-mt .bnav a.on::before { display: none; }
+body.overlay #mt-detail .dk-hero { padding: 7px 10px; }
+body.overlay #mt-detail .dk-hero h3 { font-size: 16px; }
+body.overlay #mt-detail .dk-kpi > div { padding: 5px 2px; }
+body.overlay #mt-detail .dk-kpi b { font-size: 16px; }
+body.overlay .ol-jumps button { flex: 1; padding: 0 3px; }
+body.overlay .ol-jumps button:first-child { color: var(--accent); }
+@supports selector(body:has(#meta)) {
+  body.overlay:has(#meta:not([hidden]) #mt-detail:not([hidden])) .bnav { display: none; }
+  body.overlay #mt-detail .ol-jumps {
+    position: fixed; z-index: 8; bottom: 0; left: 0; right: 0; margin: 0;
+    padding: 4px 8px 5px 36px; background: var(--bg); border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 360px) {
+  body.overlay .ol-tools button { padding: 0 7px; font-size: 12px; }
+  body.overlay .ol-jumps button { font-size: 12px; }
+  body.overlay #mt-rows .mt-name :is(.gd-badge, .stc) { display: none; }
+}

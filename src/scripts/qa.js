@@ -1571,6 +1571,19 @@ function fresh(file, key, hours) {
     await jump('meta');
     await pg.locator('#mt-rows .mt-row').first().click({ timeout: 3000 });
     if (!await pg.locator('#mt-detail .hexboard').first().isVisible()) fail('[게임 위 창] 덱 상세 배치도 누락');
+    // 가로 844×390dp에서 위 조작 바와 여백을 뺀 세 가지 창 크기.
+    for (const width of [320, 388, 506]) {
+      await pg.setViewportSize({ width, height: 348 });
+      await pg.locator('.ol-jumps button').filter({ hasText: /^배치$/ }).click({ timeout: 3000 });
+      const fits = await pg.evaluate(() => {
+        const board = document.querySelector('#mt-detail .hexboard').getBoundingClientRect();
+        return board.top >= document.querySelector('#meta > .deck-seg').getBoundingClientRect().bottom &&
+          board.bottom <= document.querySelector('.ol-jumps').getBoundingClientRect().top &&
+          document.documentElement.scrollWidth <= innerWidth;
+      });
+      if (!fits) fail('[게임 위 창] ' + width + 'px 배치가 메뉴에 가려지거나 화면 밖으로 나감');
+    }
+    await pg.setViewportSize({ width: 540, height: 400 });
     const deckY = await remember(390);
     await jump('tfa'); await checkPosition('tfa', academyY);
     await jump('meta'); await checkPosition('meta', deckY);

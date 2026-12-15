@@ -213,7 +213,7 @@
     var fm = document.getElementById("hm-fav-more");
     if (fm) fm.addEventListener("click", function (e) {
       e.preventDefault();
-      var fb = document.querySelector('#mt-filter button[data-f="fav"]');
+      var fb = document.querySelector('#mt-list-view button[data-f="fav"]');
       if (fb) fb.click();
       goTab("meta");
     });
