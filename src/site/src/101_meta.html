@@ -19,6 +19,7 @@
         <button type="button" class="emb-go" id="mt-parts">재료로</button>
         <input id="mt-q" type="search" placeholder="챔피언 검색" autocomplete="off" aria-label="챔피언으로 덱 찾기">
         <select id="mt-basis" aria-label="통계 기준">
+          <option value="overall">전체 티어</option>
           <option value="all">플래+</option>
           <option value="emer" selected>에메+</option>
           <option value="dia">다이아</option>
@@ -28,6 +29,7 @@
         </select>
       </div>
     </div>
+    <p id="mt-sample" class="mt-legend" role="status" hidden></p>
     <div class="mt-rows" id="mt-rows"></div>
   </div>
   <div class="mt-detail" id="mt-detail" hidden></div>

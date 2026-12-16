@@ -1418,7 +1418,7 @@ function fresh(file, key, hours) {
     if (!/랭크 1판/.test(dipYest) || /일반/.test(dipYest)) fail(`친구 일별 기록 Dip 어제: 꺾인 기록이 음수 일반 판수로 나오면 안 됨 (${dipYest})`);
     await pg.close();
   });
-  // 덱 자동 새로고침 + 새 시즌 초기 전체 티어 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
+  // 덱 자동 새로고침 + 시즌 초 티어 분리 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
   task(['meta'], async () => {
     const M = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8'));
     if (M.pbe || !(M.decks || []).length) return;  // 본섭 통계일 때만 (PBE는 기간·티어 구분 없음)
@@ -1431,17 +1431,35 @@ function fresh(file, key, hours) {
       const u = new URL(r.request().url());
       if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
       if (u.pathname === '/meta.json') return r.fulfill({ contentType: 'application/json', body: JSON.stringify(old) });
-      if (u.pathname === '/proxy' && /comps_stats/.test(u.searchParams.get('u') || '')) { csUrls.push(u.searchParams.get('u')); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cluster_id: M.cluster_id, updated: Date.now(), results: [{ cluster: '', places: [8000] }].concat(M.decks.map(d => ({ cluster: d.id, places: [100, 100, 100, 100, 100, 100, 100, 100, 800], count: 800 }))) }) }); }
+      if (u.pathname === '/proxy' && /comps_stats/.test(u.searchParams.get('u') || '')) { csUrls.push(u.searchParams.get('u')); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cluster_id: M.cluster_id, updated: Date.now(), results: [{ cluster: '', places: [u.searchParams.get('u').includes('rank=') ? 8000 : 80000] }].concat(M.decks.map(d => ({ cluster: d.id, places: u.searchParams.get('u').includes('rank=') ? [100, 100, 100, 100, 100, 100, 100, 100, 800] : [0, 800, 0, 0, 0, 0, 0, 0, 800], count: 800 }))) }) }); }
       if (u.pathname === '/proxy') return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
       const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
     });
     await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1500);
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#meta'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2500);
     if (!csUrls.length) fail('덱 자동 새로고침: 이틀 지난 통계인데 새로고침을 누르기 전까지 MetaTFT 숫자를 안 받음');
-    else if (!csUrls.some(u => !/rank=/.test(u))) fail('덱 새 시즌 초기: 에메+ 판이 없을 때 기본 기준을 전체 티어(랭크 필터 없음)로 받지 않음');
+    else if (!csUrls.some(u => !/rank=/.test(u))) fail('전체 티어 요청 누락');
     const st = await pg.evaluate(() => ({ days: (document.getElementById('mt-days') || {}).value, basis: (document.querySelector('#mt-basis option[value="emer"]') || {}).textContent, lbl: (document.getElementById('mt-upd-t') || {}).textContent }));
     if (st.days !== '3') fail(`덱 통계 기간 기본값이 3일이 아님 (${st.days}, 전에 7일을 골랐던 사용자도 한 번은 3일로)`);
-    if (st.basis !== '전체 티어') fail(`덱 새 시즌 초기: 기준 이름이 '전체 티어'가 아님 (${st.basis})`);
+    if (!csUrls.some(url => {
+      const q = new URL(url).searchParams;
+      return q.get('rank') === 'CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER' && q.get('permit_filter_adjustment') === 'false';
+    })) fail('에메+ 전용 요청 누락');
+    const ranks = await pg.evaluate(() => {
+      const sel = document.getElementById('mt-basis');
+      function read() {
+        return [sel.value, sel.selectedOptions[0].textContent, document.querySelector('#mt-rows .dk-avg')?.textContent, document.getElementById('mt-sample').hidden];
+      }
+      const result = [read()];
+      for (const key of ['overall','emer']) {
+        sel.value = key;
+        sel.dispatchEvent(new Event('change'));
+        result.push(read());
+      }
+      return result;
+    });
+    const emer = ['emer','에메+','4.50',false];
+    if (JSON.stringify(ranks) !== JSON.stringify([emer,['overall','전체 티어','2.00',true],emer])) fail('시즌 초 티어 선택·표본 안내 오류 ' + JSON.stringify(ranks));
     if (/일 전/.test(st.lbl || '')) fail(`덱 자동 새로고침 뒤에도 업데이트 시각이 'N일 전' (${st.lbl})`);
     await pg.close();
   });

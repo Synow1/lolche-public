@@ -474,7 +474,7 @@
   } catch (e) {}
   /* ---- 메타 덱: MetaTFT 덱 묶음(site/meta.json) 기준 통합 목록 + 롤체지지 가이드(site/guides.json) 연결 ---- */
   var META = null, GUIDES = null, META_GRP = null, mtFilter = "all", MT_KEY = "tft-guide-meta";
-  var BASIS_LABEL = { all: "플래+", emer: "에메+", dia: "다이아", top: "마스터+", gmc: "그마·챌", low: "플래 미만" };
+  var BASIS_LABEL = { overall: "전체 티어", all: "플래+", emer: "에메+", dia: "다이아", top: "마스터+", gmc: "그마·챌", low: "플래 미만" };
   var mtSort = "avg";
   var STYLE_ORDER = { chromatic: 0, gold: 1, silver: 2, bronze: 3, unique: 4 };
   // 19시즌 해금 챔피언 (2026-11-21 사용자: "덱에 해금 챔 있으면 자물쇠 표시, 누르면 해금 조건도 챔 정보에"). 해금 조건은 s19.json units[].unl
@@ -518,8 +518,8 @@
     return s;
   }
   // 기준(티어 묶음)별 [평균, 순방%, 승률%, 판수]와 그 기준에서의 티어. 판수가 모자란 기준은 null
-  function basisSt(d, b) { if (!d) return null; if (d.st && d.st[b]) return d.st[b]; return b === "all" ? [d.avg, d.top4, d.win, d.n] : null; }
-  function basisTier(d, b) { return !d ? "X" : d.tiers && d.tiers[b] ? d.tiers[b] : b === "all" && !d.tiers ? d.tier : "X"; }
+  function basisSt(d, b) { return d && d.st && d.st[b] || null; }
+  function basisTier(d, b) { return d && d.tiers && d.tiers[b] || "X"; }
   var STYLE_KO = { "Fast 8": "8렙 운영", "Fast 9": "9렙 운영", "lvl 7": "7렙 리롤", "lvl 6": "6렙 리롤", "lvl 5": "5렙 리롤", "lvl 4": "4렙 리롤", "Standard": "기본 운영" };
   function styleKo(x) { return STYLE_KO[x] || x || ""; }
   // 운영 방식마다 색 (2026-11-22 사용자: "모바일도 9렙 운영·8렙 리롤 이런 거 색깔로 구분되게"): 리롤은 5렙 분홍·6렙 보라·7렙 남색, 8렙 운영 하늘·9렙 운영 금색, 기본 회색

@@ -365,6 +365,11 @@
     metaUpdLabel();
     var q = document.getElementById("mt-q").value.trim();
     var basis = document.getElementById("mt-basis").value;
+    var sample = document.getElementById("mt-sample"), total = (META.totals || {})[basis];
+    sample.hidden = META.pbe || total >= 16000;  // 분석된 덱 8개 = 한 경기
+    sample.textContent = sample.hidden ? "" : BASIS_LABEL[basis] + (total == null
+      ? " 통계를 불러오지 못했어요."
+      : " 표본이 적어요 · " + Math.floor(total / 8).toLocaleString() + "경기");
     box.innerHTML = "";
     var filterToggle = document.querySelector(".ol-tools [aria-expanded]");
     if (filterToggle) {
@@ -739,14 +744,14 @@
       var vw = el("div", "mt-vars");
       vw.appendChild(el("div", "mt-vars-h", "비슷한 덱 " + v.subs.length + "개"));
       var tb = el("div", "tfa-tabs"); tb.setAttribute("role", "tablist");
-      var gbs = basisSt(v.grp.st, basis) || basisSt(v.grp.st, "all");
+      var gbs = basisSt(v.grp.st, basis);
       var ab = el("button", "tfa-tab mt-var-all" + (!v.sub ? " on" : "")); ab.type = "button"; ab.setAttribute("role", "tab");
       ab.appendChild(el("span", null, "전체"));
       if (gbs) ab.appendChild(dkGrad(el("span", "mt-var-avg", gbs[0].toFixed(2)), dkAvgT(gbs[0])));
       ab.addEventListener("click", function () { if (v.sub) metaShow(v.grp.id, true, null); });
       tb.appendChild(ab);
       v.subs.forEach(function (m) {
-        var mt = basisTier(m, basis), mbs = basisSt(m, basis) || basisSt(m, "all");
+        var mt = basisTier(m, basis), mbs = basisSt(m, basis);
         var b = el("button", "tfa-tab" + (v.sub === m.id ? " on" : "")); b.type = "button"; b.setAttribute("role", "tab");
         b.dataset.sub = m.id;
         b.appendChild(el("span", "tierb " + mt, mt === "X" ? "-" : mt));
@@ -770,10 +775,12 @@
     var areq = augReq(d); if (areq) { var arq = el("p", "aug-reqline"); arq.appendChild(augReqBadge(areq, true)); arq.appendChild(document.createTextNode("이 증강이 나왔을 때만 갈 수 있는 덱이에요")); t.appendChild(arq); }
     var dreq = embReq(d); if (dreq) { var rq = el("p", "emb-reqline"); rq.appendChild(embBadge(dreq)); rq.appendChild(document.createTextNode("이 덱 판의 " + Math.round(dreq[1]) + "%가 사용해요")); t.appendChild(rq); }
     head.appendChild(t); box.appendChild(head);
-    if (d) {
-      var st = el("div", "dk-kpi"), hs = basisSt(d, basis) || basisSt(d, "all");
-      var plv = perLobby(d, basisSt(d, basis) ? basis : "all");
-      [[META.pbe ? "평균 등수" : BASIS_LABEL[basisSt(d, basis) ? basis : "all"] + " 평균", hs[0].toFixed(2), dkAvgT(hs[0])], ["순방률", hs[1] + "%", dkTop4T(hs[1])], ["승률", hs[2].toFixed(1) + "%", dkWinT(hs[2])]].concat(plv != null ? [["선택률", plv, "pick"]] : []).forEach(function (x) {
+    var hs = basisSt(d, basis);
+    if (d && !hs) box.appendChild(el("p", "mt-legend", BASIS_LABEL[basis] + ((META.totals || {})[basis] == null ? " 통계 없음" : " 표본 부족")));
+    if (hs) {
+      var st = el("div", "dk-kpi");
+      var plv = perLobby(d, basis);
+      [[META.pbe ? "평균 등수" : BASIS_LABEL[basis] + " 평균", hs[0].toFixed(2), dkAvgT(hs[0])], ["순방률", hs[1] + "%", dkTop4T(hs[1])], ["승률", hs[2].toFixed(1) + "%", dkWinT(hs[2])]].concat(plv != null ? [["선택률", plv, "pick"]] : []).forEach(function (x) {
         var sp = el("div"), bv = el("b", null, x[1]);
         if (x[2] === "pick") dkPickGrad(bv, +x[1]);
         else if (x[2] != null) dkGrad(bv, x[2]);
@@ -982,7 +989,7 @@
         fi.appendChild(kv); B.appendChild(fi);
       }
       var rk = sec("티어별 평균"); var kv2 = el("div", "kv");
-      ["low", "all", "emer", "dia", "top", "gmc"].forEach(function (g) { var x = basisSt(d, g); if (!x) return; var sp = el("span", null, BASIS_LABEL[g] + " " + (basisTier(d, g) === "X" ? "" : basisTier(d, g))); sp.appendChild(el("b", null, x[0].toFixed(2))); sp.appendChild(el("small", null, "승률 " + Math.round(x[2]) + "%")); kv2.appendChild(sp); });
+      ["overall", "low", "all", "emer", "dia", "top", "gmc"].forEach(function (g) { var x = basisSt(d, g); if (!x) return; var sp = el("span", null, BASIS_LABEL[g] + " " + (basisTier(d, g) === "X" ? "" : basisTier(d, g))); sp.appendChild(el("b", null, x[0].toFixed(2))); sp.appendChild(el("small", null, "승률 " + Math.round(x[2]) + "%")); kv2.appendChild(sp); });
       rk.appendChild(kv2); if (!META.pbe) B.appendChild(rk);  // PBE는 티어 구분이 없어 모든 기준이 같은 숫자
       if (d.counters.length) {
         var co = sec("상대하기 힘든 덱"); var kv3 = el("div", "kv");
@@ -1186,11 +1193,6 @@
     var basis = document.getElementById("mt-basis");
     if (saved.b) basis.value = saved.b;
     if (META.pbe) basis.value = "emer";
-    if (META.early) {  // 새 시즌 초기: 에메+·플래+ 대신 전체 티어 (MetaTFT에 아직 에메+ 판이 거의 없음)
-      BASIS_LABEL.emer = BASIS_LABEL.all = "전체 티어";
-      [].forEach.call(basis.options, function (o) { if (o.value === "emer") o.textContent = "전체 티어"; else if (o.value === "all") o.hidden = true; });
-      if (basis.value === "all") basis.value = "emer";
-    }
     if (saved.f && saved.f !== "mine") mtFilter = saved.f;
     metaPending = saved.id || null;
     function chips(sel, attr, get, set) {
@@ -1245,7 +1247,7 @@
   var mtDays = (function () { try { if (!localStorage.getItem(MT_DAYS + "-v2")) { localStorage.removeItem(MT_DAYS); localStorage.setItem(MT_DAYS + "-v2", "1"); } var v = +localStorage.getItem(MT_DAYS); return v >= 1 && v <= 7 ? v : 3; } catch (e) { return 3; } })();
   function metaDaysSave() { try { localStorage.setItem(MT_DAYS, String(mtDays)); } catch (e) {} }
   function metaShownDays() { return META && META.liveDays || 3; }
-  var RANK_Q = { all: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", emer: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER", low: "IRON,BRONZE,SILVER,GOLD", dia: "DIAMOND", top: "MASTER,GRANDMASTER,CHALLENGER", gmc: "GRANDMASTER,CHALLENGER" };
+  var RANK_Q = { overall: null, all: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", emer: "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER", low: "IRON,BRONZE,SILVER,GOLD", dia: "DIAMOND", top: "MASTER,GRANDMASTER,CHALLENGER", gmc: "GRANDMASTER,CHALLENGER" };
   var RANK_MIN = { gmc: 60, top: 200, dia: 250 };
   function plAvg(a) { var n = a[8] || 1, s = 0; for (var i = 0; i < 8; i++) s += a[i] * (i + 1); return Math.round(s / n * 100) / 100; }
   function metaDecksFromCD(cdData, sAll, prevDecks) {
@@ -1354,7 +1356,7 @@
       var L = JSON.parse(localStorage.getItem(META_LIVE) || "null");
       var sameCid = L && L.cid === String(META.cluster_id || L.cid);
       var liveCluster = L && L.decks && L.decks.length && L.set === SET_ID && L.at > metaAt();
-      if (L && L.pbe === !!META.pbe && (sameCid || liveCluster) && (L.days || 3) === mtDays && (L.at > metaAt() || mtDays !== 3)) metaApply(L);
+      if (L && (L.pbe || (L.s && L.s.overall)) && L.pbe === !!META.pbe && (sameCid || liveCluster) && (L.days || 3) === mtDays && (L.at > metaAt() || mtDays !== 3)) metaApply(L);
     } catch (e) {}
   }
   function metaUpdLabel(msg) {
@@ -1373,7 +1375,7 @@
     var q = META.pbe ? "PBE" : "1100";
     return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_data?queue=" + q).then(function (cd) {
       var data = (cd && cd.results && cd.results.data) || null;
-      var rebuilt = metaDecksFromCD(data, L.s.all, META.decks);
+      var rebuilt = metaDecksFromCD(data, L.s.overall || L.s.all, META.decks);
       if (rebuilt === "NEW_SET") { metaUpdLabel("새 시즌으로 바뀌어서 다음 앱 업데이트 때 반영돼요"); return null; }
       if (!rebuilt) { metaUpdLabel("덱 구성이 바뀌어서 잠시 후 다시 시도해 주세요"); return null; }
       L.decks = rebuilt; L.set = SET_ID;
@@ -1394,14 +1396,15 @@
       : (function () {
           var keys = Object.keys(RANK_Q);
           return Promise.all(keys.map(function (k) {
-            var pfa = (k === "all" || k === "emer") ? "true" : "false";
-            // 새 시즌 초기(META.early, 에메+ 판이 거의 없음): 기본 기준은 랭크 필터 없이 전체 티어로
-            if (META.early && (k === "all" || k === "emer")) return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days);
-            return viaApp("https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days + "&permit_filter_adjustment=" + pfa + "&rank=" + RANK_Q[k]);
+            var url = "https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=" + days;
+            if (RANK_Q[k]) url += "&permit_filter_adjustment=false&rank=" + RANK_Q[k];
+            return viaApp(url);
           })).then(function (rs) {
             var cid = String(rs[0].cluster_id);
             var L = { at: Date.now(), pbe: false, cid: cid, days: days, s: {}, total: 1, totals: {}, src: 0 };
             keys.forEach(function (k, i) {
+              if (String(rs[i].cluster_id) !== cid || !Array.isArray(rs[i].results)) throw Error("통계 기준 불일치");
+              L.totals[k] = 0;
               L.s[k] = {}; L.src = Math.max(L.src, rs[i].updated || 0);
               (rs[i].results || []).forEach(function (r) { if (r.cluster) L.s[k][r.cluster] = r.places; else { L.totals[k] = r.places[0]; if (k === "all") L.total = r.places[0]; } });
             });

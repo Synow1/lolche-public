@@ -309,7 +309,7 @@ def deck(nm, cluster, v, s, d, total, codes):
 
 
 # 덱 탭 '기준' 고르기: 티어 묶음마다 MetaTFT comps_stats를 따로 받아 평균·순방·승률·판수, 그 기준에서의 티어(S/A/B/C)
-BASIS = {"all": "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", "emer": "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER",
+BASIS = {"overall": None, "all": "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM", "emer": "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER",
          "low": "IRON,BRONZE,SILVER,GOLD", "dia": "DIAMOND", "top": "MASTER,GRANDMASTER,CHALLENGER", "gmc": "GRANDMASTER,CHALLENGER"}
 BASIS_MIN = {"gmc": 60, "top": 200, "dia": 250}  # 그마·챌은 3일에 700판 남짓이라 낮게
 
@@ -346,7 +346,9 @@ def basis_stats(decks):
         return totals, js.get("updated") or 0
     totals, src_at = {}, 0
     for k, ranks in BASIS.items():
-        url = f"https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&permit_filter_adjustment=false&rank={ranks}"
+        url = f"https://api-hc.metatft.com/tft-comps-api/comps_stats?queue=1100&patch=current&days=3"
+        if ranks:
+            url += f"&permit_filter_adjustment=false&rank={ranks}"
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=T.HEADERS), timeout=120) as r:
                 js = json.loads(r.read())
@@ -369,31 +371,6 @@ def basis_stats(decks):
         for d in ok:
             d.setdefault("tiers", {})[k] = T.mt_tier(d["st"][k][0])
         time.sleep(1)
-    # 새 시즌·새 묶음 초기에 에메+(pfa=false) 표본이 부족해 절반 넘게 비어 있으면 permit_filter_adjustment=true 원문으로 보강
-    emer_n = sum(1 for d in decks if "emer" in d.get("st", {}))
-    all_n = sum(1 for d in decks if "all" in d.get("st", {}))
-    if emer_n < max(5, len(decks) * 0.5):
-        try:
-            js = T.load("comps_stats")
-            res = js["results"]
-            tot = next((x["places"][0] for x in res if not x.get("cluster")), 0)
-            by = {str(x["cluster"]): x["places"] for x in res if x.get("cluster")}
-            fill_keys = ("all", "emer") if all_n < max(5, len(decks) * 0.5) else ("emer",)
-            for d in decks:
-                p = by.get(str(d["id"]))
-                if not p or p[8] < 50:
-                    continue
-                n = p[8]
-                st_row = [round(sum(p[i] * (i + 1) for i in range(8)) / n, 2), round(sum(p[:4]) / n * 100), round(p[0] / n * 100, 1), n]
-                t_lbl = T.mt_tier(st_row[0])
-                for k in fill_keys:
-                    d.setdefault("st", {})[k] = st_row
-                    d.setdefault("tiers", {})[k] = t_lbl
-            for k in fill_keys:
-                totals[k] = tot
-            src_at = max(src_at, js.get("updated") or 0)
-        except Exception:
-            pass
     print("기준별 통계:", {k: sum(1 for d in decks if k in d.get("st", {})) for k in BASIS}, "분석된 덱:", totals)
     return totals, src_at
 
@@ -519,12 +496,11 @@ def main():
     for x in decks:  # MetaTFT 덱 티어 표 (평균 등수)
         x["tier"] = T.mt_tier(x["avg"])
     totals, src_at = basis_stats(decks)
-    totals.setdefault("all", total)
     _ps = json.loads((ROOT / "data" / "patch_state.json").read_text()) if (ROOT / "data" / "patch_state.json").exists() else {}
     meta = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE, "early": bool(getattr(T, "EARLY", False)),
             "pbe_build": {"release": _ps.get("pbe_release", ""), "since": _ps.get("pbe_since", "")} if setinfo.PBE else None,
             "cluster_id": str(cid), "src_at": src_at or T.load("comps_stats").get("updated") or 0, "totals": totals,
-            "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 에메+ (티어별 평균은 같은 기간 전 티어)", "decks": decks}
+            "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 티어별 통계", "decks": decks}
     # 새 패치 첫날은 판이 적어 덱 묶음이 몇 개 안 나온다 (18.7 첫날 15개). 그러면 지난 파일을 그대로 두고 다음 점검에서 다시 (2026-11-18)
     try: old_n = len(json.loads(OUT.read_text()).get("decks") or [])
     except Exception: old_n = 0
