@@ -263,15 +263,20 @@ function fresh(file, key, hours) {
       const press = async (name, target = lab.getByRole('button',{name,exact:true}).first()) => {
         try {
           await target.waitFor({state:'visible', timeout:8000});
-          await target.evaluate(node => node.scrollIntoView({block:'center',inline:'nearest'}));
+          // 아이템을 고르면 목록이 접히며 창이 맨 위로 이동한다. 재배치 후 고정 메뉴 사이에 맞춘다.
+          await target.evaluate(async node => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+          });
           await target.click({timeout:8000});
         } catch (e) {
           const visible = await lab.locator('button:visible').allTextContents();
-          throw Error('연구실 ' + name + ' 클릭 실패 · ' + e.message.split('\n')[0] + ' · ' + visible.slice(0,10).join('/'));
+          throw Error('연구실 ' + name + ' 클릭 실패 · ' + e.message.slice(-650) + ' · ' + visible.slice(0,10).join('/'));
         }
       };
       await press('찬란한');
       await press('찬란한 아이템', lab.locator('.lab-grid button').first());
+      await lab.locator('.lab-grid').waitFor({state:'hidden',timeout:8000});
       await press('조건 분석 ›');
       await lab.locator('.lab-box input[type=search]').waitFor({timeout:8000});
       await press('초기화');
@@ -2942,8 +2947,17 @@ function fresh(file, key, hours) {
         if (smSlugs.length && (!okSm || okSm.sw > 360)) fail('v3.18.3 아카데미 스미치 덱 해금 루트 카드 없음: ' + JSON.stringify({ smSlugs, okSm }));
       }
       await go('meta'); await pg.waitForTimeout(450);
-      // 상세 배치는 연결된 가이드 보드(gboard)를 먼저 쓰니, 덱 이름이 아니라 '상세에 스미치가 있는 덱'에서 카드가 뜨는지 본다 (2026-12-16 19.2 케일 가이드에 스미치 없음)
-      const smNames = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).decks.filter(d => (d.board || []).some(b => b.u === '스미치')).map(d => d.name);
+      const smDecks = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).decks;
+      const hasSm = board => (board || []).some(b => b.u === '스미치');
+      const lateIds = smDecks.filter(d => !hasSm(d.board) && d.lvb && (hasSm(d.lvb[9]) || hasSm(d.lvb[10]))).map(d => d.id);
+      const missing = await pg.evaluate(ids => ids.filter(id => {
+        const row = document.querySelector('#mt-rows [data-id="' + id + '"]');
+        if (!row) return true;
+        row.click();
+        return document.querySelectorAll('#mt-detail .dk-sm').length !== 1 || document.documentElement.scrollWidth > 360;
+      }), lateIds);
+      if (missing.length) fail('9·10레벨 스미치 해금 카드 누락 또는 가로 넘침 ' + missing.join(', '));
+      const smNames = smDecks.filter(d => (d.board || []).some(b => b.u === '스미치')).map(d => d.name);
       const mtSm = await pg.evaluate((smNames) => {
         const rows = [...document.querySelectorAll('#mt-rows .mt-row.dk')].filter(r => smNames.some(n => ((r.querySelector('.mt-name') || {}).textContent || '').startsWith(n)));
         const tried = [];

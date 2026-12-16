@@ -550,24 +550,47 @@
   }
 
   // 스미치(9렙 · 고유 특성 제외 9특성 이상) 해금 루트 자동 계산 카드 (#meta · #tfa 상세 공용)
-  function smeechRouteBox(board) {
+  function hasSmeech(board) {
+    return (board || []).some(function (b) { return b && !b.plant && b.u === "스미치"; });
+  }
+  function academyUsesSmeech(c) {
+    return c && (hasSmeech(c.board) || hasSmeech(c.cap) ||
+      (c.tips || []).some(function (x) { return String(x[1] || "").indexOf("스미치") >= 0; }));
+  }
+  function metaSmeechRouteBox(v, detail, academy) {
+    var levels = v.lvs || {}, raw = (v.st && v.st.lvb) || {};
+    if (hasSmeech(detail)) return smeechRouteBox(detail);
+    var nine = [levels[9], raw[9], v.board].find(hasSmeech);
+    if (nine) return smeechRouteBox(nine, nine === v.board ? "메타 기본 배치" : "9렙 배치");
+    // 10렙 완성 덱에서 스미치만 빼면 임시 기물을 넣을 자리가 없다.
+    if (hasSmeech(levels[10]) || hasSmeech(raw[10])) {
+      return smeechRouteBox(levels[8] || raw[8] || detail, "10렙에 스미치 투입 · 8렙 기준");
+    }
+    if (academyUsesSmeech(academy)) return smeechRouteBox(tfaUniqBoard(academy.board), "아카데미 공략 기준");
+    return null;
+  }
+  function smeechRouteBox(board, source) {
     if (!DB || !GUIDES || !board || !board.length) return null;
-    var hasSm = false, base = [], seen = {}, starMap = {}, hasItem = {};
+    var base = [], seen = {}, starMap = {}, hasItem = {};
     board.forEach(function (b) {
       if (!b || b.plant || !b.u) return;
-      if (b.u === "스미치") { hasSm = true; return; }
+      if (b.u === "스미치") return;
       var du = DB.units[b.u];
       if (!du || !du.cost) return;  // 0코 소환물 제외
       if (!seen[b.u]) { seen[b.u] = 1; base.push(b.u); }
-      var st = Math.max(2, b.s || b.star || 2);
+      var st = b.s || b.star || 2;
       if (!starMap[b.u] || st > starMap[b.u]) starMap[b.u] = st;
       if ((b.i || []).length) hasItem[b.u] = 1;
     });
-    if (!hasSm || !base.length) return null;
+    if (!base.length) return null;
 
     var tMin = {};
-    Object.keys(GUIDES.styles || {}).forEach(function (t) {
-      if ((DB.info.t[t] || {}).type === "unique") return;
+    // 연구실과 같은 시즌 특성표 사용. DB 분류에서는 R&B가 고유로 잘못 잡힌다.
+    if (S19 && S19.traits) S19.traits.forEach(function (t) {
+      if (!t.uniq && t.steps.length) tMin[t.n] = t.steps[0].m;
+    });
+    else Object.keys(GUIDES.styles || {}).forEach(function (t) {
+      if (t !== "R&B" && (DB.info.t[t] || {}).type === "unique") return;
       var steps = GUIDES.styles[t];
       if (!steps || !steps.length) return;
       tMin[t] = t === "비치 팝" ? 3 : steps[0][0];
@@ -606,12 +629,21 @@
     if (IDX && IDX.units["스미치"]) ht.appendChild(img(IDX.units["스미치"].icon, "스미치"));
     ht.appendChild(el("b", null, "스미치 해금 루트 (9렙 · 9특성)"));
     hd.appendChild(ht);
-    hd.appendChild(el("span", "dk-sm-b", "기본 " + cur.n + "특성"));
+    if (base.length <= 8) hd.appendChild(el("span", "dk-sm-b", "기본 " + cur.n + "특성"));
     wrap.appendChild(hd);
+
+    if (source) wrap.appendChild(el("p", "dk-sm-ft", source + " · " + base.join(" · ")));
+    var kda = base.filter(function (nm) { return DB.units[nm].traits.indexOf("K/DA") >= 0; });
+    wrap.appendChild(el("p", "dk-sm-ft", "고유 특성·상징 제외" + (kda.length ? " · K/DA 별 합계 3개부터 활성화" : "")));
+    function conditionOnly() {
+      wrap.appendChild(el("p", "dk-sm-sub", "9레벨에 스미치 없이 특성 9개 이상을 활성화하세요."));
+      return wrap;
+    }
+    if (base.length > 8) return conditionOnly();
 
     // 1) 기본 유닛만으로 이미 9특성 이상
     if (cur.n >= 9) {
-      wrap.appendChild(el("p", "dk-sm-sub", "기본 " + base.length + "유닛으로 이미 " + cur.n + "특성이에요. 9레벨에 아무 기물 1장만 올리면 바로 해금돼요"));
+      wrap.appendChild(el("p", "dk-sm-sub", "기본 " + base.length + "유닛으로 이미 " + cur.n + "특성이에요. 9레벨에 이 조합으로 해금 조건을 충족해요"));
       return wrap;
     }
 
@@ -646,46 +678,37 @@
       return wrap;
     }
 
-    // 3) 1라운드 임시 교체 (-1장, +2장): 기존 특성을 깨지 않는 비핵심 1장을 빼고 2장 투입
-    var outs = base.filter(function (nm) { return activeOf(base.filter(function (x) { return x !== nm; })).n === cur.n; })
-      .sort(function (a, b) { return ((hasItem[a] ? 1 : 0) - (hasItem[b] ? 1 : 0)) || (DB.units[a].cost - DB.units[b].cost); });
-    if (!outs.length) return null;
-    var outU = outs[0], rem = base.filter(function (x) { return x !== outU; });
-    // 1장 추가 시 1특성 이상 늘려주는 앵커 후보(저코스트·3특성 우선)
-    var anchors = pool.filter(function (nm) { return DB.units[nm].cost <= 4 && activeOf(rem.concat([nm])).n > cur.n; });
-    var comboMap = {}, comboOrder = [];
-    anchors.forEach(function (a) {
-      var ra = activeOf(rem.concat([a]));
-      var aAdded = ra.list.filter(function (t) { return !cur.map[t]; });
-      pool.forEach(function (b) {
-        if (b === a) return;
-        var rab = activeOf(rem.concat([a, b]));
-        if (rab.n < 9) return;
-        var bAdded = rab.list.filter(function (t) { return !ra.map[t]; });
-        var tr2 = bAdded[0] || "";
-        if (!tr2) return;
-        var key = a + "|" + tr2;
-        if (!comboMap[key]) { comboMap[key] = { a: a, tr1: aAdded[0] || "", tr2: tr2, bs: [], minC: DB.units[a].cost + DB.units[b].cost }; comboOrder.push(key); }
-        if (comboMap[key].bs.length < 4 && comboMap[key].bs.indexOf(b) < 0) comboMap[key].bs.push(b);
-      });
+    // 한 특성이 꺼져도 두 기물로 다시 켤 수 있어 교체 후 최종 조합을 검사한다.
+    var outs = base.slice().sort(function (a, b) {
+      return ((hasItem[a] || 0) - (hasItem[b] || 0)) || (DB.units[a].cost - DB.units[b].cost);
     });
-    if (!comboOrder.length) return null;
-    comboOrder.sort(function (x, y) { return (comboMap[x].minC - comboMap[y].minC) || (comboMap[y].bs.length - comboMap[x].bs.length); });
+    var pairs = [], outU = outs.find(function (out) {
+      var rem = base.filter(function (x) { return x !== out; });
+      for (var i = 0; i < pool.length; i++) {
+        for (var j = i + 1; j < pool.length; j++) {
+          var pair = [pool[i], pool[j]];
+          if (activeOf(rem.concat(pair)).n >= 9) pairs.push(pair);
+          if (pairs.length === 3) return true;
+        }
+      }
+      return pairs.length > 0;
+    });
+    if (!outU) return conditionOnly();
     var sub2 = el("p", "dk-sm-sub");
-    sub2.appendChild(document.createTextNode("9레벨 1라운드만 "));
+    sub2.appendChild(document.createTextNode("9레벨에 잠시 "));
     sub2.appendChild(el("b", null, outU + " 빼고"));
-    sub2.appendChild(document.createTextNode(" 아래 2장을 올리세요"));
+    sub2.appendChild(document.createTextNode(" 아래 조합 중 한 쌍을 올리세요"));
     wrap.appendChild(sub2);
     var lst2 = el("div", "dk-sm-list");
-    comboOrder.slice(0, 3).forEach(function (k) {
-      var g = comboMap[k], row = el("div", "dk-sm-r");
-      row.appendChild(uBtn(g.a));
-      row.appendChild(el("span", "dk-sm-lbl", "+ " + g.tr2 + " :"));
-      g.bs.forEach(function (nm) { row.appendChild(uBtn(nm)); });
+    pairs.forEach(function (pair) {
+      var row = el("div", "dk-sm-r");
+      row.appendChild(uBtn(pair[0]));
+      row.appendChild(el("span", "dk-sm-lbl", "+"));
+      row.appendChild(uBtn(pair[1]));
       lst2.appendChild(row);
     });
     wrap.appendChild(lst2);
-    wrap.appendChild(el("p", "dk-sm-ft", "해금되면 임시 2장 대신 스미치 · " + outU + " 투입 (K/DA는 별 합산 3★부터 활성)"));
+    wrap.appendChild(el("p", "dk-sm-ft", "해금되면 임시 2장 대신 스미치 · " + outU + " 투입"));
     return wrap;
   }
 
@@ -814,7 +837,7 @@
     var mdp = deckPwMeta(d, v.id);
     var mpwBox = mdp && typeof dkPowerBox === "function" ? dkPowerBox(mdp) : null;
     if (mpwBox) box.appendChild(mpwBox);
-    var smBox = smeechRouteBox(detailBoard);
+    var smBox = metaSmeechRouteBox(v, detailBoard, tHit && tHit.c);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
     var levelPanel = levelBoards(dv, d);
