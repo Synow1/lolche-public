@@ -583,27 +583,5 @@
       paint();
     }
 
-    function plan(d,board,main){
-      const box=el("details","lab-plan");
-      add(box,"summary",null,"진입 조건 · 초중후반 운영");
-      const carry=board.find(b=>b.u===main && b.i?.length)||board.find(b=>b.i?.length);
-      const early=Object.entries(d.early||{}).filter(([lv,names])=>Array.isArray(names)&&names.length);
-      const goal=board.filter(b=>b.s>=3).map(b=>b.u), rollLevel=d.roll?.[0]||d.level;
-      const core=carry?carry.u+" "+carry.i.slice(0,2).join(" · "):"주력 챔피언의 핵심 아이템";
-      const entry=early.length?early[0][1].slice(0,3).join(" · ")+" 중 두 명 이상이 보이고 ":"";
-      add(box,"p",null,"진입  "+entry+core+" 재료가 맞을 때 고려해요.");
-      if (isReroll(d) && goal.length) add(box,"p",null,"정찰  "+goal[0]+"을 모으는 상대가 많으면 리롤 전에 다른 덱을 검토하세요.");
-      if (isReroll(d) && main==="바드") add(box,"p",null,"재즈 효과를 높이는 이거나 들어봐나 3단계 군단이 나오면 진입하기 좋아요.");
-      if (isReroll(d) && main==="키아나") add(box,"p",null,"초반 케넨 2성과 릴리아로 연승을 노리고 밤의 끝자락을 먼저 준비해요.");
-      if(early.length)add(box,"p",null,"초반  "+early.slice(0,2).map(([lv,team])=>lv+"렙 "+team.join(" · ")).join(" → "));
-      else add(box,"p",null,"초반  먼저 나온 2성 챔피언에게 아이템을 맡기고 전열을 채워요.");
-      const when=(d.timeline||[]).find(t=>t[1]===rollLevel);
-      add(box,"p",null,"중반  "+(when?when[0]+" 전후 ":"")+rollLevel+"렙에서 "+(goal.length?goal.slice(0,3).join(" · ")+" 3성을 노려요. 겹치면 남은 장수를 먼저 확인하세요.":"전열과 주력 챔피언 2성을 우선해요."));
-      const locks=board.filter(b=>unlockOf(b.u)).map(b=>b.u);
-      add(box,"p",null,"후반  "+d.level+"렙 완성을 목표로 "+(locks.length?locks.join(" · ")+" 해금 조건을 확인해요.":"상대 주력 챔피언을 보고 배치를 조정해요."));
-      note(box,"메타 최종 보드·레벨 통계로 만든 운영 예시예요. 진입 기준은 추천 조건이에요.");
-      if(carry)button(box,carry.u+" 아이템 비교",()=>switchTo("fit","unit",carry.u));
-      return box;
-    }
-    return {show,link,plan};
+    return {show,link};
   })();

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612160833">
+<meta name="lolche-web" content="202612160913">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -3373,16 +3373,16 @@ body.overlay .ol-jumps button:first-child { color: var(--accent); }
 }
 .lab-link, .lab-line, .lab-kpis, .lab-row, .lab-strip { display:flex; align-items:center; gap:6px; }
 .lab-link { border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:12px; color:var(--accent); font:inherit; font-weight:750; font-size:14px; width:100%; justify-content:space-between; flex-wrap:wrap; margin:8px 0; cursor:pointer; }
-.lab-link small, #lab small, .lab-plan small { color:var(--muted); font-size:12px; font-weight:500; }
+.lab-link small, #lab small { color:var(--muted); font-size:12px; font-weight:500; }
 #lab { max-width:1040px; margin-inline:auto; font-size:14px; line-height:1.45; }
 #lab h3 { margin:14px 0 8px; font-size:17px; font-weight:800; }
-#lab p, .lab-plan p { margin:6px 0; font-size:13px; line-height:1.55; }
+#lab p { margin:6px 0; font-size:13px; line-height:1.55; }
 #lab .lab-note { color:var(--muted); font-size:12px; }
 .lab-line { flex-wrap:wrap; margin:7px 0; }
-#lab button, #lab input, #lab select, .lab-plan button { color:var(--ink); background:var(--raise); font:inherit; font-size:13px; font-weight:650; padding:7px 10px; border:1px solid var(--line); border-radius:10px; min-width:0; max-width:100%; min-height:36px; }
-#lab button, #lab select, #lab summary, .lab-plan summary, .lab-plan button { cursor:pointer; }
+#lab button, #lab input, #lab select { color:var(--ink); background:var(--raise); font:inherit; font-size:13px; font-weight:650; padding:7px 10px; border:1px solid var(--line); border-radius:10px; min-width:0; max-width:100%; min-height:36px; }
+#lab button, #lab select, #lab summary { cursor:pointer; }
 #lab button:disabled { opacity:.5; cursor:default; }
-#lab button.on, #lab button.lab-main, .lab-plan button { background:var(--on-bg); color:var(--on-ink); }
+#lab button.on, #lab button.lab-main { background:var(--on-bg); color:var(--on-ink); }
 #lab button:active { transform:scale(.97); }
 #lab input[type=search] { flex:1 1 100px; width:100%; background:var(--sunk); }
 #lab input[type=checkbox] { accent-color:var(--accent); min-height:0; width:16px; height:16px; vertical-align:middle; }
@@ -3390,9 +3390,8 @@ body.overlay .ol-jumps button:first-child { color: var(--accent); }
 #lab-nav { gap:4px; padding:4px; background:var(--sunk); border-radius:13px; }
 #lab-nav button { flex:1; white-space:nowrap; padding-inline:3px; border:0; background:transparent; color:var(--muted); }
 #lab-nav .on { background:var(--raise); color:var(--accent); }
-.lab-box,.lab-plan { margin:10px 0; padding:12px; border-radius:14px; background:var(--surface); border:1px solid var(--line); min-width:0; }
-.lab-plan summary,#lab summary { color:var(--accent); font-size:14px; font-weight:750; }
-.lab-plan[open] summary { margin-bottom:10px; }
+.lab-box { margin:10px 0; padding:12px; border-radius:14px; background:var(--surface); border:1px solid var(--line); min-width:0; }
+#lab summary { color:var(--accent); font-size:14px; font-weight:750; }
 #lab .lab-strip { flex-wrap:wrap; margin:6px 0; }
 #lab .lab-icon { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:4px 7px; }
 #lab img { width:28px; height:28px; border-radius:7px; object-fit:cover; flex:none; }
@@ -6847,7 +6846,6 @@ body.overlay #lab-nav { padding-block:2px; margin-bottom:0; }
     });
     acts.appendChild(favb);
     box.appendChild(acts);
-    if (d) box.appendChild(practiceLab.plan(d, detailBoard, hmc && hmc.u));
     var mbox = el("div", "dk-memo-box");
     var minp = el("input", "dk-memo-inp"); minp.type = "text"; minp.maxLength = 120;
     minp.placeholder = "나만의 운영 메모 (예: 4-2 자크 2성, 8렙 리롤)";
@@ -14173,29 +14171,7 @@ body.overlay #lab-nav { padding-block:2px; margin-bottom:0; }
       paint();
     }
 
-    function plan(d,board,main){
-      const box=el("details","lab-plan");
-      add(box,"summary",null,"진입 조건 · 초중후반 운영");
-      const carry=board.find(b=>b.u===main && b.i?.length)||board.find(b=>b.i?.length);
-      const early=Object.entries(d.early||{}).filter(([lv,names])=>Array.isArray(names)&&names.length);
-      const goal=board.filter(b=>b.s>=3).map(b=>b.u), rollLevel=d.roll?.[0]||d.level;
-      const core=carry?carry.u+" "+carry.i.slice(0,2).join(" · "):"주력 챔피언의 핵심 아이템";
-      const entry=early.length?early[0][1].slice(0,3).join(" · ")+" 중 두 명 이상이 보이고 ":"";
-      add(box,"p",null,"진입  "+entry+core+" 재료가 맞을 때 고려해요.");
-      if (isReroll(d) && goal.length) add(box,"p",null,"정찰  "+goal[0]+"을 모으는 상대가 많으면 리롤 전에 다른 덱을 검토하세요.");
-      if (isReroll(d) && main==="바드") add(box,"p",null,"재즈 효과를 높이는 이거나 들어봐나 3단계 군단이 나오면 진입하기 좋아요.");
-      if (isReroll(d) && main==="키아나") add(box,"p",null,"초반 케넨 2성과 릴리아로 연승을 노리고 밤의 끝자락을 먼저 준비해요.");
-      if(early.length)add(box,"p",null,"초반  "+early.slice(0,2).map(([lv,team])=>lv+"렙 "+team.join(" · ")).join(" → "));
-      else add(box,"p",null,"초반  먼저 나온 2성 챔피언에게 아이템을 맡기고 전열을 채워요.");
-      const when=(d.timeline||[]).find(t=>t[1]===rollLevel);
-      add(box,"p",null,"중반  "+(when?when[0]+" 전후 ":"")+rollLevel+"렙에서 "+(goal.length?goal.slice(0,3).join(" · ")+" 3성을 노려요. 겹치면 남은 장수를 먼저 확인하세요.":"전열과 주력 챔피언 2성을 우선해요."));
-      const locks=board.filter(b=>unlockOf(b.u)).map(b=>b.u);
-      add(box,"p",null,"후반  "+d.level+"렙 완성을 목표로 "+(locks.length?locks.join(" · ")+" 해금 조건을 확인해요.":"상대 주력 챔피언을 보고 배치를 조정해요."));
-      note(box,"메타 최종 보드·레벨 통계로 만든 운영 예시예요. 진입 기준은 추천 조건이에요.");
-      if(carry)button(box,carry.u+" 아이템 비교",()=>switchTo("fit","unit",carry.u));
-      return box;
-    }
-    return {show,link,plan};
+    return {show,link};
   })();
   /* ---- 업데이트 소식: 앱이 새 버전·새 데이터를 받으면 한 번 띄운다 (2026-11-16 사용자: "업뎃되면 뭐가 업뎃됐는지 한번 띄워, 아카데미 탭도 다른 탭들도 전부")
      version.json의 notes(기능) + changes.json(탭별 데이터 변화: 아카데미·덱·증강·아이템 티어, 이스포츠 우승, 패치). 본 것은 기기에 기억 ---- */

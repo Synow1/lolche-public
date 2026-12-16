@@ -794,7 +794,6 @@
     });
     acts.appendChild(favb);
     box.appendChild(acts);
-    if (d) box.appendChild(practiceLab.plan(d, detailBoard, hmc && hmc.u));
     var mbox = el("div", "dk-memo-box");
     var minp = el("input", "dk-memo-inp"); minp.type = "text"; minp.maxLength = 120;
     minp.placeholder = "나만의 운영 메모 (예: 4-2 자크 2성, 8렙 리롤)";
