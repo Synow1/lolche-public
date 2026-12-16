@@ -22,7 +22,9 @@ class LabTests(unittest.TestCase):
     def test_site(self):
         data = json.loads((SITE / "lab.json").read_text())
         db = json.loads((SITE / "db.json").read_text())
-        self.assertEqual(set(data), {"patch", "units", "items", "traits", "boards"})
+        self.assertEqual(set(data), {"patch", "src", "units", "items", "traits", "boards"})
+        # 이번 패치 표본이 없으면 지난 패치로 대신하되, 보드가 비면 안 된다 (2026-12-16 19.2 첫날 0판)
+        self.assertGreater(len(data["boards"]), 1000)
         self.assertEqual(data["patch"], db["patch"])
         self.assertEqual(set(data["units"]), set(db["units"]))
         self.assertEqual(set(data["items"]), set(db["info"]["i"]))

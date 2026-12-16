@@ -276,7 +276,10 @@ function fresh(file, key, hours) {
       await lab.locator('.lab-box input[type=search]').waitFor({timeout:8000});
       await press('초기화');
       const sample = JSON.parse(fs.readFileSync(path.join(SITE,'lab.json'),'utf8'));
+      // 2026-12-16: 19.2 첫날 이번 패치 판이 0이라 연구실이 비었음. 지난 패치 표본으로 대신하고 그 패치를 밝혀야 함
+      if (!sample.boards || sample.boards.length < 1000) fail('연구실 표본 보드가 비어 있음 (lab.json boards)');
       if (sample.boards && !(await lab.locator('.lab-kpis').count())) fail('연구실 전체 보드 통계 누락');
+      if (sample.src && sample.src !== sample.patch && !(await lab.innerText()).includes(sample.src + ' (새 패치 판이 모일 때까지')) fail('연구실 지난 패치 표본 안내 누락 (' + sample.src + ')');
       await press('사다리');
       await press('조합 찾기');
       if (!(await lab.locator('.lab-box .lab-icon').count())) fail('연구실 스미치 조합 누락');
@@ -2750,6 +2753,8 @@ function fresh(file, key, hours) {
     await go('patch'); await pg.waitForTimeout(300);
     const pTxt = await pg.evaluate(() => (document.getElementById('patch') || {}).innerText || '');
     if (!/19\.1b/.test(pTxt)) fail('v3.14.2 패치 탭: 19.1b 추가 패치 내용 누락');
+    // 2026-12-16: 19.2 본섭 출시. 패치 탭에 19.2 공식 노트 요약이 있어야 함
+    if (!/19\.2\s*12\/16 적용/.test(pTxt) || !/무대를 장악할 확률 100%/.test(pTxt)) fail('v3.21.1 패치 탭: 19.2 패치 노트 누락');
     // 5) 덱파워 탭: 모든 상위 보드 카드에 초상화·시너지·한글 이름이 나와야 함 (v3.14.4 isGuideSet 문자열/숫자 불일치 + 구시즌 판 혼입 방지)
     const ptAll = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top.json'), 'utf8'));
     const ptSet = String(ptAll.set || '');
@@ -2912,17 +2917,47 @@ function fresh(file, key, hours) {
         const b = document.querySelector('#tfa-detail .dk-sm');
         return b ? { txt: b.innerText.trim(), chips: b.querySelectorAll('.dk-sm-u').length, sw: document.documentElement.scrollWidth } : null;
       });
-      if (!tfaSm || !tfaSm.txt.includes('비에고') || !tfaSm.txt.includes('루시안') || tfaSm.chips < 3 || tfaSm.sw > 360) {
-        fail('v3.18.3 아카데미 폭스트롯 아리 스미치 해금 루트 이상: ' + JSON.stringify(tfaSm));
+      // 2026-12-16: 19.2에 아카데미가 폭스트롯 아리를 내림. 그 덱이 있을 때만 고정 문구를 보고, 없으면 스미치가 든 다른 아카데미 덱에서 카드가 뜨는지 본다
+      const tfaJson = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
+      const hasFox = (tfaJson.comps || []).some(c => c.slug === 'set-19-foxtrot-ahri');
+      if (hasFox) {
+        if (!tfaSm || !tfaSm.txt.includes('비에고') || !tfaSm.txt.includes('루시안') || tfaSm.chips < 3 || tfaSm.sw > 360) {
+          fail('v3.18.3 아카데미 폭스트롯 아리 스미치 해금 루트 이상: ' + JSON.stringify(tfaSm));
+        }
+      } else {
+        const smSlugs = (tfaJson.comps || []).filter(c => !c.var && (c.board || []).some(b => (b.u || b.name || b[0]) === '스미치')).map(c => c.slug);
+        let okSm = null;
+        for (const sl of smSlugs) {
+          await go('tfa'); await pg.waitForTimeout(300);
+          const r = await pg.evaluate((sl) => {
+            const row = document.querySelector('#tfa-out [data-slug="' + sl + '"]');
+            if (!row) return null;
+            row.click();
+            const b = document.querySelector('#tfa-detail .dk-sm');
+            return { sl, has: !!b, sw: document.documentElement.scrollWidth };
+          }, sl);
+          await pg.waitForTimeout(200);
+          if (r && r.has) { okSm = r; break; }
+        }
+        if (smSlugs.length && (!okSm || okSm.sw > 360)) fail('v3.18.3 아카데미 스미치 덱 해금 루트 카드 없음: ' + JSON.stringify({ smSlugs, okSm }));
       }
       await go('meta'); await pg.waitForTimeout(450);
-      const mtSm = await pg.evaluate(() => {
-        const row = [...document.querySelectorAll('#mt-rows .mt-row.dk')].find(r => /안무가 아리 멜|재즈 징크스|신속타격대 케일/.test((r.querySelector('.mt-name') || {}).textContent || ''));
-        if (!row) return null;
-        row.click();
-        const b = document.querySelector('#mt-detail .dk-sm');
-        return { name: (row.querySelector('.mt-name') || {}).textContent || '', has: !!b, txt: b ? b.innerText.trim().slice(0, 120) : '', sw: document.documentElement.scrollWidth };
-      });
+      // 상세 배치는 연결된 가이드 보드(gboard)를 먼저 쓰니, 덱 이름이 아니라 '상세에 스미치가 있는 덱'에서 카드가 뜨는지 본다 (2026-12-16 19.2 케일 가이드에 스미치 없음)
+      const smNames = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).decks.filter(d => (d.board || []).some(b => b.u === '스미치')).map(d => d.name);
+      const mtSm = await pg.evaluate((smNames) => {
+        const rows = [...document.querySelectorAll('#mt-rows .mt-row.dk')].filter(r => smNames.some(n => ((r.querySelector('.mt-name') || {}).textContent || '').startsWith(n)));
+        const tried = [];
+        for (const row of rows) {
+          row.click();
+          const det = document.getElementById('mt-detail');
+          const b = det && det.querySelector('.dk-sm');
+          const nm = (row.querySelector('.mt-name') || {}).textContent || '';
+          const smOnBoard = !!(det && [...det.querySelectorAll('[data-unit="스미치"], img[alt="스미치"]')].length);
+          tried.push({ nm, has: !!b, smOnBoard });
+          if (b) return { name: nm, has: true, sw: document.documentElement.scrollWidth, tried };
+        }
+        return rows.length ? { has: false, tried, sw: document.documentElement.scrollWidth } : null;
+      }, smNames);
       if (mtSm && (!mtSm.has || mtSm.sw > 360)) fail('v3.18.3 메타 덱 스미치 해금 루트 이상: ' + JSON.stringify(mtSm));
     }
     // 5g) v3.18.4 덱파워 배지 색깔 단조성 검증 (높은 덱파워가 낮은 덱파워보다 낮은 색 등급이 나오면 안 됨)

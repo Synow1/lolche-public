@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
+MIN_GAMES = 1000
 
 
 def pack(match, db, indexes, missing):
@@ -39,20 +40,28 @@ def main():
                (db["units"], db["info"]["i"], db["info"]["t"])]
     assert max(map(len, indexes)) <= 256
     patch = db["patch"]
-    matches = {}
+    season = "set" + patch.split(".")[0]
+    by_patch = {}
     with gzip.open(ROOT / "data/power/boards.jsonl.gz") as source:
         for line in source:
             m = json.loads(line)
-            if m["p"] == patch and m["s"] == "set" + patch.split(".")[0]:
-                matches[m["id"]] = m
+            if m["s"] == season:
+                by_patch.setdefault(m["p"], {})[m["id"]] = m
+    # 새 패치 첫날처럼 이번 패치 판이 적으면, 판이 충분한 가장 최근 패치 표본을 쓰고 src로 밝힌다 (2026-12-16 19.2 첫날 0판)
+    src = patch
+    if len(by_patch.get(patch, {})) < MIN_GAMES:
+        full = [p for p, ms in by_patch.items() if len(ms) >= MIN_GAMES]
+        if full:
+            src = max(full, key=lambda p: max(m["t"] for m in by_patch[p].values()))
+    matches = by_patch.get(src, {})
     missing = Counter()
     out = bytearray()
     for m in sorted(matches.values(), key=lambda x: x["t"], reverse=True)[:10000]:
         out.extend(pack(m, db, indexes, missing))
-    result = dict(patch=patch, units=list(indexes[0]), items=list(indexes[1]),
+    result = dict(patch=patch, src=src, units=list(indexes[0]), items=list(indexes[1]),
                   traits=list(indexes[2]), boards=base64.b64encode(out).decode())
     (SITE / "lab.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(patch, min(len(matches), 10000), "games", len(out), "bytes, 제외", missing.most_common(8))
+    print(patch, "표본", src, min(len(matches), 10000), "games", len(out), "bytes, 제외", missing.most_common(8))
 
 
 if __name__ == "__main__":

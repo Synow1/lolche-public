@@ -132,7 +132,8 @@
       [["보드",a.n.toLocaleString()],["평균 등수",fmt(a.sum/a.n)],["순방",percent(a.top,a.n)],["승률",percent(a.win,a.n)]].forEach(([k,v])=>add(add(row,"div",null,k),"b",null,v));
     }
     function source(parent) {
-      note(parent, data.patch+" · 롤체지지에서 수집한 랭크 최종 보드 "+data.count.toLocaleString()+"개 · 티어 혼합 · 최근 최대 1만 경기");
+      const src = data.src && data.src !== data.patch ? data.src+" (새 패치 판이 모일 때까지 지난 패치 기준)" : data.patch;
+      note(parent, src+" · 롤체지지에서 수집한 랭크 최종 보드 "+data.count.toLocaleString()+"개 · 티어 혼합 · 최근 최대 1만 경기");
     }
     function rankings(parent,rows,kind,onClick,delta) {
       const head=add(parent,"div","lab-row");
@@ -217,7 +218,7 @@
         const score=r=>({"궁합순":r.delta*r.n/(r.n+50),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
         rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
         const help=add(results,"details","lab-help");
-        add(help,"summary",null,data.patch+" · 차이가 음수면 평균보다 좋은 성적");
+        add(help,"summary",null,(data.src||data.patch)+" · 차이가 음수면 평균보다 좋은 성적");
         source(help);
         note(help,"같은 챔피언·성급의 전체 평균과 비교해요. 성급별 차이를 착용 보드 수로 가중 평균해요. 중복은 가장 높은 성급의 착용자만 세요. 궁합순은 차이에 표본 수 / (표본 수 + 50)을 곱해 정렬해요. 장착 시점과 덱 영향도 있어요.");
         if(rows.length) {
@@ -309,7 +310,7 @@
         const a=total.get(0);kpis(results,a);
         const caption=description.textContent;
         button(results,"결과 복사",()=>{
-          const summary=[data.patch+" 롤체 노트 · 랭크 최종 보드",caption,a.n+"개 · 평균 "+fmt(a.sum/a.n)+" · 순방 "+percent(a.top,a.n)+" · 승률 "+percent(a.win,a.n)].join("\n");
+          const summary=[(data.src||data.patch)+" 롤체 노트 · 랭크 최종 보드",caption,a.n+"개 · 평균 "+fmt(a.sum/a.n)+" · 순방 "+percent(a.top,a.n)+" · 승률 "+percent(a.win,a.n)].join("\n");
           copyText(summary).then(()=>toast("분석 결과를 복사했어요")).catch(()=>toast("길게 눌러 복사해 주세요",summary));
         });
         const tools=line(results), list=add(results,"div");

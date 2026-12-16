@@ -815,22 +815,6 @@
     "곡궁"
    ]
   },
-  "힘의 성배": {
-   "icon": "icons/i/da_chaliceofpower.webp",
-   "recipe": []
-  },
-  "란두인의 예언": {
-   "icon": "icons/i/da_randuinsomen.webp",
-   "recipe": []
-  },
-  "지크의 전령": {
-   "icon": "icons/i/da_zekesherald.webp",
-   "recipe": []
-  },
-  "즈롯 차원문": {
-   "icon": "icons/i/da_zzrotportal.webp",
-   "recipe": []
-  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
    "recipe": []
@@ -975,11 +959,7 @@
    "icon": "icons/i/da_bluebuffradiant.webp",
    "recipe": []
   },
-  "찬란한 덤불 조끼": {
-   "icon": "icons/i/da_bramblevestradiant.webp",
-   "recipe": []
-  },
-  "프리즘 크라운가드": {
+  "찬란한 크라운가드": {
    "icon": "icons/i/da_crownguardradiant.webp",
    "recipe": []
   },
@@ -987,16 +967,8 @@
    "icon": "icons/i/da_deathbladeradiant.webp",
    "recipe": []
   },
-  "찬란한 용의 발톱": {
-   "icon": "icons/i/da_dragonsclawradiant.webp",
-   "recipe": []
-  },
   "찬란한 밤의 끝자락": {
    "icon": "icons/i/da_edgeofnightradiant.webp",
-   "recipe": []
-  },
-  "찬란한 저녁갑주": {
-   "icon": "icons/i/da_evenshroudradiant.webp",
    "recipe": []
   },
   "찬란한 가고일 돌갑옷": {
@@ -1023,10 +995,6 @@
    "icon": "icons/i/da_infinityedgeradiant.webp",
    "recipe": []
   },
-  "찬란한 이온 충격기": {
-   "icon": "icons/i/da_ionicsparkradiant.webp",
-   "recipe": []
-  },
   "찬란한 보석 건틀릿": {
    "icon": "icons/i/da_jeweledgauntletradiant.webp",
    "recipe": []
@@ -1039,20 +1007,8 @@
    "icon": "icons/i/da_lastwhisperradiant.webp",
    "recipe": []
   },
-  "찬란한 모렐로노미콘": {
-   "icon": "icons/i/da_morellonomiconradiant.webp",
-   "recipe": []
-  },
-  "찬란한 내셔의 이빨": {
-   "icon": "icons/i/da_nashorstoothradiant.webp",
-   "recipe": []
-  },
   "찬란한 수호자의 맹세": {
    "icon": "icons/i/da_protectorsvowradiant.webp",
-   "recipe": []
-  },
-  "찬란한 수은": {
-   "icon": "icons/i/da_quicksilverradiant.webp",
    "recipe": []
   },
   "찬란한 라바돈의 죽음모자": {
@@ -1071,20 +1027,12 @@
    "icon": "icons/i/da_spiritvisage_radiant.webp",
    "recipe": []
   },
-  "찬란한 굳건한 심장": {
-   "icon": "icons/i/da_steadfastheartradiant.webp",
-   "recipe": []
-  },
   "찬란한 스테락의 도전": {
    "icon": "icons/i/da_steraksgageradiant.webp",
    "recipe": []
   },
   "찬란한 타격대의 철퇴": {
    "icon": "icons/i/da_strikersflailradiant.webp",
-   "recipe": []
-  },
-  "찬란한 태양불꽃 망토": {
-   "icon": "icons/i/da_sunfirecape_radiant.webp",
    "recipe": []
   },
   "찬란한 도적의 장갑": {
@@ -1109,10 +1057,6 @@
   },
   "안무가 상징": {
    "icon": "icons/i/da_choreographer19_emblem.webp",
-   "recipe": []
-  },
-  "하이퍼팝 상징": {
-   "icon": "icons/i/da_glitterbomb19_emblem.webp",
    "recipe": []
   },
   "야수의 두루마리": {
@@ -1432,7 +1376,7 @@
   "클래식 왕관": "icons/s19/a/t_augmenticon_classical_crown.webp",
   "조합 아이템 퀘스트": "icons/s19/a/t_augmenticon_componentquest.webp",
   "치명적인 칼날": "icons/s19/a/t_augmenticon_deadlierblades.webp",
-  "판도라의 상자": "icons/s19/a/t_augmenticon_pandora_s_box.webp",
+  "초대격변": "icons/s19/a/t_augmenticon_pandora_s_box.webp",
   "더욱 치명적인 모자": "icons/s19/a/t_augmenticon_deadliercaps.webp",
   "유연함": "icons/s19/a/t_augmenticon_flexible.webp",
   "거대하고 강력한": "icons/s19/a/t_augmenticon_giantandmighty.webp",
@@ -1480,6 +1424,7 @@
   "능력치 더하기 능력치": "icons/s19/a/t_augmenticon_stats_on_stats.webp",
   "고단수": "icons/s19/a/t_augmenticon_verticality.webp",
   "기묘한 이중주 II": "icons/s19/a/t_augmenticon_duet.webp",
+  "무대를 장악할 확률 100%": "icons/s19/a/t_augmenticon_100percent_chance_of_slay.webp",
   "펀치라인": "icons/s19/a/t_augmenticon_punch_line.webp",
   "티버! 무대가 안 보여": "icons/s19/a/t_augmenticon_annie_augment.webp",
   "역전의 서막": "icons/s19/a/t_augmenticon_comebackstory.webp",
