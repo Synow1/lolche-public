@@ -691,8 +691,8 @@
     wrap.appendChild(det);
   }
   var espMode = "events";
-  // 등급이 없는 공식 기록에서는 지역 결승만 카드로 표시한다. 컵·시험 원본은 선수 이력에 쓴다.
-  function espRegionalFinal(t) { return t.kind === "finals" && (!t.tier || t.tier === "S"); }
+  // 라이엇 공식 대회 시트에서는 지역 결승과 프로 서킷(TPC)을 카드로 표시한다. 시험·컵 예선 원본은 선수 이력에 쓴다.
+  function espOfficialTour(t) { return (t.kind === "finals" || t.kind === "tpc") && (!t.tier || t.tier === "S" || t.tier === "A"); }
   function espList() {
     var box = document.getElementById("esp-list"); box.innerHTML = "";
     var items = [];
@@ -704,7 +704,7 @@
       var st = evStatus(ev);
       items.push({ set: ev.set, p: st === "live" ? 1 : st === "up" ? 2 : 3, d: st === "up" ? (ev.start || "") : (ev.end || ev.start || ""), el: evCard(ev), r: ev.region || "WORLD", cat: ev.cat || "event", tier: ev.tier || "", krNote: ev.kr_note || "" });
     });
-    ESP.tournaments.filter(espRegionalFinal).forEach(function (t) {
+    ESP.tournaments.filter(espOfficialTour).forEach(function (t) {
       var stats = t.events.map(evStatus);
       var pr = stats.indexOf("live") >= 0 ? 1 : stats.indexOf("up") >= 0 ? 2 : 3;
       items.push({ set: t.set, p: pr, d: (pr === 2 ? t.events.filter(function (e) { return evStatus(e) === "up"; })[0].start : t.end) || t.start || "", el: espCard(t), r: t.region, cat: "circuit" });
@@ -1377,8 +1377,8 @@
     if (save) { try { localStorage.setItem("tft-guide-espview", v); } catch (e) {} window.scrollTo(0, 0); }
   }
   function buildEsports(data) {
-    // 이전 버전 데이터로 열어도 홈·대회·기록에는 S급만 표시한다.
-    data.events_all = (data.events_all || []).filter(function (ev) { return ev.tier === "S"; });
+    // 홈·대회·기록에는 S급 글로벌 메이저 + A급 라이엇 공식 프로 서킷·지역 결승을 표시한다.
+    data.events_all = (data.events_all || []).filter(function (ev) { return ev.tier === "S" || ev.tier === "A"; });
     ESP = data; FLAG_N = null;
     var help = document.getElementById("esp-help"), guide = document.getElementById("esp-guide-panel");
     help.onclick = function () {
@@ -1386,7 +1386,7 @@
       help.setAttribute("aria-expanded", String(!guide.hidden));
     };
     var season = document.getElementById("esp-archive");
-    var sets = (data.events_all || []).concat(data.worlds || [], data.tournaments.filter(espRegionalFinal)).filter(function (e) { return e.set && evStatus(e) === "done"; }).map(function (e) { return e.set; });
+    var sets = (data.events_all || []).concat(data.worlds || [], data.tournaments.filter(espOfficialTour)).filter(function (e) { return e.set && evStatus(e) === "done"; }).map(function (e) { return e.set; });
     Array.from(new Set(sets)).sort(function (a, b) { return b - a; }).forEach(function (n) { season.add(new Option("세트 " + n, n)); });
     season.onchange = document.getElementById("esp-type").onchange = espList;
     document.querySelectorAll("#esp-reg button").forEach(function (b) {

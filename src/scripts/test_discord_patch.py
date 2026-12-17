@@ -11,6 +11,25 @@ def item(name, direction):
 
 
 class PatchCardTests(unittest.TestCase):
+    def test_live_192_headline_has_matching_nerf_rows(self):
+        changes = {
+            "애쉬": ["적중 시 효과 계수: 60% → 45%"],
+            "그레이브즈": ["적중 시 효과 계수: 60% → 40%"],
+            "케일": ["스킬 지속시간: 4초 → 4.5초"],
+            "징크스": ["미사일당 피해량: 공격력 43/65 → 공격력 45/68"],
+            "클래식": ["(4) 구간 클래식 체력 회복량: 10% → 8%", "(6) 구간 피해 증폭: 35% → 38%"],
+        }
+        items = [{"name": name, "lines": [{"text": t, "dir": infer_line_dir(t)} for t in lines]}
+                 for name, lines in changes.items()]
+        brief = patch_brief({"kind": "live", "badge": "본섭 패치", "title": "TFT 19.2 패치 노트",
+                             "sections": [{"title": "변경", "items": items}]})
+        self.assertLessEqual(len(brief["rows"]), 5)
+        for name, value in (("애쉬", "60% → 45%"), ("그레이브즈", "60% → 40%")):
+            self.assertIn(name, brief["headline"])
+            row, = [r for r in brief["rows"] if r["name"] == name]
+            self.assertEqual(row["group"], "nerf")
+            self.assertIn(value, row["text"])
+
     def test_short_brief_keeps_both_sides(self):
         rows = [item("대상" + str(i), "buff") for i in range(8)]
         rows.append(item("하향 대상", "nerf"))
@@ -21,6 +40,8 @@ class PatchCardTests(unittest.TestCase):
         brief = patch_brief({"kind": "live", "badge": "추가 패치", "title": "TFT 19.2 패치 노트",
                              "sections": [{"title": "챔피언", "items": rows}]})
         self.assertEqual(len(brief["rows"]), 5)
+        for subject in brief["headline"].split(" · "):
+            self.assertIn(subject.rsplit(" ", 1)[0], [r["name"] for r in brief["rows"]])
         self.assertEqual([r["group"] for r in brief["rows"]], ["buff"] * 3 + ["nerf", "adjust"])
         self.assertIn("500 → 600", brief["rows"][-1]["text"])
         self.assertIn("60 → 50", brief["rows"][-1]["text"])

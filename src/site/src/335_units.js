@@ -67,6 +67,7 @@
   }
   function unRefresh(btn) {
     if (!DB || !LIVE) return;
+    btn._attempt = Date.now();
     btn.disabled = true; btn.textContent = "불러오는 중";
     var url = DB.pbe
       ? "https://api-hc.metatft.com/tft-stat-api/units?queue=PBE&patch=current&days=3"
@@ -79,6 +80,8 @@
         if (x.unit === "games" || !x.unit) { tot = (x.places && x.places[0]) || tot; return; }
         if (x.places && x.places.length >= 8) uMap[x.unit] = x.places.slice(0, 8);
       });
+      if (!Object.keys(uMap).length) throw new Error("empty units");
+      if (!tot && Array.isArray(r.games)) tot = r.games.reduce(function (a, x) { return a + (x.count || 0); }, 0);
       if (!tot) {
         var vals = Object.keys(uMap).map(function (k) { return uMap[k].reduce(function (a, b) { return a + b; }, 0); });
         tot = vals.length ? Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / 8) : (DB.games || 1);
@@ -133,7 +136,7 @@
       info.appendChild(nmLine);
       var subLine = el("div", "un-sub");
       subLine.appendChild(el("span", "un-tr", (u.traits || []).join(" · ")));
-      var top3 = unTopItems(u, 3);
+      var top3 = unTopItems((unDetails.get(u) || {}).value || u, 3);
       if (top3.length) {
         var mobIts = el("span", "un-its-mob");
         top3.forEach(function (it) {
@@ -210,6 +213,68 @@
       }
     }
     unitsRender();
+    statsAutoRefresh();
+  }
+
+  // 통계 탭은 화면을 볼 때만 갱신. 수동 새로고침은 대기 시간과 관계없이 허용한다.
+  var STAT_TTL = 15 * 60000, STAT_RETRY = 5 * 60000;
+  function statsAutoRefresh() {
+    if (!LIVE || !DB || document.hidden) return;
+    var tab = {
+      units: [unReady && DB, "un-upd-btn", unRefresh],
+      items: [ITEMS, "it-upd-btn", itRefresh],
+      traits: [trReady && DB.traits, "tr-upd-btn", trRefresh]
+    }[current];
+    if (tab && tab[0]) {
+      var btn = document.getElementById(tab[1]);
+      var at = tab[0].liveAt || Date.parse(tab[0].updated || DB.updated) || 0;
+      if (btn && !btn.disabled && Date.now() - at >= STAT_TTL && (!btn._attempt || Date.now() - btn._attempt >= STAT_RETRY)) {
+        tab[2](btn);
+      }
+    }
+    if (current === "augments") agAutoRefresh();
+    if (current === "items" && ITEMS) itRefreshUnit();
+    document.querySelectorAll(".ust-wrap, .tst-live").forEach(function (block) {
+      if (block._refreshStats && block.getClientRects().length) block._refreshStats(false);
+    });
+  }
+  setInterval(statsAutoRefresh, 60000);
+  document.addEventListener("visibilitychange", statsAutoRefresh);
+  window.addEventListener("pageshow", statsAutoRefresh);
+
+  // 도감과 상세 시트가 같은 요청을 공유한다. 다이아+ 상세가 에메+ 목록을 덮어쓰지 않게 분리한다.
+  var unDetails = new WeakMap();
+  function requestStats(entry, url, parse, force) {
+    if (entry.pending) return entry.pending;
+    var now = Date.now();
+    if (!force && ((entry.at && now - entry.at < STAT_TTL) || (entry.failed && now - entry.failed < STAT_RETRY))) return null;
+    entry.pending = viaApp(url).then(function (data) {
+      var value = parse(data);
+      if (!value) throw new Error("empty stats");
+      entry.value = value;
+      entry.at = Date.now();
+      entry.failed = 0;
+    }).catch(function () {
+      entry.failed = Date.now();
+    }).then(function () { entry.pending = null; });
+    return entry.pending;
+  }
+
+  function unEntry(source) {
+    if (!unDetails.has(source)) unDetails.set(source, {});
+    return unDetails.get(source);
+  }
+  function unRequestDetail(source, entry, force) {
+    var url = "https://api-hc.metatft.com/tft-stat-api/unit_detail?unit=" + encodeURIComponent(source.api)
+      + "&queue=" + (DB.pbe ? "PBE" : "1100") + "&patch=current&days=3"
+      + (DB.pbe ? "" : "&rank=DIAMOND,MASTER,GRANDMASTER,CHALLENGER&permit_filter_adjustment=true");
+    return requestStats(entry, url, function (data) {
+      if (!data || (data.unit && data.unit !== source.api)) return null;
+      var detail = { base: {}, items: [], trios: [], stars: {} };
+      if (!unParseDetail(detail, data)) return null;
+      detail.rank = DB.pbe ? "PBE" : data.filter_adjustment && data.filter_adjustment.override_applied ? "표본 자동 조정" : "다이아+";
+      return detail;
+    }, force);
   }
 
   /* ---- 개별 챔피언 MetaTFT 실시간 갱신 (unit_detail) ---- */
@@ -227,22 +292,24 @@
       for (var i = 0; i < 8; i++) { n += p[i]; s += p[i] * (i + 1); }
       if (!n) return;
       totN += n; totSum += s; totT4 += p[0] + p[1] + p[2] + p[3]; totWin += p[0];
-      if ((r.item_count || 0) >= 1) { b1N += n; b1Sum += s; }
-      if ((r.item_count || 0) >= 3) { b3N += n; b3Sum += s; }
-      var st = String(r.tier || 0);
+      var li = r.lvl_items || [], count = +(li[1] != null ? li[1] : r.item_count);
+      if (count >= 1) { b1N += n; b1Sum += s; }
+      if (count >= 3) { b3N += n; b3Sum += s; }
+      var st = String(li[0] || r.tier || 0);
       if (st === "1" || st === "2" || st === "3") {
         if (!starAcc[st]) starAcc[st] = [0, 0, 0, 0];
         starAcc[st][0] += n; starAcc[st][1] += s; starAcc[st][2] += p[0] + p[1] + p[2] + p[3]; starAcc[st][3] += p[0];
       }
     });
-    if (!totN) return false;
+    if (!totN || !isFinite(totSum) || !Array.isArray(d.items) || !Array.isArray(d.builds)) return false;
     u.base.n = totN;
     u.base.avg = Math.round(totSum / totN * 100) / 100;
     u.base.top4 = Math.round(totT4 / totN * 100);
     u.base.win = Math.round(totWin / totN * 1000) / 10;
     if (b1N) u.base.b1 = Math.round(b1Sum / b1N * 100) / 100;
     if (b3N) u.base.b3 = Math.round(b3Sum / b3N * 100) / 100;
-    if (DB.games) u.base.freq = Math.round(totN / DB.games * 800) / 100;
+    var games = Array.isArray(d.item_games) ? d.item_games.reduce(function (n, g) { return n + (g.count || 0); }, 0) : 0;
+    if (games) u.base.freq = Math.round(totN / games * 800) / 100;
     var stars = {};
     ["1", "2", "3"].forEach(function (k) {
       var a = starAcc[k]; if (!a || !a[0]) return;
@@ -251,12 +318,12 @@
     if (Object.keys(stars).length) u.stars = stars;
 
     var base1 = u.base.b1 || u.base.avg, base3 = u.base.b3 || u.base.avg;
-    var itemGames = d.item_games || b1N || totN;
+    var itemGames = b1N || totN;
     var minI = Math.max(15, Math.floor(itemGames * 0.005));
     var items = [];
     itemRows.forEach(function (r) {
       var api = r.itemName || "";
-      if (!api || /Radiant/i.test(api)) return;
+      if (!api) return;
       var nm = iNames[api]; if (!nm) return;
       var inf = DB.info && DB.info.i && DB.info.i[nm];
       if (inf && inf.g === "재료") return;
@@ -266,6 +333,9 @@
       var avg = Math.round(s / n * 100) / 100;
       items.push([nm, { n: n, pick: Math.round(n / itemGames * 1000) / 10, avg: avg, top4: Math.round((p[0] + p[1] + p[2] + p[3]) / n * 100), win: Math.round(p[0] / n * 1000) / 10, d: Math.round((avg - base1) * 100) / 100 }]);
     });
+    u.allItems = items;
+    // 찬란한 아이템은 전용 필터에 표시하고 일반 추천과 분리한다.
+    items = items.filter(function (x) { return (DB.info.i[x[0]] || {}).g !== "찬란한"; });
     if (items.length) {
       var byPop = items.slice().sort(function (a, b) { return b[1].n - a[1].n; }).slice(0, 8);
       var byAvg = items.slice().sort(function (a, b) { return a[1].avg - b[1].avg; }).slice(0, 8);
@@ -274,17 +344,27 @@
       u.items = mergedI.sort(function (a, b) { return a[1].avg - b[1].avg; }).slice(0, 12);
     }
 
-    var buildGames = d.build_games || b3N || totN;
+    var buildGames = b3N || totN;
     var minB = Math.max(10, Math.floor(buildGames * 0.002));
-    var trios = [];
+    var trios = [], pairs = {};
     buildRows.forEach(function (r) {
       var raw = String(r.buildNames || "").split("|").filter(Boolean);
-      if (raw.length !== 3 || raw.some(function (x) { return /Radiant/i.test(x); })) return;
+      if ((raw.length !== 2 && raw.length !== 3) || raw.some(function (x) { return /Radiant/i.test(x); })) return;
       var nms = raw.map(function (x) { return iNames[x]; });
       if (nms.some(function (x) { return !x || (DB.info && DB.info.i && DB.info.i[x] && DB.info.i[x].g === "재료"); })) return;
       var p = r.places || []; if (p.length < 8) return;
       var n = 0, s = 0; for (var i = 0; i < 8; i++) { n += p[i]; s += p[i] * (i + 1); }
-      if (n < minB) return;
+      var used = {};
+      for (var a = 0; a < nms.length; a++) {
+        for (var b = a + 1; b < nms.length; b++) {
+          var key = [nms[a], nms[b]].sort().join("|");
+          if (used[key]) continue;
+          used[key] = true;
+          var pair = pairs[key] || (pairs[key] = { n: 0, sum: 0, wins: 0 });
+          pair.n += n; pair.sum += s; pair.wins += p[0];
+        }
+      }
+      if (raw.length !== 3 || n < minB) return;
       var avg = Math.round(s / n * 100) / 100;
       trios.push([nms, { n: n, pick: Math.round(n / buildGames * 1000) / 10, avg: avg, top4: Math.round((p[0] + p[1] + p[2] + p[3]) / n * 100), win: Math.round(p[0] / n * 1000) / 10, d: Math.round((avg - base3) * 100) / 100 }]);
     });
@@ -295,7 +375,11 @@
       tPop.concat(tAvg).forEach(function (x) { var k = x[0].join("|"); if (!seenT[k]) { seenT[k] = 1; mergedT.push(x); } });
       u.trios = mergedT.sort(function (a, b) { return b[1].n - a[1].n; }).slice(0, 10);
     }
-    u._liveAt = Date.now();
+    u.pairs = Object.keys(pairs).filter(function (k) { return pairs[k].n >= Math.max(25, buildGames * 0.005); })
+      .map(function (k) {
+        var x = pairs[k], avg = Math.round(x.sum / x.n * 100) / 100;
+        return [k.split("|"), { n: x.n, avg: avg, win: 100 * x.wins / x.n, d: avg - base3 }];
+      }).sort(function (a, b) { return a[1].avg - b[1].avg; }).slice(0, 6);
     return true;
   }
 
@@ -303,33 +387,51 @@
   function buildUnitStatsBlock(name, opt) {
     if (!DB || !IDX) return null;
     var base = String(name || "").replace(/ \([^)]+\)$/, "");
-    var u = DB.units[base];
-    if (!u || !u.base) return null;
+    var source = DB.units[base];
+    if (!source || !source.base) return null;
+    var entry = unEntry(source);
+    var u = entry.value || source;
     var mode = (opt && opt.mode) || "sheet";
     var closeFn = opt && opt.closeFn;
     var wrap = el("div", "ust-wrap ust-" + mode);
     var trioSort = "pop", itemSort = "pop", trioMore = false, itemMore = false;
 
+    function refresh(force) {
+      if (!LIVE || !source.api || document.hidden) return;
+      var pending = unRequestDetail(source, entry, force);
+      if (!pending) {
+        if (entry.value && entry.value !== u) render();
+        else if (entry.at && !entry.failed) wrap.querySelector(".ust-src span").textContent = sourceText();
+        return;
+      }
+      if (wrap._pending === pending) return;
+      wrap._pending = pending;
+      var btn = wrap.querySelector(".ust-rf");
+      if (btn) { btn.disabled = true; btn.textContent = "갱신 중"; }
+      pending.then(function () {
+        wrap._pending = null;
+        if (wrap.isConnected) render();
+        if (unReady && entry.value && current === "units") unitsRender();
+      });
+    }
+    function sourceText() {
+      var at = entry.at || Date.parse(DB.updated);
+      var age = at ? (Date.now() - at < 60000 ? "방금 갱신" : ago(at)) : "";
+      return [u.rank || (DB.pbe ? "PBE" : "기본 통계"), u.base.n ? u.base.n.toLocaleString() + "판" : "",
+        "MetaTFT", entry.failed ? "갱신 실패" : age].filter(Boolean).join(" · ");
+    }
+    wrap._refreshStats = refresh;
     function render() {
+      var expanded = wrap.querySelector(".ust-det[open]");
       wrap.innerHTML = "";
+      u = entry.value || source;
       var b = u.base;
       var srcBar = el("div", "ust-src");
-      var srcTxt = (DB.pbe ? "19시즌 PBE" : "다이아+") + (b.n ? " · " + b.n.toLocaleString() + "판" : "") + " · MetaTFT";
-      srcBar.appendChild(el("span", null, srcTxt + (u._liveAt ? " · 방금 갱신" : "")));
-      if (LIVE && u.api) {
-        var rbtn = el("button", "ust-rf", "새로고침"); rbtn.type = "button";
-        rbtn.addEventListener("click", function () {
-          rbtn.disabled = true; rbtn.textContent = "불러오는 중";
-          var url = "https://api-hc.metatft.com/tft-stat-api/unit_detail?unit=" + encodeURIComponent(u.api)
-            + "&queue=" + (DB.pbe ? "PBE" : "1100") + "&patch=current&days=3"
-            + (DB.pbe ? "" : "&rank=DIAMOND,MASTER,GRANDMASTER,CHALLENGER&permit_filter_adjustment=true");
-          viaApp(url).then(function (d) {
-            if (unParseDetail(u, d)) { render(); if (unReady) unitsRender(); }
-            else { rbtn.disabled = false; rbtn.textContent = "새로고침"; }
-          }).catch(function () {
-            rbtn.disabled = false; rbtn.textContent = "다시 시도";
-          });
-        });
+      srcBar.appendChild(el("span", null, sourceText()));
+      if (LIVE && source.api) {
+        var rbtn = el("button", "ust-rf", entry.pending ? "갱신 중" : entry.failed ? "다시 시도" : "새로고침");
+        rbtn.type = "button"; rbtn.disabled = !!entry.pending;
+        rbtn.addEventListener("click", function () { refresh(true); });
         srcBar.appendChild(rbtn);
       }
       wrap.appendChild(srcBar);
@@ -469,7 +571,7 @@
       // 4) 2템 핵심 조합 (접기/펼치기)
       if (u.pairs && u.pairs.length) {
         var det = el("details", "ust-det");
-        if (mode === "full") det.open = false;
+        det.open = !!expanded;
         det.appendChild(el("summary", null, "2템 핵심 조합 (" + u.pairs.length + ")"));
         var pBox = el("div", "ust-pairs");
         u.pairs.slice(0, 6).forEach(function (r) {
@@ -534,5 +636,6 @@
     }
 
     render();
+    refresh(false);
     return wrap;
   }

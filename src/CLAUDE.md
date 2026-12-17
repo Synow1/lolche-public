@@ -105,16 +105,16 @@ python3 scripts/snap_rank.py        # 한국 1~1000위 매일 스냅샷 -> data/
    - `full`이면 덱이 바뀌었는지 보고 `#decks`(덱 노트)·`guide/` 문서도 손본다.
 4. 커밋 → `git push origin main` (거절되면 pull 후 다시), update.sh가 앱 업데이트까지 올림(앱이 알아서 받음), 한 줄 요약 (무엇이 바뀌었는지).
    - `friends`만 있으면 (매일 나옴, 티어 분포 저장 포함) 커밋·푸시하고 조용히 끝낸다 (알림 없음).
-5. **이스포츠 대회 등급 (2026-12-13 사용자 결정, v3.19.6)**
-   - 홈과 이스포츠 대회·기록 목록은 주요 대회에 집중한다. 수동 카탈로그와 Liquipedia 자동 수집 모두 `tier == "S"`만 허용한다. A·B급도 제외한다. TPC 컵·전략가의 시험·TOC/JOC를 예전 목록에서 복원하거나 공식 대회라는 이유로 예외 처리하지 않는다.
-   - 등급 없는 공식 시트에서는 월즈와 지역 결승을 유지한다. TPC·컵·시험은 대회 카드로 노출하지 않는다. 포인트·선수별 이력에 필요한 원본과 라이엇 공식 소식은 유지한다.
-   - 새 세트, 예약 갱신, 수동 추가 모두 같은 기준을 적용한다. `python3 scripts/check_data.py site`와 `scripts/qa.js`는 S급 외 혼입과 카탈로그 ID 누락을 검사한다. 예전 최소 10개 조건을 복구하지 않는다.
-   - 진행 중인 대형 대회(TFT 오픈 등)가 있으면 `build_esports.py`가 Liquipedia 라운드 순위표·결승 결과를 자동으로 읽어 `ev.progress`(현재 단계·라운드 상태·상위권 및 한국 선수 생존 순위표)를 채운다.
+5. **이스포츠 대회 등급 (2026-12-17 사용자 결정, v3.21.5)**
+   - 홈과 이스포츠 대회·기록 목록은 **라이엇 공식 대회와 글로벌 메이저**를 표시한다. 수동 카탈로그와 Liquipedia 자동 수집 모두 `tier in ("S", "A")`(TFT 오픈·EWC·월즈·프로 서킷(TPC) 컵·지역 결승·CN TOC/JOC)를 허용하고, B/C/D급·쇼매치·이벤트·아마추어 대회는 제외한다.
+   - 등급 없는 공식 시트에서는 월즈, 지역 결승(`finals`), 프로 서킷(`tpc`)을 카드로 표시한다. 전략가의 시험(`trials`) 등 예선 원본은 선수별 이력·포인트 계산에 유지한다.
+   - 새 세트, 예약 갱신, 수동 추가 모두 같은 기준을 적용한다. `python3 scripts/check_data.py site`와 `scripts/qa.js`는 S/A급 외 혼입과 카탈로그 ID 누락을 검사한다.
+   - 진행 중인 대형 대회(TFT 오픈 등)가 있으면 `build_esports.py`가 CompeteTFT·Liquipedia 라운드 순위표·결승 결과를 자동으로 읽어 `ev.progress`(현재 단계·라운드 상태·상위권 및 한국 선수 생존 순위표)를 채운다.
    - `esports_news_new`가 뜨거나 대형 대회가 진행 중(라운드 종료·한국 선수 진출/탈락·우승 확정)이면 최신 진행 현황과 결과를 1~2줄로 요약해 알린다.
 6. `pbe`: PBE 새 빌드(MetaTFT PBE 원문 `_metadata.release`가 바뀜, `check_patch.pbe_release`). 사용자에게 "PBE 새 빌드(월/일)가 나왔어요" 한 줄로 알린다. 통계는 `patch=current&days=3`(MetaTFT 화면 기본값: 최신 빌드 + 최근 3일)이라 friends가 다시 받으면 새 빌드 기준이 된다. 빌드 첫날은 판이 적어 덱 수가 줄 수 있다.
 7. **지식 노트 매일 수집·판단 (`guide/kb/sources.md` 2절, actions가 비어도 매일)**:
    - 매일: `r/CompetitiveTFT` 일간 상위글(이 서버는 레딧 403 → 웹검색으로만, 우회 금지) + DC 롤체갤 최근 개념글 20개(`dc_crawl.py list 1 | head -25` → 쓸 만한 것만 `get`). `sources.md` 2.2 Promote 기준(공식/PBE 패치 변경, 교차 검증된 숨은 메커니즘·PSA, 실전 버그, 고티어 검증 킥)에 맞는 것만 날짜·출처와 함께 `guide/kb/`(`set19.md`·`strategy.md`·`fundamentals.md`·`rules.md`·`corrections.md`)에 적는다. 1~2판 징징글·근거 없는 루머·중복 통계는 Skip. 한 번만 나온 주장은 '미확인'으로 표시.
-   - **메이저 이스포츠 진행 현황·일정 확인 (`esports` 뜬 날 또는 대형 대회 진행 기간)**: TFT 오픈·EWC·월즈·TPC 컵·지역별 결승·전략가의 시험의 진행 현황(일차별 결과·한국 선수 생존·결승 진출/우승)과 신규 메이저 일정만 웹검색·Liquipedia로 확인해 `data/esports/events_catalog.json`과 `build_esports.py`에 반영한다 (D/C급·쇼매치·아마추어 추가 금지).
+   - **메이저 이스포츠 진행 현황·일정 확인 (`esports` 뜬 날 또는 대형 대회 진행 기간)**: TFT 오픈·EWC·월즈·TPC 컵·지역별 결승·CN TOC/JOC의 진행 현황(일차별 결과·한국 선수 생존·결승 진출/우승)과 신규 라이엇 공식 일정만 웹검색·Liquipedia로 확인해 `data/esports/events_catalog.json`과 `build_esports.py`에 반영한다 (B/C/D급·쇼매치·아마추어 추가 금지).
    - `pbe`·`notify`·`kbdiff`가 뜬 날은 반드시: `python3 scripts/tftflow_diff.py --to "<새 빌드>"`(`kbdiff`는 tftflow에 새 빌드 diff가 올라온 날, `check_patch.py` 출력 `tftflow_new`. tftflow는 MetaTFT 빌드보다 며칠 늦게 올리기도 한다), 공식 패치노트, `site/s19.json` 해금·시너지 변경(갱신 전 `git show HEAD:site/s19.json`과 비교)을 보고 `set19.md`를 최신으로. 수치는 MetaTFT 원문 curveValues로 최종 확인 (곡선 점 사이는 직선 보간).
    - 커밋·푸시. `guide/kb/`만 바뀐 날은 앱 재배포 생략. 큰 변경(해금 조건 변경, 핵심 숨은 메커니즘·버그, B패치)은 점검 알림에 1~2줄 요약, 사소한 보강은 조용히 커밋만.
 - SDK·raw 데이터는 컨테이너가 새로 뜨면 없다. `android/build.sh`와 `tft_data.py`가 알아서 다시 받는다.
@@ -123,7 +123,7 @@ python3 scripts/snap_rank.py        # 한국 1~1000위 매일 스냅샷 -> data/
 - **디스코드 패치·PBE 감지**: 아침·저녁 점검 끝(푸시 뒤)과 18:00 작업에서 `bash scripts/discord_trigger.sh patch`. `discord_patch_report.py --mode auto --check-only --no-save`가 종료 코드 10이면 통과, 0(새 본섭 패치·PBE 수치 변경)이면 `discord-patch.yml` 실행. `--no-save`는 일부러 붙인다: 감지 상태(`data/discord/patch_state.json`)는 워크플로가 저장·커밋하고, 여기서 저장하면 다음 pull과 부딪힌다. `gh workflow run`이 안 되면 스크립트가 `data/discord/.trigger_report`·`.trigger_patch`에 시각을 적어 커밋·푸시해 push 트리거로 깨운다 (2026-12-12 확인: 이 세션의 `gh`로 workflow_dispatch 권한 있음). 웹후크 URL은 Actions Secrets `DISCORD_WEBHOOK_URL`에만 있다.
 
 ## 이스포츠 탭
-- **메이저 대회 수집**은 위의 이스포츠 대회 등급 결정을 따른다. `scripts/build_esports.py`는 `data/esports/events_catalog.json`과 Liquipedia `Portal:Tournaments`에서 S급만 병합해 `site/esports.json`의 `events_all`로 내보낸다. 베이거스 오픈의 CompeteTFT 조별 순위·판별 등수와 누적 순위는 갱신 때 보존한다.
+- **메이저·라이엇 공식 대회 수집**은 위의 이스포츠 대회 등급 결정을 따른다. `scripts/build_esports.py`는 `data/esports/events_catalog.json`과 Liquipedia `Portal:Tournaments`에서 S/A급 라이엇 공식 대회만 병합해 `site/esports.json`의 `events_all`로 내보낸다. 베이거스 오픈의 CompeteTFT 조별 순위·판별 등수와 누적 순위는 갱신 때 보존한다.
 - 베이거스 오픈은 안드로이드에서 이스포츠를 보는 동안 CompeteTFT 공개 순위를 3분마다 확인한다. 조별·누적 집계 시각을 구분하고 검색·한국 선수 필터를 유지한다. PC 웹은 배포된 데이터 기준이다.
 - APAC은 공식 사이트(set<N>.apactft.com) 순위표, 나머지는 MetaTFT 게임 기록. 결승 우승자는 체크메이트(20점 넘긴 뒤 1등)로 정한다 (점수 1위가 우승이 아니다).
 - 결승 동점은 스위스(앞 단계) 순위로 갈린다 (스페이스 갓 크라운: steelo 4위·bensac 5위, A Long 7위·TianLong 8위 둘 다 이걸로만 맞음. Liquipedia의 일반 동점 규칙과 다름). 공식 순위가 있으면 그걸 쓴다: `build_esports.py`의 `OFFICIAL`(Liquipedia 상금표 순서). 크라운이 끝나면 그 Liquipedia 페이지를 `data/esports/`에 받아둔다.

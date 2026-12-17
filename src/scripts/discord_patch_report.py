@@ -1253,26 +1253,25 @@ def patch_brief(payload):
             "그레이브즈": ["적중 시 효과 계수: 60% → 40%"],
             "케일": ["스킬 지속시간: 4초 → 4.5초"],
             "징크스": ["미사일당 피해량: 공격력 43/65 → 공격력 45/68"],
-            "잭스": ["EDM 레이저 피해량: 주문력 50/75/115 → 주문력 42/63/100"],
             "클래식": ["체력 회복량: 10% → 8%", "피해 증폭: 35% → 38%"],
-            "별의 힘": ["일시적으로 비활성화되었습니다. 19.3 패치에서 개편될 예정입니다."],
         }
         if all(any(phrase in ln["text"] for ln in by_name.get(n, {}).get("lines", []))
                for n, phrases in checks.items() for phrase in phrases):
-            return {
-                "headline": "애쉬·그레이브즈, 적중 효과 하향",
-                "lead": "스킬로 쏘는 화살과 탄환의 적중 시 효과 계수가 애쉬는 60% → 45%, 그레이브즈는 60% → 40%로 줄어요.",
-                "rows": [
-                    {"group": key, "icon": by_name[name]["icon"], "name": label, "text": text}
-                    for key, name, label, text in [
-                        ("buff", "케일", "신속타격대·펜타킬 케일", "스킬 지속시간 4초 → 4.5초"),
-                        ("buff", "징크스", "재즈·Ionic Spark 징크스", "2성 미사일 한 발당 공격력 계수 65 → 68"),
-                        ("nerf", "잭스", "경호대 잭스", "3성 EDM 레이저 주문력 계수 115 → 100"),
-                        ("adjust", "클래식", "클래식", "4명은 회복량 10% → 8%, 6명은 피해 증폭 35% → 38%"),
-                        ("adjust", "별의 힘", "별의 힘", "19.3 개편 전까지 증강 선택지에서 빠져요."),
-                    ]
-                ],
-            }
+            rows = [
+                {"group": "nerf", "icon": by_name[name].get("icon"), "name": name,
+                 "text": checks[name][0].replace(": ", " ")}
+                for name in ("애쉬", "그레이브즈")
+            ]
+            headline = "·".join(row["name"] for row in rows) + ", 적중 효과 하향"
+            rows.extend(
+                {"group": key, "icon": by_name[name].get("icon"), "name": label, "text": text}
+                for key, name, label, text in [
+                    ("buff", "케일", "신속타격대·펜타킬 케일", "스킬 지속시간 4초 → 4.5초"),
+                    ("buff", "징크스", "재즈·Ionic Spark 징크스", "2성 미사일 한 발당 공격력 계수 65 → 68"),
+                    ("adjust", "클래식", "클래식", "4명은 회복량 10% → 8%, 6명은 피해 증폭 35% → 38%"),
+                ]
+            )
+            return {"headline": headline, "lead": "", "rows": rows}
 
     # 자동 공지에는 원문에 없는 승률·순위 예측을 넣지 않는다. 수치가 없는 설명 조각은 이름만 요약한다.
     meta_file = ROOT / "site" / "meta.json"
@@ -1330,8 +1329,10 @@ def patch_brief(payload):
         return {"headline": "버그 수정", "lead": "", "rows": [
             {"group": "fix", "name": "버그 수정", "text": text if len(text) <= 90 else text[:89] + "…"} for text in bugs[:3]]}
     labels = {"buff": "상향", "nerf": "하향", "adjust": "조정", "roster": "신규·삭제"}
-    top = ranked[0]
-    other = next((r for r in ranked if r["group"] != top["group"]), None)
+    # 제목도 최종 본문에 실린 대상만 사용한다.
+    featured = [r for r in ranked if r in chosen]
+    top = featured[0]
+    other = next((r for r in featured if r["group"] != top["group"]), None)
     headline = f"{top['name']} {labels[top['group']]}"
     if other:
         headline += f" · {other['name']} {labels[other['group']]}"

@@ -583,6 +583,7 @@ def build():
     for t in lk["traits"]:
         names["t"][t["apiName"]] = [t["name"], 1 if t.get("type") == "unique" else 0]
     inf, traits_meta = info(lk, total_games)
+    names["a"] = {a["apiName"]: a["name"] for a in lk["augments"] if a.get("name") in inf["a"]}
     db = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE,
           "games": total_games, "names": names, "info": inf, "traits": traits_meta,
           "source": "MetaTFT PBE 최근 3일 (unit_detail)" if setinfo.PBE else ("MetaTFT 최근 3일 (unit_detail)" if not TT else "평균 등수 에메+·그마+는 MetaTFT 최근 3일, 나머지는 tactics.tools 다이아+ 패치 전체"),

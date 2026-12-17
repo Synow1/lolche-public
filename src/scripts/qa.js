@@ -130,8 +130,8 @@ function fresh(file, key, hours) {
   { const e = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')), t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     const catalog = JSON.parse(fs.readFileSync(path.join(SITE, '..', 'data', 'esports', 'events_catalog.json'), 'utf8'));
     const eventIds = new Set((e.events_all || []).map(x => x.id));
-    if (!catalog.length || catalog.some(x => !eventIds.has(x.id)) || catalog.concat(e.events_all || []).some(x => x.tier !== 'S'))
-      fail('이스포츠 S급 카탈로그 누락 또는 다른 등급 혼입');
+    if (!catalog.length || catalog.some(x => !eventIds.has(x.id)) || catalog.concat(e.events_all || []).some(x => !['S', 'A'].includes(x.tier)))
+      fail('이스포츠 S/A급 공식 카탈로그 누락 또는 다른 등급 혼입');
     const vegas = (e.events_all || []).find(x => x.id === 'vegas-open-2026');
     // 2026-12-14: 결승 시작이 04:00 KST로 적혀 있었음. CompeteTFT 공식 Grand Final은 2:30 PM PT = 12/14 07:30 KST
     { const html = fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8');
@@ -887,7 +887,7 @@ function fresh(file, key, hours) {
       if (gap != null && gap < 8) fail(`이스포츠: 지역 칩과 첫 대회 카드 사이가 ${Math.round(gap)}px (붙어서 겹쳐 보임)`); }
     // 게임 수가 다른 칸 (2026-11-15 사용자: "게임을 하다 만 거여?"): 빈 칸이 탈락이면 '탈락', MetaTFT 기록이 빠진 단계면 경고
     { const E = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8'));
-      const pick = (want) => { for (const t of E.tournaments.filter(t => t.kind === 'finals')) for (const e of t.events) for (const st of e.stages) { const gs = st.table.map(r => r.g || 0), mx = Math.max(...gs), tot = gs.reduce((a, b) => a + b, 0), kinds = new Set(gs).size;
+      const pick = (want) => { for (const t of E.tournaments.filter(t => t.kind === 'finals' || t.kind === 'tpc')) for (const e of t.events) for (const st of e.stages) { const gs = st.table.map(r => r.g || 0), mx = Math.max(...gs), tot = gs.reduce((a, b) => a + b, 0), kinds = new Set(gs).size;
         const gaps = t.source !== 'apactft' && !st.lq && !st.lqg && (tot % 8 !== 0 || kinds > 4);
         if (want === 'gaps' ? gaps : !gaps && st.table.some(r => (r.p || []).length && (r.p || []).length < mx && !r.adv)) return { name: t.name, ev: e.ev, st: st.name, many: e.stages.length > 1 }; } return null; };
       for (const want of ['gaps', 'clean']) {
@@ -939,14 +939,14 @@ function fresh(file, key, hours) {
           document.querySelector('#esp-reg button[data-r="' + (r === 'OPEN' ? '' : r) + '"]').click();
           for (const mode of ['records', 'events']) {
             document.querySelector('#esp-view [data-v=' + mode + ']').click();
-            if (document.querySelector('#esp-list .esp-card[data-name]:not([data-kind="finals"])')) throw Error('지역 결승 외 공식 시트가 대회 목록에 표시됨');
+            if (document.querySelector('#esp-list .esp-card[data-name]:not([data-kind="finals"]):not([data-kind="tpc"])')) throw Error('지역 결승·프로 서킷 외 공식 시트가 대회 목록에 표시됨');
             const list = [...document.querySelectorAll('#esp-list .ev-card')];
             if (new Set(list.map(c => c.dataset.evid)).size !== list.length) throw Error('중복 대회');
             list.forEach(c => { ids.add(c.dataset.evid); cards.set(c.dataset.evid, c.dataset.tier); });
           }
           counts[r || 'ALL'] = ids.size;
         }
-        const badTiers = [...cards.values()].filter(t => t !== 'S');
+        const badTiers = [...cards.values()].filter(t => !['S', 'A'].includes(t));
         const vegas = () => document.querySelector('#esp-list .ev-card[data-evid="vegas-open-2026"] .ev-head');
         if (!vegas()) document.querySelector('#esp-view [data-v=records]').click();
         const vg = vegas();
@@ -1212,6 +1212,54 @@ function fresh(file, key, hours) {
     if (!n) fail('상징 탭: 상징 목록이 비어 있음');
     await pg.close();
   });
+  // 챔피언 상세가 버튼 없이 갱신되고, 복귀 시 만료된 통계만 다시 받는지 확인
+  task(['units', 'items'], async () => {
+    const pg = await b.newPage({ viewport: { width: 320, height: 348 }, reducedMotion: 'reduce' });
+    const db = JSON.parse(fs.readFileSync(path.join(SITE, 'db.json')));
+    const name = db.units['라칸'] ? '라칸' : Object.keys(db.units).find(n => db.units[n].api);
+    const codes = Object.keys(db.names.i).filter(k => db.info.i[db.names.i[k]]?.g === '조합템').slice(0, 3);
+    const places = [0, 50, 0, 0, 0, 0, 0, 0];
+    const detail = {
+      levels: [{ lvl_items: ['1', '0'], places: [0, 0, 0, 50, 0, 0, 0, 0] }, { lvl_items: ['2', '3'], places }],
+      items: codes.map(itemName => ({ itemName, places })), builds: [{ buildNames: codes.join('|'), places }],
+      item_games: [{ count: 1000 }], build_games: [{ count: 1000 }]
+    };
+    let calls = 0;
+    await pg.addInitScript(() => {
+      window.LolcheApp = { version: () => 'qa', canOverlay: () => true, hidePanel() {}, copy() {} };
+      const now = Date.now;
+      window.shiftMs = 0;
+      Date.now = () => now() + window.shiftMs;
+    });
+    await pg.route('**/*', r => {
+      const url = new URL(r.request().url());
+      if (url.hostname !== 'lolche.local') return r.abort();
+      if (url.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (url.pathname === '/proxy') return r.fulfill({ json: /\/unit_detail\?/.test(url.searchParams.get('u')) && ++calls === 1 ? detail : {} });
+      const file = path.join(SITE, decodeURIComponent(url.pathname));
+      return fs.existsSync(file) ? r.fulfill({ path: file }) : r.abort();
+    });
+    try {
+      await pg.goto('https://lolche.local/index.html?overlay=1#units');
+      const row = pg.locator('.un-row').filter({ hasText: name }).first();
+      const before = await row.innerText();
+      await row.click();
+      const sheet = pg.locator('#sheet .ust-wrap');
+      await sheet.locator('.ust-src').filter({ hasText: '100판' }).waitFor();
+      const txt = await sheet.innerText();
+      if (!txt.includes('3.00') || !txt.includes('2.00') || txt.includes('NaN') ||
+          await sheet.locator('.ust-st').count() !== 2 || !(await sheet.locator('.ust-pairs .ust-row').count()))
+        fail('챔피언 상세 자동 갱신 후 평균·삼신기·성급·2템 조합 확인 필요');
+      if (await row.innerText() !== before) fail('챔피언 상세 통계가 목록을 덮어씀');
+      await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await pg.waitForTimeout(200);
+      if (calls !== 1) fail('캐시 만료 전 챔피언 통계 중복 요청');
+      await pg.evaluate(() => { window.shiftMs += 16 * 60000; document.dispatchEvent(new Event('visibilitychange')); });
+      await sheet.locator('.ust-src').filter({ hasText: '갱신 실패' }).waitFor();
+      if (calls !== 2 || !(await sheet.innerText()).includes('100판')) fail('복귀 후 통신 실패 시 직전 통계 유지 실패');
+    } finally { await pg.close(); }
+  });
+
   // 친구 순서 (2026-12-04 사용자: "다 언랭이면 판수순, 랭겜 한 판도 안 했어도 일반 판수순, 랭크 생기면 랭크 값만"): 가짜 롤체지지 응답
   task(['friends'], async () => {
     const D0 = Date.parse(new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10) + 'T00:00:00+09:00');  // 오늘 0시(KST)

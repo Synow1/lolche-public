@@ -464,6 +464,7 @@
     try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
     if (id === "esports") setTimeout(function () { apacLiveIfDue(false); lvIfDue(false); vegasPoll(false); }, 0);
     if (id === "dc") setTimeout(dcStart, 0);
+    if (STATS_TABS.indexOf(id) >= 0) setTimeout(statsAutoRefresh, 0);
     if (id === "rank") setTimeout(function () { rkRefresh(false); }, 0);
     if (id === "meta" || id === "home") setTimeout(metaAutoRefresh, 0);
     if (id === "friends") setTimeout(function () { frSyncAll(false); }, 0);

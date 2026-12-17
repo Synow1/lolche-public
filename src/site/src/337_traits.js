@@ -85,6 +85,7 @@
   }
   function trRefresh(btn) {
     if (!DB || !LIVE) return;
+    btn._attempt = Date.now();
     btn.disabled = true; btn.textContent = "불러오는 중";
     var url = DB.pbe
       ? "https://api-hc.metatft.com/tft-stat-api/traits?queue=PBE&patch=current&days=3"
@@ -94,6 +95,7 @@
       if (!res || !res.length) throw new Error("empty");
       var map = {};
       res.forEach(function (x) { if (x.trait && x.places && x.places.length >= 8) map[x.trait] = x.places.slice(0, 8); });
+      if (!trRowsAll().some(function (row) { return map[row.k]; })) throw new Error("empty traits");
       var tot = (r.games || []).reduce(function (a, x) { return a + (x.count || 0); }, 0) || (DB.traits && DB.traits.games) || 1;
       var L = { at: Date.now(), pbe: !!DB.pbe, g: tot, r: map };
       try { localStorage.setItem(TR_LIVE, JSON.stringify(L)); } catch (e) {}
@@ -458,16 +460,19 @@
         }
       };
 
-      if (TR_DET_CACHE[pickKey]) {
-        renderDet(TR_DET_CACHE[pickKey]);
-      } else {
+      var entry = TR_DET_CACHE[pickKey] || (TR_DET_CACHE[pickKey] = {});
+      detSlot._refreshStats = function () {
         var detUrl = "https://api-hc.metatft.com/tft-stat-api/trait_detail?trait=" + encodeURIComponent(pickKey)
           + "&queue=" + (DB.pbe ? "PBE" : "1100") + "&patch=current&days=3"
           + (DB.pbe ? "" : "&rank=EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER&permit_filter_adjustment=true");
-        viaApp(detUrl).then(function (d) {
-          if (d && d.overall) { TR_DET_CACHE[pickKey] = d; renderDet(d); }
-        }).catch(function () {});
-      }
+        var pending = requestStats(entry, detUrl, function (d) { return d && d.overall && d.overall.length ? d : null; });
+        if (pending) pending.then(function () { renderDet(entry.value); });
+      };
+      setTimeout(function () {
+        if (!detSlot.isConnected) return;
+        renderDet(entry.value);
+        if (!document.hidden) detSlot._refreshStats();
+      }, 0);
     }
 
     return wrap;

@@ -1057,6 +1057,19 @@
   var ITEMS = null, IT_KEY = "tft-guide-items", itGrp = "조합템";
   var RANK_LABEL = { emer: "에메+", all: "플래+", low: "플래 미만", dia: "다이아+", top: "마스터+" };
   function itCls(v, base, lowGood) { return v == null ? "" : lowGood ? (v <= base - 0.1 ? "good" : v >= base + 0.1 ? "bad" : "") : ""; }
+  function itRefreshUnit(force) {
+    if (!LIVE || !DB || current !== "items" || document.hidden) return;
+    var name = document.getElementById("it-q").value.trim(), unit = DB.units[name];
+    if (!unit || !unit.api) return;
+    var entry = unEntry(unit), pending = unRequestDetail(unit, entry, force);
+    if (pending && entry.itemRequest !== pending) {
+      entry.itemRequest = pending;
+      pending.then(function () {
+        entry.itemRequest = null;
+        if (current === "items" && document.getElementById("it-q").value.trim() === name) itList();
+      });
+    }
+  }
   function itList() {
     var box = document.getElementById("it-rows"); if (!ITEMS || !DB) return;
     var rank = document.getElementById("it-rank").value, sort = document.getElementById("it-sort").value;
@@ -1067,7 +1080,13 @@
     });
     // 챔피언 이름을 정확히 치면 그 챔피언이 들었을 때 성적으로 (MetaTFT 유닛 필터처럼, 다이아+)
     var unit = q && DB.units[q] ? q : null;
-    if (unit) rows = rows.map(function (r) {
+    var detail = unit && unEntry(DB.units[unit]).value;
+    if (detail) {
+      rows = detail.allItems.filter(function (r) { return (DB.info.i[r[0]] || {}).g === itGrp; }).map(function (r) {
+        var x = r[1];
+        return { n: r[0], cnt: x.n, avg: x.avg, top4: x.top4, win: x.win, g: "X", sc: -x.avg, us: [], unit: true };
+      });
+    } else if (unit) rows = rows.map(function (r) {
       var u = r.us.filter(function (x) { return x[0] === unit; })[0];
       return u ? { n: r.n, cnt: u[1], avg: u[2], top4: u[3], win: u[4], g: "X", sc: -u[2], us: [u], unit: true } : null;
     }).filter(Boolean);
@@ -1098,7 +1117,10 @@
     });
     if (!rows.length) box.appendChild(el("p", "empty", "맞는 템이 없어요"));
     document.getElementById("it-note").textContent = unit ? unit + " 착용 · " + (ITEMS && ITEMS.pbe ? "19시즌 PBE · 출처 MetaTFT" : "다이아+ · 출처 tactics.tools") : "";
-    itUpdLabel(rank, games);
+    if (detail) document.getElementById("it-note").textContent = unit + " 착용 · " + detail.rank + " · MetaTFT";
+    var entry = detail && unEntry(DB.units[unit]);
+    itUpdLabel(rank, games, detail ? detail.rank + " · 최근 3일 " + detail.base.n.toLocaleString() + "판\n" +
+      updAt(entry.at) + " · " + (entry.failed ? "갱신 실패" : ago(entry.at)) + " · MetaTFT" : null);
     try { localStorage.setItem(IT_KEY, JSON.stringify({ g: itGrp, r: rank, s: sort })); } catch (e) {}
   }
   // 아이템 탭 맨 위: 기준·판수·업데이트 시각 + 새로고침
@@ -1119,6 +1141,7 @@
     if (!L || !ITEMS || !DB) return;
     if (L.pbe !== !!ITEMS.pbe) return;
     if (L.at <= Date.parse(ITEMS.updated)) return;  // 앱 데이터가 더 새로우면 그대로
+    var applied = false;
     Object.keys(L.t).forEach(function (k) {
       var x = L.t[k], rows = {};
       (x.r || []).forEach(function (r) {
@@ -1127,11 +1150,13 @@
         var avg = r[1].reduce(function (a, c, i) { return a + c * (i + 1); }, 0) / n, gr = itGrade(g, avg, n / x.g);
         rows[name] = [n, Math.round(avg * 100) / 100, Math.round(100 * (r[1][0] + r[1][1] + r[1][2] + r[1][3]) / n), Math.round(1000 * r[1][0] / n) / 10, gr[0], gr[1]];
       });
-      if (Object.keys(rows).length > 50) ITEMS.tiers[k] = { games: x.g, items: rows };
+      if (Object.keys(rows).length > 50) { ITEMS.tiers[k] = { games: x.g, items: rows }; applied = true; }
     });
-    ITEMS.liveAt = L.at;
+    if (applied) ITEMS.liveAt = L.at;
+    return applied;
   }
   function itRefresh(btn) {
+    btn._attempt = Date.now();
     btn.disabled = true; btn.textContent = "불러오는 중";
     var req = ITEMS && ITEMS.pbe
       ? viaApp("https://api-hc.metatft.com/tft-stat-api/items_matches?queue=PBE&patch=current&days=3").then(function (d) {
@@ -1151,8 +1176,9 @@
           });
         })();
     req.then(function (L) {
+      if (!itApplyLive(L)) throw new Error("empty items");
       try { localStorage.setItem(IT_LIVE, JSON.stringify(L)); } catch (e) {}
-      itApplyLive(L); itList();
+      itList();
     }).catch(function () { itUpdLabel(null, null, "불러오지 못했어요. 다시 시도해 주세요"); })
       .then(function () { btn.disabled = false; btn.textContent = "새로고침"; });
   }
@@ -1160,7 +1186,7 @@
     ITEMS = d; setTimeout(embInit, 0);
     try { itApplyLive(JSON.parse(localStorage.getItem(IT_LIVE) || "null")); } catch (e) {}
     var ib = document.getElementById("it-upd-btn");
-    if (LIVE && !ib.dataset.on) { ib.dataset.on = 1; ib.hidden = false; ib.addEventListener("click", function () { itRefresh(ib); }); }
+    if (LIVE && !ib.dataset.on) { ib.dataset.on = 1; ib.hidden = false; ib.addEventListener("click", function () { itRefresh(ib); itRefreshUnit(true); }); }
     var saved = {}; try { saved = JSON.parse(localStorage.getItem(IT_KEY) || "{}") || {}; } catch (e) {}
     if (saved.g) itGrp = saved.g;
     var rk = document.getElementById("it-rank"), so = document.getElementById("it-sort");
@@ -1173,7 +1199,7 @@
     rk.addEventListener("change", itList); so.addEventListener("change", itList);
     pickify(rk); pickify(so);
     if (ITEMS.pbe && rk.parentNode && rk.parentNode.classList.contains("dd")) rk.parentNode.hidden = true;  // PBE 통계엔 티어 구분이 없음
-    document.getElementById("it-q").addEventListener("input", itList);
+    document.getElementById("it-q").addEventListener("input", function () { itList(); itRefreshUnit(); });
     document.querySelectorAll("#it-seg button").forEach(function (b) {
       b.addEventListener("click", function () {
         document.querySelectorAll("#it-seg button").forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
@@ -1181,6 +1207,7 @@
       });
     });
     itList();
+    statsAutoRefresh();
   }
 
   var DIFF = { 1: "쉬움", 2: "보통", 3: "어려움", 4: "매우 어려움" };  // MetaTFT 프로 가이드 난이도

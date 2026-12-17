@@ -328,12 +328,30 @@
   function tbLoad(names) { tbUnits = names.filter(function (n) { return DB.units[n]; }).slice(0, 10); tbSave(); tbRender(); goTab("builder"); }
 
   /* ---- 증강 티어 목록: 증강 고를 때 이름 쳐서 바로 찾기 ---- */
-  var agRar = "";
+  var agRar = "", agEntry = {};
+  function agAutoRefresh() {
+    var names = DB.names.a;
+    if (!names || agEntry.pending) return;
+    var pending = requestStats(agEntry, "https://api-hc.metatft.com/tft-stat-api/augments_tiers" + (DB.pbe ? "?queue=PBE" : ""), function (data) {
+      if (data.tft_set !== SET_ID) return null;
+      var tiers = {};
+      data.content.content.tierList.forEach(function (group) {
+        if (!/^[SABCD]$/.test(group.label)) return;
+        group.content.forEach(function (a) {
+          if (names[a.id] && DB.info.a[names[a.id]]) tiers[names[a.id]] = group.label;
+        });
+      });
+      if (!Object.keys(tiers).length) return null;
+      Object.keys(tiers).forEach(function (name) { DB.info.a[name].t = tiers[name]; });
+      return Number(data.updated) || Date.now();
+    });
+    if (pending) pending.then(function () { agList(); agCmpRender(); });
+  }
   function agList() {
     var box = document.getElementById("ag-list"), q = document.getElementById("ag-q").value.trim();
     box.innerHTML = "";
-    var au = document.getElementById("ag-upd-t"), dat = Date.parse(DB.updated);
-    if (au && dat) au.textContent = "증강 티어 " + updAt(DB.updated) + " · " + ago(dat) + " · MetaTFT";
+    var au = document.getElementById("ag-upd-t"), dat = agEntry.value || Date.parse(DB.updated);
+    if (au && dat) au.textContent = "증강 티어 " + updAt(dat) + " · " + ago(dat) + " · MetaTFT";
     var groups = {};
     Object.keys(DB.info.a).forEach(function (n) {
       var a = DB.info.a[n];
