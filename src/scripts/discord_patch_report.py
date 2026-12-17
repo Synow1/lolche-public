@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """TFT 본섭 패치 노트(정규·B/C) & PBE 변경 감지 디스코드 자동 리포트.
 
-두 가지 소스를 추적해 변경이 감지되면 다크 에디토리얼 2x PNG 요약 카드를 생성·전송한다:
+두 가지 소스를 추적해 변경이 감지되면 요약 PNG 한 장과 상세 PDF를 메시지 하나로 보낸다.
 1. 본섭 패치 (정규 · B/C 추가 패치): 롤체지지 공개 패치노트 API (tft.dakgg.io/api/v1/patch-notes)
 2. PBE 변경 감지 (다음 패치 예고): MetaTFT 한국어 PBE 원문 (TFTSet{N}_pbe_ko_kr.json) 빌드별 증분 diff
 
@@ -12,7 +12,7 @@
     # 변경 여부만 빠르게 확인 (exit 0 = 변경 있음, exit 10 = 변경 없음; CI fast-path)
     python3 scripts/discord_patch_report.py --mode auto --check-only
 
-    # 시안 미리보기 (디스코드 전송 없이 PNG만 생성)
+    # 시안 미리보기 (디스코드 전송 없이 PNG와 PDF만 생성)
     python3 scripts/discord_patch_report.py --mode live --live-id 588 --dry-run --no-save --out-dir /tmp/patch_preview
     python3 scripts/discord_patch_report.py --mode pbe-demo --dry-run --no-save --out-dir /tmp/patch_preview
 
@@ -247,6 +247,10 @@ def parse_nums(text):
 def infer_line_dir(line):
     """'항목: A → B' 한 줄에서 buff / nerf / adjust / neutral 추론."""
     if not ARROW_RE.search(line):
+        if "제공하지 않습니다" in line or "지급하지 않습니다" in line:
+            return "nerf"
+        if "필요합니다" in line or "달성 조건" in line:
+            return "adjust"
         if any(k in line for k in ("상향", "증가", "강화", "완화", "추가되었습니다")):
             return "buff"
         if any(k in line for k in ("하향", "감소", "약화", "삭제")):
@@ -256,6 +260,17 @@ def infer_line_dir(line):
     parts = ARROW_RE.split(line, maxsplit=1)
     left_full, right_full = parts[0].strip(), parts[1].strip()
     label = left_full.rsplit(":", 1)[0] if ":" in left_full else left_full
+
+    if "제공 라운드" in label:
+        return "adjust"
+
+    # 범위는 양 끝을 비교한다. 0~18% → 0~24%에서 18과 0을 비교하지 않는다.
+    interval = r"(\d+(?:\.\d+)?)%?\s*~\s*(\d+(?:\.\d+)?)%?"
+    before = re.search(interval + "$", left_full)
+    after = re.match(interval, right_full)
+    if before and after:
+        left_full = "/".join(before.groups())
+        right_full = "/".join(after.groups())
 
     # 화살표 바로 앞 숫자 묶음(마지막)과 바로 뒤 숫자 묶음(첫 번째)만 추출해 (4), 0.35 같은 문맥 숫자 혼입 차단
     m_l = list(NUM_SEQ_RE.finditer(left_full))
@@ -270,7 +285,7 @@ def infer_line_dir(line):
             return "adjust"
 
     # 특수 케이스: 시작 마나/최대 마나: 40/180 → 50/180
-    if "마나" in label and "/" in left_val and "/" in right_val:
+    if "마나" in label and not (before and after) and "/" in left_val and "/" in right_val:
         ln = parse_nums(left_val)
         rn = parse_nums(right_val)
         if len(ln) == 2 and len(rn) == 2:
@@ -474,7 +489,22 @@ def parse_live_patch_content(content, reg, only_sections=None):
         # 계층형('엔티티' + '- 상세')인지 인라인형인지 판별하며 순회
         cur_ent = None
         sub_prefix = ""
+        mixed_cat = None
+        star = ""
         for i, ln in enumerate(descs):
+            if cat == "증강" and ln in ("신규 증강", "프리즘 퀘스트", "챔피언 증강", "증강"):
+                cur_ent = None
+                sub_prefix = ""
+                continue
+            if cat == "MIXED":
+                # 소규모 변경은 증강과 챔피언이 한 섹션에 섞여 있고 성급도 소제목에만 나온다.
+                tier = re.fullmatch(r"\d+단계(?: (\d+성))?(?: 유닛)?", ln)
+                if tier or ln in ("챔피언", "증강", "문장 및 왕관 증강", "아이템", "시너지"):
+                    mixed_cat = "챔피언" if tier else "증강" if ln.endswith("증강") else ln
+                    star = tier.group(1) if tier else ""
+                    cur_ent = None
+                    sub_prefix = ""
+                    continue
             if ln.startswith("-") or ln.startswith("•"):
                 body = normalize_arrow_line(ln.lstrip("-• ").strip())
                 if not body:
@@ -486,7 +516,11 @@ def parse_live_patch_content(content, reg, only_sections=None):
                 if sub_prefix:
                     body = f"[{sub_prefix}] {body}"
                 if cur_ent:
-                    target_cat = cat if cat != "MIXED" else "챔피언"
+                    target_cat = cat
+                    if cat == "MIXED":
+                        target_cat = mixed_cat or next((c for n, c in reg["all_names"] if n == cur_ent), "기타")
+                        if star:
+                            body = f"[{star}] {body}"
                     add_entry(target_cat, cur_ent, body)
                 else:
                     ent, det, tcat = split_inline_entity(body, reg, cat)
@@ -1091,90 +1125,113 @@ def build_pbe_payload(release, sections, baseline_note=None):
 # 페이지 분할 (긴 패치도 디스코드에서 선명하게 보이도록 균형 분할)
 # ---------------------------------------------------------------------------
 
+def group_changes(sections):
+    """대상별 변경 내역은 함께 유지하고 방향 → 종류 순으로 정렬한다."""
+    groups = {key: [] for key in ("buff", "nerf", "adjust", "roster")}
+    fixes = []
+    for sec in sections:
+        if sec.get("compact"):
+            fixes.append(sec)
+            continue
+        buckets = {}
+        for item in sec["items"]:
+            direction = item.get("dir")
+            if sec["title"] == "신규·삭제":
+                direction = "roster"
+            elif direction not in ("buff", "nerf"):
+                direction = "adjust"
+            buckets.setdefault(direction, []).append(item)
+        for direction, items in buckets.items():
+            groups[direction].append({**sec, "group": direction, "items": items})
+    order = {"챔피언": 0, "시너지": 1, "아이템": 2, "증강": 3}
+    return [s for group in groups.values() for s in sorted(group, key=lambda s: order.get(s["title"], 4))] + fixes
+
+
 def paginate_payload(payload, max_weight=34):
     """카드 1장이 너무 세로로 길어지거나 마지막 장이 지나치게 비지 않게 균형 분할."""
-    sections = payload.get("sections") or []
+    sections = group_changes(payload.get("sections") or [])
     if not sections:
         return []
-
-    # 전체 패치 기준 상향/하향/조정 집계 (다중 페이지 헤더 일관성 유지)
-    cnt_up = cnt_dn = cnt_ad = cnt_tot = 0
-    for s in sections:
-        if s.get("compact"):
-            continue
-        for it in s.get("items") or []:
-            cnt_tot += 1
-            if it.get("dir") == "buff":
-                cnt_up += 1
-            elif it.get("dir") == "nerf":
-                cnt_dn += 1
-            else:
-                cnt_ad += 1
-    summary_counts = {"up": cnt_up, "dn": cnt_dn, "ad": cnt_ad, "total": cnt_tot}
 
     def item_weight(it, compact=False):
         if compact:
             return 0.65
         return 0.85 + 0.65 * max(1, len(it.get("lines") or []))
 
-    total_w = sum(
-        1.3 + sum(item_weight(it, s.get("compact")) for it in s["items"])
-        for s in sections
-    )
-    if total_w <= max_weight * 1.12:
-        p = dict(payload)
-        p["summary_counts"] = summary_counts
-        p["page"] = 1
-        p["total_pages"] = 1
-        return [p]
-
+    # 큰 패치는 방향이 바뀔 때 새 장을 쓰고, 짧은 추가 패치는 한 장에 담는다.
     import math
-    n_pages = max(2, math.ceil(total_w / max_weight))
-    target_w = (total_w / n_pages) * 1.06
+    from itertools import groupby
+
+    def weight(sec):
+        return 1.3 + sum(item_weight(it, sec.get("compact")) for it in sec["items"])
+
+    limit = max_weight * 1.18
+    batches = []
+    for _, group in groupby(sections, key=lambda s: s.get("group")):
+        group = list(group)
+        size = sum(map(weight, group))
+        if batches and (sum(map(weight, batches[-1])) + size <= limit or size < max_weight * 0.35):
+            batches[-1].extend(group)
+        else:
+            batches.append(group)
 
     pages = []
-    cur_secs = []
-    cur_w = 0.0
-
-    for sec in sections:
-        compact = bool(sec.get("compact"))
-        sec_hdr_w = 1.3
-        items = sec["items"]
-        idx = 0
-        while idx < len(items):
-            if cur_secs and len(pages) + 1 < n_pages and cur_w + sec_hdr_w + item_weight(items[idx], compact) > target_w:
-                pages.append(cur_secs)
-                cur_secs = []
-                cur_w = 0.0
-
-            chunk = []
-            cur_w += sec_hdr_w
-            while idx < len(items):
-                iw = item_weight(items[idx], compact)
-                if chunk and len(pages) + 1 < n_pages and cur_w + iw > target_w:
-                    break
-                chunk.append(items[idx])
-                cur_w += iw
-                idx += 1
-
-            sec_copy = {
-                "title": sec["title"] + (" (계속)" if idx > len(chunk) and chunk[0] != items[0] else ""),
-                "compact": compact,
-                "items": chunk,
-            }
-            if idx == len(items) and sec.get("extra_count"):
-                sec_copy["extra_count"] = sec["extra_count"]
-            cur_secs.append(sec_copy)
-
-    if cur_secs:
-        pages.append(cur_secs)
+    for batch in batches:
+        remaining = sum(map(weight, batch))
+        page = []
+        used = 0
+        for sec in batch:
+            compact = bool(sec.get("compact"))
+            items = sec["items"]
+            start = 0
+            while start < len(items):
+                rest = 1.3 + sum(item_weight(it, compact) for it in items[start:])
+                # 같은 종류를 되도록 통째로 넘겨 마지막 한두 행만 다음 장에 남기지 않는다.
+                if page and used + rest > limit and (rest <= limit or used >= max_weight * 0.7):
+                    pages.append(page)
+                    remaining -= used
+                    page, used = [], 0
+                end = start
+                if used + rest <= limit:
+                    end = len(items)
+                    used += rest
+                else:
+                    target = remaining / max(1, math.ceil(remaining / max_weight))
+                    used += 1.3
+                    while end < len(items):
+                        w = item_weight(items[end], compact)
+                        if end > start and used + w > target:
+                            break
+                        used += w
+                        end += 1
+                part = {**sec, "items": items[start:end]}
+                if start:
+                    part["title"] += " (계속)"
+                if end < len(items):
+                    part.pop("extra_count", None)
+                page.append(part)
+                start = end
+                if start < len(items):
+                    pages.append(page)
+                    remaining += 1.3 - used
+                    page, used = [], 0
+        if page:
+            pages.append(page)
 
     out = []
     tot = len(pages)
+    # 실제 분할이 끝난 후 목차를 계산해 모든 카드에서 원하는 장을 바로 찾게 한다.
+    index = {}
+    for pi, secs in enumerate(pages, 1):
+        for sec in secs:
+            key = sec.get("group", "fix")
+            entry = index.setdefault(key, {"count": 0, "first": pi, "last": pi})
+            entry["count"] += len(sec["items"]) + sec.get("extra_count", 0)
+            entry["last"] = pi
     for pi, secs in enumerate(pages, 1):
         p = dict(payload)
         p["sections"] = secs
-        p["summary_counts"] = summary_counts
+        p["group_index"] = index
         p["page"] = pi
         p["total_pages"] = tot
         out.append(p)
@@ -1185,60 +1242,149 @@ def paginate_payload(payload, max_weight=34):
 # 렌더링 & 웹후크 전송
 # ---------------------------------------------------------------------------
 
+def patch_brief(payload):
+    """한 화면에 담을 변경. 본섭 공략의 덱 이름은 노출 순서에만 사용한다."""
+    items = [(s["title"], it) for s in payload["sections"] if not s.get("compact") for it in s["items"]]
+    by_name = {it["name"]: it for _, it in items}
+    # 19.2 정규 공지용 편집본. 추가 패치나 원문 수치가 바뀐 경우에는 자동 요약으로 돌아간다.
+    if payload.get("kind") == "live" and payload.get("title") == "TFT 19.2 패치 노트" and payload.get("badge") == "본섭 패치":
+        checks = {
+            "애쉬": ["적중 시 효과 계수: 60% → 45%"],
+            "그레이브즈": ["적중 시 효과 계수: 60% → 40%"],
+            "케일": ["스킬 지속시간: 4초 → 4.5초"],
+            "징크스": ["미사일당 피해량: 공격력 43/65 → 공격력 45/68"],
+            "잭스": ["EDM 레이저 피해량: 주문력 50/75/115 → 주문력 42/63/100"],
+            "클래식": ["체력 회복량: 10% → 8%", "피해 증폭: 35% → 38%"],
+            "별의 힘": ["일시적으로 비활성화되었습니다. 19.3 패치에서 개편될 예정입니다."],
+        }
+        if all(any(phrase in ln["text"] for ln in by_name.get(n, {}).get("lines", []))
+               for n, phrases in checks.items() for phrase in phrases):
+            return {
+                "headline": "애쉬·그레이브즈, 적중 효과 하향",
+                "lead": "스킬로 쏘는 화살과 탄환의 적중 시 효과 계수가 애쉬는 60% → 45%, 그레이브즈는 60% → 40%로 줄어요.",
+                "rows": [
+                    {"group": key, "icon": by_name[name]["icon"], "name": label, "text": text}
+                    for key, name, label, text in [
+                        ("buff", "케일", "신속타격대·펜타킬 케일", "스킬 지속시간 4초 → 4.5초"),
+                        ("buff", "징크스", "재즈·Ionic Spark 징크스", "2성 미사일 한 발당 공격력 계수 65 → 68"),
+                        ("nerf", "잭스", "경호대 잭스", "3성 EDM 레이저 주문력 계수 115 → 100"),
+                        ("adjust", "클래식", "클래식", "4명은 회복량 10% → 8%, 6명은 피해 증폭 35% → 38%"),
+                        ("adjust", "별의 힘", "별의 힘", "19.3 개편 전까지 증강 선택지에서 빠져요."),
+                    ]
+                ],
+            }
+
+    # 자동 공지에는 원문에 없는 승률·순위 예측을 넣지 않는다. 수치가 없는 설명 조각은 이름만 요약한다.
+    meta_file = ROOT / "site" / "meta.json"
+    decks = json.loads(meta_file.read_text("utf-8"))["decks"] if meta_file.exists() else []
+
+    def usable(line):
+        left, arrow, right = line.partition(" → ")
+        return arrow and re.search(r"\d", left.split(":")[-1]) and re.search(r"\d", right)
+
+    rows = []
+    for cat, it in items:
+        name = it["name"]
+        lines = [ln["text"] for ln in it["lines"]]
+        group = it.get("dir")
+        if cat == "신규·삭제":
+            group = "roster"
+        elif group not in ("buff", "nerf"):
+            group = "adjust"
+        numeric = [ln for ln in lines if usable(ln) and len(ln) <= 60]
+        mixed = {ln["dir"] for ln in it["lines"]} >= {"buff", "nerf"}
+        text = next((ln for ln in lines if "비활성화" in ln and len(ln) <= 60), "")
+        if not text and mixed:
+            pair = [next((ln["text"] for ln in it["lines"] if ln["dir"] == direction
+                          and len(ln["text"]) <= 38), "") for direction in ("buff", "nerf")]
+            text = " · ".join(pair) if all(pair) else "상향과 하향이 함께 적용돼요."
+        if not text and numeric:
+            text = numeric[0]
+        if not text and payload["kind"] == "live":
+            text = next((ln for ln in lines if len(ln) <= 58 and ln.endswith(("다.", "삭제", "제거"))), "")
+        if not text:
+            if group == "roster":
+                text = "신규 증강" if it.get("dir") == "buff" else "증강 삭제"
+            else:
+                text = f"{cat} 설명 변경"
+                group = "adjust"
+        # 대표 덱의 캐리와 특성, 명확한 수치 변화, 일시 비활성화를 우선한다.
+        related = [d for d in decks if cat in ("챔피언", "시너지") and f" {name} " in (" " + d["name"] + " ")
+                   and (cat == "시너지" or any(b.get("u") == name for b in d["board"]))]
+        popular = max(related, key=lambda d: d.get("n", 0), default=None)
+        priority = (int("비활성화" in text), bool(numeric), not text.startswith("[3성]"),
+                    bool(popular), (popular or {}).get("n", 0), cat in ("챔피언", "시너지"))
+        label = popular["name"] if popular and numeric and cat == "챔피언" and len(popular["name"]) <= 18 else name
+        rows.append((priority, {"group": group, "name": label, "icon": it.get("icon"), "text": text}))
+    ranked = [r for _, r in sorted(rows, key=lambda pair: pair[0], reverse=True)]
+    order = ["buff", "nerf", "adjust", "roster"]
+    # 1차로 방향마다 한 항목씩 확보하고 남은 자리를 채운다.
+    chosen = []
+    for row in ranked:
+        if not any(r["group"] == row["group"] for r in chosen):
+            chosen.append(row)
+    chosen += [r for r in ranked if r not in chosen][:5 - len(chosen)]
+    chosen.sort(key=lambda row: order.index(row["group"]))
+    if not chosen:
+        bugs = [i["lines"][0]["text"] for s in payload["sections"] for i in s["items"]]
+        return {"headline": "버그 수정", "lead": "", "rows": [
+            {"group": "fix", "name": "버그 수정", "text": text if len(text) <= 90 else text[:89] + "…"} for text in bugs[:3]]}
+    labels = {"buff": "상향", "nerf": "하향", "adjust": "조정", "roster": "신규·삭제"}
+    top = ranked[0]
+    other = next((r for r in ranked if r["group"] != top["group"]), None)
+    headline = f"{top['name']} {labels[top['group']]}"
+    if other:
+        headline += f" · {other['name']} {labels[other['group']]}"
+    if all(r["text"].endswith("설명 변경") for r in ranked):
+        headline = "설명 변경 · 수치 비교 불가"
+        chosen = [{"group": "adjust", "name": cat, "text": " · ".join(
+            it["name"] for c, it in items if c == cat
+        )} for cat in dict.fromkeys(c for c, _ in items)]
+        for row in chosen:
+            if len(row["text"]) > 60:
+                row["text"] = row["text"][:55].rsplit(" · ", 1)[0] + " 등"
+        chosen = chosen[:5]
+    return {"headline": headline, "lead": "", "rows": chosen}
+
+
 def render_patch_cards(payload, out_dir, prefix):
     pages = paginate_payload(payload)
     if not pages:
         return []
     out_dir.mkdir(parents=True, exist_ok=True)
-    rendered = []
-    for p in pages:
-        suffix = f"_{p['page']}of{p['total_pages']}" if p["total_pages"] > 1 else ""
-        payload_path = out_dir / f"{prefix}{suffix}_payload.json"
-        png_path = out_dir / f"{prefix}{suffix}.png"
-        payload_path.write_text(json.dumps(p, ensure_ascii=False, indent=2), "utf-8")
-        subprocess.run(
-            ["node", str(ROOT / "scripts" / "render_patch_card.js"), str(payload_path), str(png_path)],
-            check=True,
-        )
-        rendered.append(png_path)
-    return rendered
+    src = out_dir / f"{prefix}_payload.json"
+    png = out_dir / f"{prefix}_brief.png"
+    pdf = out_dir / f"{prefix}_details.pdf"
+    src.write_text(json.dumps({"brief": patch_brief(payload), "pages": pages}, ensure_ascii=False), "utf-8")
+    subprocess.run(["node", str(ROOT / "scripts" / "render_patch_card.js"), str(src), str(png), str(pdf)], check=True)
+    return [png, pdf]
 
 
-def post_discord_images(webhook_url, images):
-    """이미지 단독 1장씩 전송 (콜라주 잘림 방지, 텍스트 없음)."""
-    boundary = f"----LolchePatch{int(time.time() * 1000)}"
-    statuses = []
-    for idx, img_path in enumerate(images):
-        if idx > 0:
-            time.sleep(0.8)
-        body = bytearray()
-        payload_json = json.dumps({"content": ""}, ensure_ascii=False)
+def post_discord_report(webhook_url, files):
+    """패치당 메시지 하나. 요약 이미지만 바로 보이고 상세 PDF는 필요할 때 연다."""
+    boundary = f"----LolchePatch{time.time_ns()}"
+    body = bytearray()
+    body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="payload_json"\r\n'.encode())
+    body.extend(b'Content-Type: application/json\r\n\r\n')
+    body.extend(json.dumps({"attachments": [
+        {"id": idx, "filename": f.name, "description": "핵심 요약" if f.suffix == ".png" else "상향·하향·조정 상세 내역"}
+        for idx, f in enumerate(files)
+    ]}).encode())
+    body.extend(b"\r\n")
+    for idx, path in enumerate(files):
+        mime = {".png": "image/png", ".pdf": "application/pdf"}[path.suffix]
         body.extend(f"--{boundary}\r\n".encode())
-        body.extend(b'Content-Disposition: form-data; name="payload_json"\r\n')
-        body.extend(b"Content-Type: application/json\r\n\r\n")
-        body.extend(payload_json.encode("utf-8"))
+        body.extend(f'Content-Disposition: form-data; name="files[{idx}]"; filename="{path.name}"\r\n'.encode())
+        body.extend(f"Content-Type: {mime}\r\n\r\n".encode())
+        body.extend(path.read_bytes())
         body.extend(b"\r\n")
-
-        raw = img_path.read_bytes()
-        body.extend(f"--{boundary}\r\n".encode())
-        body.extend(f'Content-Disposition: form-data; name="files[0]"; filename="{img_path.name}"\r\n'.encode())
-        body.extend(b"Content-Type: image/png\r\n\r\n")
-        body.extend(raw)
-        body.extend(b"\r\n")
-        body.extend(f"--{boundary}--\r\n".encode())
-
-        req = urllib.request.Request(
-            webhook_url,
-            data=bytes(body),
-            headers={
-                "Content-Type": f"multipart/form-data; boundary={boundary}",
-                "User-Agent": "LolcheNotePatchBot/1.0",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=30) as r:
-            statuses.append(r.status)
-    return statuses
+    body.extend(f"--{boundary}--\r\n".encode())
+    req = urllib.request.Request(webhook_url, data=bytes(body), headers={
+        "Content-Type": f"multipart/form-data; boundary={boundary}",
+        "User-Agent": "LolcheNotePatchBot/1.0",
+    }, method="POST")
+    with urllib.request.urlopen(req, timeout=30) as response:
+        return response.status
 
 
 # ---------------------------------------------------------------------------
@@ -1276,7 +1422,7 @@ def main():
                     help="변경 여부만 검사 (변경 있음: exit 0, 변경 없음: exit 10)")
     ap.add_argument("--init-baseline", action="store_true",
                     help="현재 최신 본섭 패치 ID와 PBE 스냅샷을 기준선으로만 저장 (전송 안 함)")
-    ap.add_argument("--dry-run", action="store_true", help="디스코드 전송 없이 PNG만 렌더링")
+    ap.add_argument("--dry-run", action="store_true", help="디스코드 전송 없이 PNG와 PDF만 렌더링")
     ap.add_argument("--no-save", action="store_true", help="patch_state.json / pbe_snapshot.json 저장 생략")
     ap.add_argument("--out-dir", default="/tmp/discord-patch", help="PNG 출력 디렉토리")
     args = ap.parse_args()
@@ -1315,9 +1461,9 @@ def main():
         old_snap = extract_pbe_snapshot(live_lk, sn)
         new_snap = extract_pbe_snapshot(pbe_lk, sn)
         sections = diff_pbe_snapshots(old_snap, new_snap, reg)
-        payload = build_pbe_payload(new_snap["release"], sections, baseline_note="19.1 대비 누적")
-        imgs = render_patch_cards(payload, out_dir, "pbe_demo")
-        print(f"PBE DEMO 완료: {len(imgs)}장 -> {[str(p) for p in imgs]}")
+        payload = build_pbe_payload(new_snap["release"], sections, baseline_note="본섭 대비")
+        files = render_patch_cards(payload, out_dir, "pbe_demo")
+        print(f"PBE DEMO 완료: 파일 {len(files)}개 -> {[str(p) for p in files]}")
         return
 
     jobs = []  # list of (prefix, payload, on_success_updater)
@@ -1461,31 +1607,31 @@ def main():
         print("오류: DISCORD_WEBHOOK_URL 환경변수가 없어요 (--dry-run 으로 확인 가능)", file=sys.stderr)
         sys.exit(1)
 
-    all_images = []
+    all_files = []
     for prefix, payload, updater in jobs:
-        imgs = render_patch_cards(payload, out_dir, prefix)
-        print(f"렌더링 완료 ({payload['title']}): {len(imgs)}장")
-        if not args.dry_run and imgs:
-            statuses = post_discord_images(webhook_url, imgs)
-            print(f"디스코드 전송 완료 ({payload['title']}): HTTP {statuses}")
+        files = render_patch_cards(payload, out_dir, prefix)
+        print(f"렌더링 완료 ({payload['title']}): 파일 {len(files)}개")
+        if not args.dry_run and files:
+            status = post_discord_report(webhook_url, files)
+            print(f"디스코드 전송 완료 ({payload['title']}): HTTP {status}")
         updater()
         sent_log = state.get("sent_log") or []
         sent_log.insert(0, {
             "at": now_kst().isoformat(timespec="seconds"),
             "kind": payload["kind"],
             "title": payload["title"],
-            "pages": len(imgs),
+            "pages": 1, "details": "pdf",
             "dry_run": bool(args.dry_run),
         })
         state["sent_log"] = sent_log[:30]
-        all_images.extend(imgs)
+        all_files.extend(files)
 
     if not args.no_save:
         state["updated_kst"] = now_kst().isoformat(timespec="seconds")
         save_state(state)
 
     if args.dry_run:
-        print(f"DRY RUN 완료: {[str(p) for p in all_images]}")
+        print(f"DRY RUN 완료: {[str(p) for p in all_files]}")
 
 
 if __name__ == "__main__":

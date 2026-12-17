@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612162354">
+<meta name="lolche-web" content="202612170020">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -11709,7 +11709,13 @@ body.overlay #lab-nav { padding-block:2px; margin-bottom:0; }
     var L = frLogGet(), today = frDayKey(Date.now());
     frData.forEach(function (f) {
       var e = L[f.id] = L[f.id] || {};
-      (f.d._logs || []).forEach(function (x) { var k = frDayKey(x[0]); if (!e[k] || e[k].s === "log") e[k] = { r: x[1], rk: x[2], s: "log" }; });
+      // 탭을 닫은 뒤 끝난 판까지 지난 날짜의 최종 LP·누적 판수에 반영한다.
+      // 일반 판수는 LP 로그에 없으므로 기존 스냅샷에서 유지한다.
+      (f.d._logs || []).forEach(function (x) {
+        var k = frDayKey(x[0]), saved = e[k];
+        if (k >= today || (saved && saved.rk > x[2])) return;
+        e[k] = Object.assign({}, saved || { s: "log" }, { r: x[1], rk: x[2] });
+      });
       var prevToday = e[today];
       var nmNow = frNormalKnown(f) ? frNormalN(f) : (prevToday && prevToday.nm != null ? prevToday.nm : null);
       e[today] = { r: f.d.ranked.rating_numeric != null ? f.d.ranked.rating_numeric : null, rk: frRankedN(f), nm: nmNow, s: "snap" };
@@ -11733,7 +11739,7 @@ body.overlay #lab-nav { padding-block:2px; margin-bottom:0; }
       if (inD.length) { var rl = Math.max(0, inD[inD.length - 1][2] - befN); o.rk = o.rk != null ? Math.max(o.rk, rl) : rl; }
       else if (o.rk == null && bef.length && lg.some(function (x) { return x[0] >= d1; })) o.rk = 0;
       o.r = k === today && cur != null ? cur : inD.length ? inD[inD.length - 1][1] : null;
-      if (bef.length) o.r0 = bef[bef.length - 1][1];
+      if (bef.length) { o.r0 = bef[bef.length - 1][1]; o.rk0 = befN; }
       return o;
     };
   }
@@ -11761,12 +11767,15 @@ body.overlay #lab-nav { padding-block:2px; margin-bottom:0; }
         prevKs.forEach(function (x) { if (e[x] && e[x].nm != null && (prevNm == null || e[x].nm > prevNm)) prevNm = e[x].nm; });
         var drk = prev ? Math.max(0, (cur.rk || 0) - (prev.rk || 0)) : (cur.s === "log" ? cur.rk || 0 : null);
         var dnm = cur.nm != null && prevNm != null ? Math.max(0, cur.nm - prevNm) : null;
-        var dr = prev && cur.r != null && prev.r != null ? cur.r - prev.r : null;
+        var baseRating = prev && prev.r;
         if (live[id]) {  // 판 시각으로 다시 센다 (저장 기록끼리 빼면 전날 밤 판이 다음 날로 넘어옴)
           var o = live[id](k);
           if (o.rk != null) drk = o.rk;
-          if (o.r != null) { cur = Object.assign({}, cur, { r: o.r }); var r0 = o.r0 != null ? o.r0 : prev && prev.r != null ? prev.r : null; dr = r0 != null ? o.r - r0 : dr; }
+          if (o.r != null) cur = Object.assign({}, cur, { r: o.r });
+          // 당일 LP 로그가 없는 휴식일도 같은 기준으로 비교한다. 더 최근의 저장 기록은 우선한다.
+          if (o.r0 != null && (baseRating == null || o.rk0 > prev.rk)) baseRating = o.r0;
         }
+        var dr = cur.r != null && baseRating != null ? cur.r - baseRating : null;
         if (prev && !drk && !dnm && !dr) return;  // 그날 안 한 친구는 빼기
         if (!prev && drk == null && !(cur.rk || 0) && !(cur.nm || 0)) return;  // 첫 기록인데 판이 하나도 없으면 빼기
         rows.push({ id: id, cur: cur, drk: drk, dnm: dnm, dr: dr });

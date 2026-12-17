@@ -1280,6 +1280,35 @@ function fresh(file, key, hours) {
     const v0 = got.find(x => x.n === 'Vv');
     if (v0 && v0.plays !== '일반 0판') fail(`친구 카드: 시즌 성적이 비어도 랭크 판 목록으로 랭크 판수를 세야 함 (${v0 && v0.plays}, 랭크 2판·전체 2판)`);
     if (v0 && !/2판 · 평균 2\.50/.test(v0.st)) fail(`친구 카드: 시즌 성적이 비면 랭크 판으로 성적 줄을 만들어야 함 (${v0 && v0.st})`);
+    // 12/12 밤에 탭을 닫은 뒤 45→35LP. 13일 휴식, 14일 승급. 저장된 일반 판수는 보존한다.
+    F['Ww#KR1'] = { tier: 'PLATINUM', rank: 'IV', lp: 14, rk: 48, all: 52, logs: [
+      [D0 - 3 * 864e5 + 60000, 'GOLD', 'III', 28, 34, 0],
+      [D0 - 864e5 - 58 * 60000, 'GOLD', 'II', 45, 42, 0],
+      [D0 - 864e5 - 26 * 60000, 'GOLD', 'II', 35, 43, 0],
+      [D0 + 60000, 'PLATINUM', 'IV', 14, 48, 0]
+    ] };
+    const dates = [2, 1].map(n => new Date(D0 - n * 864e5 + 9 * 36e5).toISOString().slice(0, 10));
+    await pg.evaluate(([played, idle]) => {
+      for (const key of Object.keys(localStorage).filter(k => k.startsWith('tft-guide-frlog-'))) {
+        const log = JSON.parse(localStorage.getItem(key));
+        log['Ww#KR1'] = {
+          [played]: { r: 1445, rk: 42, nm: 4, s: 'snap' },
+          [idle]: { r: 1435, rk: 43, nm: 4, s: 'snap' }
+        };
+        localStorage.setItem(key, JSON.stringify(log));
+      }
+      document.querySelector('#fr-view [data-v="day"]').click();
+    }, dates);
+    await pg.locator('#fr-refresh').click();
+    await pg.waitForFunction(() => document.querySelector('#fr-day .fr-day-d')?.textContent.includes('+179LP'), null, {timeout: 8000});
+    const history = await pg.evaluate(played => ({
+      rows: [...document.querySelectorAll('#fr-day .fr-day-d')].slice(0, 3).map(d =>
+        [...d.querySelectorAll('.fr-day-r')].find(r => r.querySelector('.fr-day-nm').textContent === 'Ww')?.textContent || ''),
+      saved: Object.keys(localStorage).filter(k => k.startsWith('tft-guide-frlog-')).map(k =>
+        JSON.parse(localStorage.getItem(k))['Ww#KR1']?.[played]).find(x => x?.rk === 43)
+    }), dates[0]);
+    if (history.rows[1] || !/\+107LP.*랭크 9판/.test(history.rows[2]) || !/\+179LP.*랭크 5판/.test(history.rows[0]) ||
+        history.saved?.r !== 1435 || history.saved?.nm !== 4) fail('친구 일별 LP 중복 또는 기록 보정 실패 ' + JSON.stringify(history));
     await pg.close();
   });
   // 친구 닉변 by-puuid 자동 동기화·목록 이전 + 배치 여러 날 분산 시 일별 판수 + 404 친구 안내 (2026-12-09 8MILER0AD 사건)

@@ -4,7 +4,7 @@
  * scripts/render_discord_card.js와 동일한 다크 에디토리얼 톤(#101217, 880px, Pretendard, tnum) 사용.
  *
  * 사용법:
- *   node scripts/render_patch_card.js <payload.json> <output.png>
+ *   node scripts/render_patch_card.js <payload.json> <output.png> [details.pdf]
  */
 
 const fs = require('fs');
@@ -108,39 +108,23 @@ function dirGlyph(dir) {
   return '<span class="dg dg-nu">•</span>';
 }
 
-function renderHtml(payload, fontCss) {
-  const isPbe = payload.kind === 'pbe';
+function detailCard(payload) {
   const sections = payload.sections || [];
 
-  // 상단 카운터 집계 (다중 페이지면 전체 패치 합계 우선 사용)
-  let cntUp = 0, cntDn = 0, cntAd = 0, cntTotal = 0;
-  if (payload.summary_counts) {
-    cntUp = payload.summary_counts.up || 0;
-    cntDn = payload.summary_counts.dn || 0;
-    cntAd = payload.summary_counts.ad || 0;
-    cntTotal = payload.summary_counts.total || 0;
-  } else {
-    for (const sec of sections) {
-      if (sec.compact) continue;
-      for (const it of sec.items || []) {
-        cntTotal++;
-        if (it.dir === 'buff') cntUp++;
-        else if (it.dir === 'nerf') cntDn++;
-        else cntAd++;
-      }
-    }
-  }
-  const statBits = [];
-  if (cntUp > 0) statBits.push(`<span class="st-up">상향 <b>${cntUp}</b></span>`);
-  if (cntDn > 0) statBits.push(`<span class="st-dn">하향 <b>${cntDn}</b></span>`);
-  if (cntAd > 0) statBits.push(`<span class="st-ad">조정 <b>${cntAd}</b></span>`);
-  if (!statBits.length && cntTotal > 0) statBits.push(`<span class="st-nu">변경 <b>${cntTotal}</b>건</span>`);
+  const labels = { buff: '상향', nerf: '하향', adjust: '조정', roster: '신규·삭제', fix: '버그 수정' };
+  const index = Object.entries(payload.group_index || {}).map(([key, entry]) => {
+    const active = payload.page >= entry.first && payload.page <= entry.last;
+    const range = entry.first === entry.last ? entry.first : `${entry.first}–${entry.last}`;
+    const pages = payload.total_pages > 1 ? `<small>${range}쪽</small>` : '';
+    return `<span class="nav-item ${key}${active ? ' active' : ''}">${labels[key]} <b>${entry.count}</b>${pages}</span>`;
+  }).join('');
 
   const pageTag = payload.total_pages > 1
     ? `<span class="pg">${payload.page} / ${payload.total_pages}</span>`
     : '';
 
   const secHtml = sections.map(sec => {
+    const groupTag = sec.group ? `<span class="group ${sec.group}">${labels[sec.group]}</span>` : '';
     const isTraitSec = sec.title.startsWith('시너지');
     if (sec.compact) {
       const bugRows = (sec.items || []).map(it => {
@@ -189,13 +173,37 @@ function renderHtml(payload, fontCss) {
     return `
       <section class="sec">
         <div class="sec-hd">
-          <span class="sec-title">${esc(sec.title)}</span>
+          ${groupTag}<span class="sec-title">${esc(sec.title)}</span>
           <span class="sec-cnt">${(sec.items || []).length}</span>
         </div>
         <div class="rows">${rowsHtml}</div>
       </section>`;
   }).join('');
 
+  return `<div class="card">
+  <div class="accent"></div>
+  <div class="hd">
+    <div class="hd-l">
+      <h1>${esc(payload.title)}</h1>
+      ${payload.badge ? `<span class="badge">${esc(payload.badge)}</span>` : ''}
+      ${payload.date_label ? `<span class="meta">${esc(payload.date_label)}</span>` : ''}
+    </div>
+    <div class="hd-r">
+      ${pageTag}
+    </div>
+  </div>
+  ${index ? `<div class="index">${index}</div>` : ''}
+  <div class="body">${secHtml}</div>
+  <div class="ft">
+    <div>${esc(payload.footer_left || '')}</div>
+    <div>${esc(payload.meta_right || '')}</div>
+  </div>
+</div>
+`;
+}
+
+function detailHtml(pages, fontCss) {
+  const isPbe = pages[0].kind === 'pbe';
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
 ${fontCss}
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -267,12 +275,19 @@ body {
   color: #828C9F;
   white-space: nowrap;
 }
-.hd-stats { display: flex; align-items: center; gap: 9px; }
-.hd-stats b { font-weight: 700; }
-.st-up { color: #54C28A; }
-.st-dn { color: #E2676B; }
-.st-ad { color: #DFBA5E; }
-.st-nu { color: #9AA3B5; }
+.index { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 16px; }
+.buff { --tone:#63DCA1; --tint:#173029; }
+.nerf { --tone:#FF858A; --tint:#361F27; }
+.adjust { --tone:#F2C66D; --tint:#342C1E; }
+.roster, .fix { --tone:#A7C7FA; --tint:#1F2B40; }
+.nav-item, .group {
+  display:inline-flex; align-items:center; gap:6px; color:var(--tone);
+  font-size:14px; font-weight:700; padding:4px 9px; border-radius:5px;
+}
+.nav-item { background:#191D27; border:1px solid transparent; }
+.nav-item small { color:#B4BECE; font-size:12px; font-weight:500; margin-left:3px; }
+.nav-item.active, .group { background:var(--tint); }
+.nav-item.active { border-color:var(--tone); }
 .pg {
   padding: 1px 7px;
   border-radius: 4px;
@@ -293,15 +308,15 @@ body {
   border-bottom: 1px solid #1B202B;
 }
 .sec-title {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
-  color: #8590A5;
+  color: #D7DFEB;
   letter-spacing: -0.01em;
 }
 .sec-cnt {
   font-size: 11px;
   font-weight: 600;
-  color: #4E576A;
+  color: #9AA6BC;
 }
 .rows { display: flex; flex-direction: column; }
 .row {
@@ -351,7 +366,8 @@ body {
 }
 .ic-trait img { object-fit: contain; opacity: 0.92; }
 .ent-nm {
-  font-size: 13.5px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
   font-weight: 600;
   color: #EFF2F7;
   letter-spacing: -0.015em;
@@ -365,13 +381,14 @@ body {
   min-width: 0;
 }
 .chg-ln {
-  font-size: 12.5px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
   line-height: 1.46;
   color: #A2ABBC;
   letter-spacing: -0.01em;
   word-break: keep-all;
 }
-.lbl { color: #8A94A8; }
+.lbl { color: #A7B2C5; }
 .val-old { color: #7C869B; font-weight: 500; }
 .arr { color: #4E586C; margin: 0 5px; font-weight: 500; }
 .val-up { color: #5BD195; font-weight: 600; }
@@ -412,36 +429,66 @@ body {
   color: #5C6578;
 }
 </style></head><body>
-<div class="card">
-  <div class="accent"></div>
-  <div class="hd">
-    <div class="hd-l">
-      <h1>${esc(payload.title)}</h1>
-      ${payload.badge ? `<span class="badge">${esc(payload.badge)}</span>` : ''}
-      ${payload.date_label ? `<span class="meta">${esc(payload.date_label)}</span>` : ''}
-    </div>
-    <div class="hd-r">
-      ${statBits.length ? `<div class="hd-stats">${statBits.join('')}</div>` : ''}
-      ${pageTag}
-    </div>
-  </div>
-  <div class="body">${secHtml}</div>
-  <div class="ft">
-    <div>${esc(payload.footer_left || '')}</div>
-    <div>${esc(payload.meta_right || '')}</div>
-  </div>
-</div>
+${pages.map(detailCard).join('')}
 </body></html>`;
 }
 
+function briefHtml(brief, page, fontCss) {
+  const labels = { buff:'상향', nerf:'하향', adjust:'조정', roster:'변경', fix:'수정' };
+  const rows = brief.rows.map(row => {
+    const icon = loadIconDataUri(row.icon);
+    return `<div class="row ${row.group}">
+      <span>${labels[row.group]}</span>
+      <div><h2>${icon ? `<img src="${icon}" alt=""/>` : ''}${esc(row.name)}</h2>
+      <p>${esc(row.text)}</p></div></div>`;
+  }).join('');
+  return `<!doctype html><html lang="ko"><meta charset="utf-8"><style>
+    ${fontCss}
+    * { box-sizing:border-box; margin:0 }
+    body { font-family:Pretendard,sans-serif; background:#111620; color:#F4F6FB;
+      word-break:keep-all; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    .card { width:600px; padding:26px 30px 22px; border-top:5px solid ${page.kind === 'pbe' ? '#87C1FC' : '#EABB60'} }
+    header,footer { display:flex; justify-content:space-between; align-items:center; gap:14px;
+      font-size:17px; color:#AEBBD0; font-weight:500 }
+    header b { color:#F4F6FB; font-size:20px }
+    h1 { font-size:30px; line-height:1.27; letter-spacing:-.04em; margin:20px 0 10px }
+    p { color:#C9D4E6; font-size:20px; line-height:1.41; letter-spacing:-.02em }
+    main { margin:20px 0 16px; border-block:1px solid #374255 }
+    .row { display:grid; grid-template-columns:57px 1fr; gap:14px; padding:14px 0; align-items:start }
+    .row+.row { border-top:1px solid #283143 }
+    span { font-weight:700; font-size:18px; color:#E9C16E; background:#342C1F; text-align:center; border-radius:6px; padding:4px 0 }
+    .buff span { color:#63E4AB; background:#16352E }
+    .nerf span { color:#FF9194; background:#3D242E }
+    h2 { display:flex; align-items:center; gap:9px; font-size:22px; letter-spacing:-.025em; min-height:30px; margin-bottom:3px }
+    img { width:30px; height:30px; border-radius:6px; object-fit:contain }
+    footer { font-size:16px }
+  </style><div class="card">
+    <header><b>${esc(page.title)} · 요약</b>${esc(page.date_label)}</header>
+    <h1>${esc(brief.headline)}</h1>${brief.lead ? `<p>${esc(brief.lead)}</p>` : ''}
+    <main>${rows}</main>
+    <footer><b>상세 내역은 첨부 PDF에서</b>${page.kind === 'pbe' ? 'PBE · 본섭 적용 전' : esc(page.meta_right.split(' · ').pop())}</footer>
+  </div></html>`;
+}
+
+async function printDetails(page, pages, fontCss, pdf) {
+  // 화면의 목차와 PDF 쪽수를 맞추기 위해 각 카드의 실제 높이를 재고 한 쪽씩 인쇄한다.
+  const html = detailHtml(pages, fontCss);
+  await page.setContent(html, {waitUntil:'load'});
+  await page.evaluate(() => document.fonts.ready);
+  const height = await page.evaluate(() => Math.ceil(Math.max(...Array.from(document.querySelectorAll('.card'), el => el.getBoundingClientRect().height))));
+  await page.addStyleTag({content:'.card { break-after:page; } .card:last-child { break-after:auto; }'});
+  await page.pdf({path:pdf, width:CARD_W+'px', height:(height+3)+'px', printBackground:true});
+}
+
 async function main() {
-  const [payloadPath, outPath] = process.argv.slice(2);
+  const [payloadPath, outPath, pdfPath] = process.argv.slice(2);
   if (!payloadPath || !outPath) {
-    console.error('Usage: node scripts/render_patch_card.js <payload.json> <output.png>');
+    console.error('Usage: node scripts/render_patch_card.js <payload.json> <output.png> [details.pdf]');
     process.exit(1);
   }
   const payload = JSON.parse(fs.readFileSync(payloadPath, 'utf8'));
-  const html = renderHtml(payload, loadFontCss());
+  const fonts = loadFontCss();
+  const html = payload.brief ? briefHtml(payload.brief, payload.pages[0], fonts) : detailHtml([payload], fonts);
 
   const execPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
   const browser = await chromium.launch({
@@ -456,6 +503,7 @@ async function main() {
     await page.setContent(html, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts && document.fonts.ready);
     await page.locator('.card').screenshot({ path: outPath });
+    if (pdfPath) await printDetails(page, payload.pages, fonts, pdfPath);
     console.log('Rendered:', outPath);
   } finally {
     await browser.close();
