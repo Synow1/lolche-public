@@ -328,7 +328,8 @@ def main():
         if t["apiName"] in ko_map.get("_trait_desc", {}): desc = ko_map["_trait_desc"][t["apiName"]]  # 원문이 ?·틀만 있는 시너지는 손으로 쓴 설명
         if not HANGUL.search(desc):
             desc = ko(desc, ko_map, render(d.get("desc")) if d else "")
-        uniq = "UniqueTrait" in t["apiName"] or "IndieTrait" in t["apiName"] or "RisingStar" in t["apiName"] or "Superstar" in t["apiName"]
+        # 원문 type이 unique면 게임도 고유 특성으로 센다 (2026-12-16 19.2: R&B가 unique가 돼 스미치·재즈 특성 수에서 빠짐, 19.3 PBE에서 되돌림)
+        uniq = "UniqueTrait" in t["apiName"] or "IndieTrait" in t["apiName"] or "RisingStar" in t["apiName"] or "Superstar" in t["apiName"] or t.get("type") == "unique"
         back = sorted(old.get(norm(e.get("name")), set()) | old.get(norm(d["key"]) if d else "", set()) | set(BACK_EXTRA.get(norm(e.get("name")), [])))
         traits.append({"k": t["apiName"], "n": name, "en": e.get("name", ""), "type": (d or {}).get("type") or ("UNIQUE" if uniq else ""),
                        "uniq": uniq, "d": desc, "steps": steps, "u": [x["unit"] for x in units], "back": [b for b in back if b < 19],

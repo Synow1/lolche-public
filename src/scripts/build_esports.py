@@ -214,6 +214,25 @@ def apac():
     return out
 
 
+def apac_archives(live_sets):
+    """지난 세트 APAC 공식 사이트(set<N>.apactft.com)는 다음 세트로 넘어가면 리다이렉트되어 사라진다.
+    data/esports/apac_*_archive.json에 보관된 공식 기록을 불러와 MetaTFT 누락으로 덮어쓰이지 않게 한다."""
+    out = []
+    for f in sorted(RAW.glob("apac_*_archive.json")):
+        try:
+            items = json.loads(f.read_text(encoding="utf-8"))
+        except Exception as e:
+            print("APAC 아카이브 읽기 실패", f.name, e)
+            continue
+        for t in items:
+            if t.get("set") in live_sets:
+                continue
+            out.append(t)
+    if out:
+        print("APAC 아카이브 복원", [t["name"] for t in out])
+    return out
+
+
 # ---------- MetaTFT ----------
 
 def display_names(match):
@@ -237,11 +256,11 @@ def event_of(stage):
         return f"{m.group(1)}주차" if m and "GRAND" not in s else "2주차 · 그랜드 파이널"
     if len(parts) == 1 and parts[0].startswith("DAY"):
         return "본선"
-    m = re.match(r"(?:TFT )?(TPC|TCUP)\s*(\d)", parts[0])
-    return f"{m.group(1)} {m.group(2)}" if m else parts[0]
+    m = re.match(r"(?:TFT )?(?:TPC|TCUP)\s*(\d)", parts[0])
+    return f"TPC {m.group(1)}" if m else parts[0]
 
 
-def metatft(skip_apac):
+def metatft(skip_apac_sets=()):
     tours = json.loads(get(API + "esports/tournaments"))["data"]
     out = []
     for t in tours:
@@ -250,7 +269,7 @@ def metatft(skip_apac):
         region = reg.group(1) if reg else "WORLD"
         st = re.search(r"\bS(\d+)\b", name.upper())
         setn = int(st.group(1)) if st else None
-        if skip_apac and region == "APAC" and setn == APAC_SET:
+        if region == "APAC" and setn in skip_apac_sets:
             continue
         try:
             matches = json.loads(get(API + "esports/tournaments/" + urllib.parse.quote(name) + "/matches"))["data"]
@@ -271,7 +290,7 @@ def metatft(skip_apac):
                 games = [g for _, g in sorted(games)]
                 players = {n for g in games for n, _ in g}
                 final = len(players) == 8 and ("GRAND" in sn.upper() or "DAY 3" in sn.upper() or ev == "본선")
-                s = {"name": "결승" if final else stage_ko(re.sub(r"^.*\|\s*", "", sn).strip()), "final": final, "table": table(games, final)[:32]}
+                s = {"name": "결승" if final else stage_ko(re.sub(r"^.*\|\s*", "", sn).strip()), "final": final, "table": table(games, final)}
                 if final and sts:  # 결승 동점은 앞 단계(스위스) 순위로 (스페이스 갓 크라운 공식 순위 두 쌍과 일치)
                     prev = {r["n"]: i for i, r in enumerate(sts[-1]["table"])}
                     s["table"].sort(key=lambda r: (-r["pts"], prev.get(r["n"], 99)))
@@ -281,6 +300,10 @@ def metatft(skip_apac):
                     if champ:  # 우승자를 맨 위로
                         s["table"].sort(key=lambda r: r["n"] != champ)
                 sts.append(s)
+            sw = [x for x in sts if not x.get("final") and x["name"] == "스위스"]
+            if len(sw) > 1:
+                for idx, x in enumerate(sw, 1):
+                    x["name"] = f"스위스 {idx}일차"
             span = [dates.get(sn) for sn in stages if dates.get(sn)]
             start = min((d[0] for d in span), default=t["date_start"])[:10]
             end = max((d[1] for d in span), default=t["date_end"])[:10]
@@ -768,7 +791,7 @@ def lq_pages():
         order = re.findall(r"SoloOpponent\|([^}|]+)", w[i:]) if i >= 0 else []
         if setn and region and ed and order:
             out.append({"title": title, "set": setn, "region": region, "start": sd.group(1) if sd else ed.group(1), "end": ed.group(1),
-                        "order": [o.strip() for o in order]})
+                        "order": [o.strip() for o in order], "wikitext": w})
     return out
 
 
@@ -825,6 +848,7 @@ CUPS = {19: ["K/DA", "True Damage", "Ionic Spark"], 18: ["Elderwood", "Blossom",
 
 
 def apply_liquipedia(tours):
+    import worlds_detail as WD
     pages = lq_pages()
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for t in tours:
@@ -857,14 +881,30 @@ def apply_liquipedia(tours):
                 fin["champion"] = fin["table"][0]["n"]
                 e["champion"] = fin["champion"]
             elif pg["end"] < today:
-                # 결승 게임 기록이 없음 → 공식 순위만으로 결승 표
-                stage = {"name": "결승", "final": True, "official": True, "lq": True,
-                         "table": [row(n, "", None, None, None, None) for n in top], "champion": top[0]}
+                # MetaTFT에 결승 게임이 없을 때: 먼저 Liquipedia 위키텍스트의 결승 Matchlist(게임별 등수)를 파싱한다.
+                lq_tbl = None
+                try:
+                    parsed = [x for x in WD.parse(pg.get("wikitext", "")) if len(x.get("rows") or []) == 8 and any(r.get("p") for r in x["rows"])]
+                    if parsed:
+                        cand = parsed[-1]["rows"]
+                        lq_tbl = [row(disp(r["n"]), "", r["pts"] - r.get("sp", 0), len(r["p"]),
+                                      sum(1 for v in r["p"] if v == 1), sum(1 for v in r["p"] if v <= 4), places=r["p"])
+                                  for r in cand]
+                        lq_tbl = apply_official(lq_tbl, [norm(x) for x in top], key=norm)
+                except Exception as ex:
+                    print("Liquipedia 결승 게임 파싱 실패", pg["title"], ex)
+                if lq_tbl:
+                    champ = lq_tbl[0]["n"]
+                    stage = {"name": "결승", "final": True, "official": True, "lqg": True, "table": lq_tbl, "champion": champ}
+                else:
+                    champ = top[0]
+                    stage = {"name": "결승", "final": True, "official": True, "lq": True,
+                             "table": [row(n, "", None, None, None, None) for n in top], "champion": champ}
                 if t["kind"] == "finals" and "그랜드" not in e["ev"]:
-                    t["events"].append({"ev": "2주차 · 그랜드 파이널", "start": pg["end"], "end": pg["end"], "stages": [stage], "champion": top[0]})
+                    t["events"].append({"ev": "2주차 · 그랜드 파이널", "start": pg["end"], "end": pg["end"], "stages": [stage], "champion": champ})
                 else:
                     e["stages"].append(stage)
-                    e["champion"] = top[0]
+                    e["champion"] = champ
             print("Liquipedia", t["name"], e["ev"], "->", pg["title"], top[0])
         t["end"] = max([t["end"]] + [e["end"] for e in t["events"] if e["end"]])
 
@@ -883,6 +923,17 @@ def lq_events_fill(tours):
         if t.get("kind") != "finals" or t.get("source") == "apactft" or t.get("region") not in ("AMER", "EMEA", "APAC"): continue
         nm = names.get(t["set"])
         if not nm: continue
+        # 메인 페이지 상금표의 공식 결승 순위 (있으면 동점·체크메이트 우승자 판정에 활용)
+        main_f = D / (re.sub(r"[^A-Za-z0-9]+", "_", f"{nm}/{t['region']}/Regional Finals").strip("_") + ".json")
+        main_order = []
+        if main_f.exists():
+            try:
+                mw = json.loads(main_f.read_text()).get("wikitext", "")
+                mi = mw.find("SoloPrizePool")
+                if mi >= 0:
+                    main_order = [o.strip() for o in re.findall(r"SoloOpponent\|([^}|]+)", mw[mi:])[:8]]
+            except Exception:
+                pass
         evs = t["events"]
         tabs = {}
         for e in evs:
@@ -908,17 +959,29 @@ def lq_events_fill(tours):
                 rows.append(row(r["n"], "", r["pts"] - r.get("sp", 0) if final else r["pts"], n, sum(1 for v in r["p"] if v == 1),
                                 sum(1 for v in r["p"] if v <= 4), out=bool(later) and not up, places=r["p"], adv=adv))
             if final:
-                rows.sort(key=lambda r: -r["pts"])
+                if main_order:
+                    rows = apply_official(rows, [norm(o) for o in main_order], key=norm)
+                else:
+                    rows.sort(key=lambda r: -r["pts"])
             else:
                 rows.sort(key=lambda r: (not r.get("adv"), r["out"], -r["g"], -r["pts"]))
             old = e["stages"][-1] if e["stages"] else {}
-            e["stages"] = [{**{k: v for k, v in old.items() if k not in ("table",)}, "name": old.get("name") or ("결승" if final else "스위스"), "final": final, "table": rows, "lqg": True}]
+            st_obj = {**{k: v for k, v in old.items() if k not in ("table",)}, "name": old.get("name") or ("결승" if final else "스위스"), "final": final, "table": rows, "lqg": True}
+            if final and main_order:
+                st_obj["official"] = True
+            e["stages"] = [st_obj]
             def same(a):  # MetaTFT 이름엔 팀 태그가 붙는다 (CTG Kaiweng = Kaiweng)
                 if not a: return a
                 al = a.lower()
                 return next((r["n"] for r in rows if r["n"].lower() == al or al.endswith(" " + r["n"].lower()) or r["n"].lower().endswith(" " + al)), a)
-            if e["stages"][0].get("champion"): e["stages"][0]["champion"] = same(e["stages"][0]["champion"])
-            if e.get("champion"): e["champion"] = same(e["champion"])
+            if final:
+                champ = rows[0]["n"] if main_order and rows else (same(st_obj.get("champion") or e.get("champion")) or (rows[0]["n"] if rows else None))
+                if champ:
+                    st_obj["champion"] = champ
+                    e["champion"] = champ
+            else:
+                if st_obj.get("champion"): st_obj["champion"] = same(st_obj["champion"])
+                if e.get("champion"): e["champion"] = same(e["champion"])
         t["lq_games"] = True
         print("Liquipedia 게임 기록으로 채움", t["name"], list(tabs))
 
@@ -1731,7 +1794,10 @@ def riot_kr_esports_news(limit=12):
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
     tours = apac()
-    tours += metatft(skip_apac=bool(tours))
+    live_apac_sets = {t["set"] for t in tours if t.get("region") == "APAC" and any(e.get("stages") for e in t.get("events", []))}
+    tours += apac_archives(live_apac_sets)
+    skip_apac_sets = {t["set"] for t in tours if t.get("region") == "APAC" and any(e.get("stages") for e in t.get("events", []))}
+    tours += metatft(skip_apac_sets=skip_apac_sets)
     lq_fetch_missing(tours)
     apply_liquipedia(tours)
     lq_events_fill(tours)

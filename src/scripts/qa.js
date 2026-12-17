@@ -284,6 +284,13 @@ function fresh(file, key, hours) {
       // 2026-12-16: 19.2 첫날 이번 패치 판이 0이라 연구실이 비었음. 지난 패치 표본으로 대신하고 그 패치를 밝혀야 함
       if (!sample.boards || sample.boards.length < 1000) fail('연구실 표본 보드가 비어 있음 (lab.json boards)');
       if (sample.boards && !(await lab.locator('.lab-kpis').count())) fail('연구실 전체 보드 통계 누락');
+      // 2026-12-17: 19.2에서 R&B가 고유 특성이 됐는데 덱 상세 스미치 루트(db.json)는 빼고 연구실·도감(s19.json)은 셌음. 두 데이터의 고유 판정이 같아야 함
+      {
+        const s19u = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(SITE, 's19.json'), 'utf8')).traits.map(t => [t.n, !!t.uniq]));
+        const dbT = JSON.parse(fs.readFileSync(path.join(SITE, 'db.json'), 'utf8')).info.t;
+        const diff = Object.keys(dbT).filter(n => n in s19u && s19u[n] !== (dbT[n].type === 'unique'));
+        if (diff.length) fail('고유 특성 판정이 도감·연구실(s19.json)과 덱 상세(db.json)에서 다름: ' + diff.join(', '));
+      }
       if (sample.src && sample.src !== sample.patch && !(await lab.innerText()).includes(sample.src + ' (새 패치 판이 모일 때까지')) fail('연구실 지난 패치 표본 안내 누락 (' + sample.src + ')');
       await press('사다리');
       await press('조합 찾기');

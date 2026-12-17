@@ -93,10 +93,33 @@ def check_site():
     if missing:
         bad.append(f"esports.json 공식 대회 누락 {sorted(missing)}")
     # 끝난 대회 일정·우승자가 빈 채로 덮이면 안 됨 (2026-12-01: APAC 공식 사이트가 set19로 넘어가 S18 대회 8개가 날짜·우승자 없이 나옴)
+    # 2026-12-17: S18 APAC 결승 그랜드 파이널 증발·S18 EMEA TPC1 빈 결승·S16 APAC 결승 우승자 None 등 재발 방지
+    from datetime import date as _dt
+    _today = _dt.today().isoformat()
     for t in esp.get("tournaments") or []:
         evs = t.get("events") or []
         if evs and not any(e.get("start") or e.get("end") for e in evs):
             bad.append(f"esports.json {t.get('name')}: 이벤트 {len(evs)}개 모두 날짜 없음 (출처 {t.get('source')})")
+        if t.get("kind") in ("finals", "tpc") and (t.get("end") or "9999") < _today:
+            if t.get("kind") == "finals":
+                fin_stages = [s for e in evs for s in (e.get("stages") or []) if s.get("final")]
+                if not fin_stages:
+                    bad.append(f"esports.json {t.get('name')}: 종료된 지역 결승에 그랜드 파이널 단계 없음")
+                for s in fin_stages:
+                    tbl = s.get("table") or []
+                    if not s.get("champion"):
+                        bad.append(f"esports.json {t.get('name')}: 그랜드 파이널 우승자 비어 있음")
+                    if sum(1 for r in tbl if r.get("p")) < 8:
+                        bad.append(f"esports.json {t.get('name')}: 그랜드 파이널 게임별 등수 누락 ({sum(1 for r in tbl if r.get('p'))}/{len(tbl)})")
+            elif t.get("kind") == "tpc":
+                for e in evs:
+                    if (e.get("end") or "9999") >= _today:
+                        continue
+                    fin = next((s for s in (e.get("stages") or []) if s.get("final")), None)
+                    if not fin or not (fin.get("champion") or e.get("champion")):
+                        bad.append(f"esports.json {t.get('name')} {e.get('ev')}: 종료된 TPC 컵에 결승 또는 우승자 없음")
+                    elif sum(1 for r in (fin.get("table") or []) if r.get("p")) < 8:
+                        bad.append(f"esports.json {t.get('name')} {e.get('ev')}: TPC 결승 게임별 등수 누락")
     cr = esp.get("crown") or {}
     if cr.get("pending"):
         import glob, json as _j, re as _r
