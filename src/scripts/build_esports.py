@@ -1626,8 +1626,8 @@ def lq_discover_events():
     for ev in lq_parse_listing(html_txt, default_tier="", min_end=""):
         tier = ev.get("tier") or ""
         low = ((ev.get("name") or "") + " " + (ev.get("lq_page") or "") + " " + tier).lower()
-        # S/A급 라이엇 공식 메이저·프로 서킷만 허용 (Showmatch·B/C/D급·커뮤니티 이벤트 차단)
-        if tier not in ("S", "A") or any(k in low for k in MAJOR_SKIP_KW):
+        # S/A급 라이엇 글로벌 공식 메이저·프로 서킷만 허용 (Showmatch·B/C/D급·커뮤니티·중국 텐센트 로컬 TOC/JOC 제외)
+        if tier not in ("S", "A") or any(k in low for k in MAJOR_SKIP_KW) or re.search(r"\b(toc|joc|jcc)\b|golden spatula|tft open championship", low):
             continue
         key = (ev["lq_page"] or norm(ev["name"])).lower()
         if key in seen:

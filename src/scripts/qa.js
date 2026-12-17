@@ -946,7 +946,8 @@ function fresh(file, key, hours) {
           document.querySelector('#esp-reg button[data-r="' + (r === 'OPEN' ? '' : r) + '"]').click();
           for (const mode of ['records', 'events']) {
             document.querySelector('#esp-view [data-v=' + mode + ']').click();
-            if (document.querySelector('#esp-list .esp-card[data-name]:not([data-kind="finals"]):not([data-kind="tpc"])')) throw Error('지역 결승·프로 서킷 외 공식 시트가 대회 목록에 표시됨');
+            // 2026-12-17 사용자 결정 갱신(v3.21.12): 전략가의 시험(trials)도 공식 시트 카드로 표시
+            if (document.querySelector('#esp-list .esp-card[data-name]:not([data-kind="finals"]):not([data-kind="tpc"]):not([data-kind="trials"])')) throw Error('지역 결승·프로 서킷·전략가의 시험 외 공식 시트가 대회 목록에 표시됨');
             const list = [...document.querySelectorAll('#esp-list .ev-card')];
             if (new Set(list.map(c => c.dataset.evid)).size !== list.length) throw Error('중복 대회');
             list.forEach(c => { ids.add(c.dataset.evid); cards.set(c.dataset.evid, c.dataset.tier); });

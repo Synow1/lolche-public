@@ -691,8 +691,8 @@
     wrap.appendChild(det);
   }
   var espMode = "events";
-  // 라이엇 공식 대회 시트에서는 지역 결승과 프로 서킷(TPC)을 카드로 표시한다. 시험·컵 예선 원본은 선수 이력에 쓴다.
-  function espOfficialTour(t) { return (t.kind === "finals" || t.kind === "tpc") && (!t.tier || t.tier === "S" || t.tier === "A"); }
+  // 라이엇 공식 대회 시트에서는 지역 결승, 프로 서킷(TPC), 전략가의 시험(trials)을 카드로 표시한다.
+  function espOfficialTour(t) { return (t.kind === "finals" || t.kind === "tpc" || t.kind === "trials") && (!t.tier || t.tier === "S" || t.tier === "A"); }
   function espList() {
     var box = document.getElementById("esp-list"); box.innerHTML = "";
     var items = [];

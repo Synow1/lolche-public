@@ -815,22 +815,6 @@
     "곡궁"
    ]
   },
-  "힘의 성배": {
-   "icon": "icons/i/da_chaliceofpower.webp",
-   "recipe": []
-  },
-  "란두인의 예언": {
-   "icon": "icons/i/da_randuinsomen.webp",
-   "recipe": []
-  },
-  "지크의 전령": {
-   "icon": "icons/i/da_zekesherald.webp",
-   "recipe": []
-  },
-  "즈롯 차원문": {
-   "icon": "icons/i/da_zzrotportal.webp",
-   "recipe": []
-  },
   "찬란한 적응형 투구": {
    "icon": "icons/i/da_adaptivehelm_radiant.webp",
    "recipe": []
@@ -1197,7 +1181,6 @@
   "계산된 패배": "icons/s19/a/t_augmenticon_calculatedloss_gold_big.webp",
   "서사적 새로고침": "icons/s19/a/t_augmenticon_epicrolldown.webp",
   "마법 주사위": "icons/s19/a/t_augmenticon_magicalroll.webp",
-  "별의 힘": "icons/s19/a/t_augmenticon_star_power.webp",
   "남작의 소굴": "icons/s19/a/t_augmenticon_thebaronslair.webp",
   "프리즘 티켓": "icons/s19/a/t_augmenticon_prismaticticket_big.webp",
   "특성 나무": "icons/s19/a/t_augmenticon_thetraittree.webp",
@@ -1211,6 +1194,7 @@
   "쌍둥이 수호자": "icons/s19/a/t_augmenticon_twinguardians.webp",
   "약속된 보호": "icons/s19/a/t_augmenticon_promisedprotection_ii.webp",
   "무작위 상자 II": "icons/s19/a/t_augmenticon_bargain_bin.webp",
+  "간 큰 도박": "icons/s19/a/t_augmenticon_forever_high_rolling.webp",
   "가지 뻗기+": "icons/s19/a/t_augmenticon_branchingout.webp",
   "허리띠 제작자": "icons/s19/a/t_augmenticon_beltsmith.webp",
   "일상물": "icons/s19/a/t_augmenticon_sliceoflife.webp",
@@ -1241,7 +1225,6 @@
   "참는 자에게 복을": "icons/s19/a/t_augmenticon_patienceisavirtue.webp",
   "월드 투어": "icons/s19/a/t_augmenticon_worldtour.webp",
   "경호대 훈련": "icons/s19/a/t_augmenticon_bodyguardtraining.webp",
-  "후방 설계도": "icons/s19/a/t_augmenticon_backlineblueprint.webp",
   "반짝이는 것들+": "icons/s19/a/t_augmenticon_allthatshimmers_gold_big.webp",
   "폭발적인 성장": "icons/a/t_augmenticon_explosive-growth.webp",
   "치트 코드 II": "icons/s19/a/t_augmenticon_cheatcode.webp",
@@ -1274,12 +1257,10 @@
   "재활용 쓰레기통+": "icons/s19/a/t_augmenticon_salvage1.webp",
   "검 제작자 II": "icons/s19/a/t_augmenticon_swordsmith.webp",
   "시간 건너뛰기": "icons/s19/a/t_augmenticon_timeskip.webp",
-  "새로고침.exe": "icons/s19/a/t_augmenticon_rerollsexe.webp",
   "얽힌 마법": "icons/s19/a/t_augmenticon_wovenmagic.webp",
   "혼돈의 부름": "icons/s19/a/t_augmenticon_calltochaos.webp",
   "거래 중심지": "icons/s19/a/t_augmenticon_commercecore.webp",
   "예상된 예상 밖의 결과": "icons/s19/a/t_augmenticon_expectedunexpectedness.webp",
-  "간 큰 도박": "icons/s19/a/t_augmenticon_forever_high_rolling.webp",
   "경품 추첨": "icons/s19/a/t_augmenticon_goldengamble.webp",
   "경품 추첨+": "icons/s19/a/t_augmenticon_goldengamble.webp",
   "경품 추첨++": "icons/s19/a/t_augmenticon_goldengamble.webp",
@@ -1317,7 +1298,6 @@
   "예비 활": "icons/s19/a/t_augmenticon_backupbows.webp",
   "대출 선지급": "icons/s19/a/t_augmenticon_advancedloan.webp",
   "불멸로 남을 무대": "icons/s19/a/t_augmenticon_forever_immortalized_in_theater.webp",
-  "전방의 토대": "icons/s19/a/t_augmenticon_frontlinefoundation.webp",
   "증강된 힘": "icons/s19/a/t_augmenticon_augmentedpower.webp",
   "4/4박자": "icons/s19/a/t_augmenticon_4_4_time.webp",
   "자본 이익": "icons/s19/a/t_augmenticon_capitalgains.webp",
@@ -1360,6 +1340,7 @@
   "아케인 빅토르이!": "icons/s19/a/t_augmenticon_arcaneviktory_augmentmasks.webp",
   "지크의 전령": "icons/s19/a/t_augmenticon_rename_zeke_s_herald.webp",
   "갑옷 받침대": "icons/s19/a/t_augmenticon_armor_stand.webp",
+  "새로고침.exe": "icons/s19/a/t_augmenticon_rerollsexe.webp",
   "즈롯 차원문": "icons/s19/a/t_augmenticon_zzrot_portal.webp",
   "구덩이에 굴복하라": "icons/s19/a/t_augmenticon_submittothepit.webp",
   "초월": "icons/s19/a/t_augmenticon_ascension.webp",
@@ -1369,8 +1350,10 @@
   "영원한 브론즈": "icons/a/t_augmenticon_bronzeforlife.webp",
   "하늘을 수놓는 불꽃": "icons/s19/a/t_augmenticon_light_up_the_sky.webp",
   "도금 강철": "icons/s19/a/t_augmenticon_gildedsteel.webp",
+  "전방의 토대": "icons/s19/a/t_augmenticon_frontlinefoundation.webp",
   "허리띠 제작자 II": "icons/s19/a/t_augmenticon_beltsmith.webp",
   "천상의 축복 II": "icons/a/t_augmenticon_celestial-blessings-i_tft_set16.webp",
+  "별의 힘": "icons/s19/a/t_augmenticon_star_power.webp",
   "수호자의 호의": "icons/s19/a/t_augmenticon_caretakersally.webp",
   "영원히 불타는 빛": "icons/s19/a/t_augmenticon_forever_burning_brighter.webp",
   "추가 선물+": "icons/s19/a/t_augmenticon_bonusgift.webp",
@@ -1380,6 +1363,7 @@
   "동료 제작": "icons/s19/a/t_augmenticon_constructacompanion.webp",
   "전기 충전 II": "icons/a/t_augmenticon_electrocharge-i.webp",
   "새로운 시대": "icons/s19/a/t_augmenticon_epoch.webp",
+  "후방 설계도": "icons/s19/a/t_augmenticon_backlineblueprint.webp",
   "새로운 시대+": "icons/s19/a/t_augmenticon_epoch.webp",
   "4단계 집중": "icons/s19/a/t_augmenticon_fourcing.webp",
   "전사 출격 II": "icons/s19/a/t_augmenticon_fighterflight.webp",
@@ -1403,6 +1387,7 @@
   "악의적 수익 창출": "icons/a/t_augmenticon_maliciousmonetization.webp",
   "안전 요원 근무 중": "icons/s19/a/t_augmenticon_lifeguard_on_duty.webp",
   "돈독": "icons/a/t_augmenticon_money-hungry-1.webp",
+  "폭풍의 결집": "icons/s19/a/t_augmenticon_forever_gathering_storm.webp",
   "돈독+": "icons/a/t_augmenticon_money-hungry-2.webp",
   "단일 조합 사수": "icons/s19/a/t_augmenticon_noscoutnopivot_ii_tft_set13.webp",
   "하나된 마음으로": "icons/s19/a/t_augmenticon_our_hearts_aligned_.webp",
@@ -1495,7 +1480,6 @@
   "복제 생성": "icons/s19/a/t_augmenticon_cloning.webp",
   "춤추고 뛰놀기": "icons/s19/a/t_augmenticon_dancin__n_prancin_.webp",
   "짜릿한 사나이": "icons/s19/a/t_augmenticon_forever_hes_electric.webp",
-  "폭풍의 결집": "icons/s19/a/t_augmenticon_forever_gathering_storm.webp",
   "결과 예측": "icons/s19/a/t_augmenticon_calledshot.webp",
   "부식": "icons/s19/a/t_augmenticon_corrosion.webp",
   "하나, 둘, 셋": "icons/s19/a/t_augmenticon_onetwosthree.webp",

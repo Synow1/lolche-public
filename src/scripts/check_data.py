@@ -84,11 +84,14 @@ def check_site():
 
     # 월즈 명단: Liquipedia 크라운 본 페이지에 이름이 다 있는데 '미정'으로 남기면 안 됨 (2026-11-13 중국 JOC 4명)
     esp = load("site/esports.json") or {}
-    # 2026-12-17 사용자 결정: S급 메이저 + A급 라이엇 공식 프로 서킷·지역 결승만 허용 (B/C/D/쇼매치 제외)
+    # 2026-12-17 사용자 결정: S급 메이저 + A급 라이엇 글로벌 공식 프로 서킷·지역 결승만 허용 (B/C/D/쇼매치·중국 로컬 TOC/JOC 제외)
+    import re as _re_esp
     catalog = load("data/esports/events_catalog.json") or []
     events = esp.get("events_all") or []
     if not catalog or any(x.get("tier") not in ("S", "A") for x in catalog + events):
         bad.append("이스포츠 카탈로그가 비었거나 S/A급 외 대회가 포함됨")
+    if any(_re_esp.search(r"\b(toc|joc|jcc)\b", (x.get("id") or "") + " " + (x.get("name") or "") + " " + (x.get("en") or ""), _re_esp.I) for x in catalog + events):
+        bad.append("이스포츠 목록에 제외된 중국 로컬 TOC/JOC 대회가 포함됨")
     missing = {x["id"] for x in catalog} - {x["id"] for x in events}
     if missing:
         bad.append(f"esports.json 공식 대회 누락 {sorted(missing)}")
