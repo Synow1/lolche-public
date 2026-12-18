@@ -290,6 +290,8 @@ function fresh(file, key, hours) {
         const dbT = JSON.parse(fs.readFileSync(path.join(SITE, 'db.json'), 'utf8')).info.t;
         const diff = Object.keys(dbT).filter(n => n in s19u && s19u[n] !== (dbT[n].type === 'unique'));
         if (diff.length) fail('고유 특성 판정이 도감·연구실(s19.json)과 덱 상세(db.json)에서 다름: ' + diff.join(', '));
+        // v3.21.13: 19.2b 핫픽스로 R&B는 다시 일반 특성 (원문 type만 unique로 남음, setinfo.NOT_UNIQUE)
+        if (s19u['R&B'] || (dbT['R&B'] && dbT['R&B'].type === 'unique')) fail('R&B가 고유 특성으로 잡힘 (19.2b 핫픽스 뒤엔 스미치 해금에 셈)');
       }
       if (sample.src && sample.src !== sample.patch && !(await lab.innerText()).includes(sample.src + ' (새 패치 판이 모일 때까지')) fail('연구실 지난 패치 표본 안내 누락 (' + sample.src + ')');
       await press('사다리');
@@ -2863,6 +2865,7 @@ function fresh(file, key, hours) {
     if (!/19\.1b/.test(pTxt)) fail('v3.14.2 패치 탭: 19.1b 추가 패치 내용 누락');
     // 2026-12-16: 19.2 본섭 출시. 패치 탭에 19.2 공식 노트 요약이 있어야 함
     if (!/19\.2\s*12\/16 적용/.test(pTxt) || !/무대를 장악할 확률 100%/.test(pTxt)) fail('v3.21.1 패치 탭: 19.2 패치 노트 누락');
+    if (!/19\.2b\s*12\/18 추가 패치/.test(pTxt) || !/잭스 강화 기본 공격 200\/300\/480/.test(pTxt)) fail('v3.21.13 패치 탭: 19.2b 패치 노트 누락');
     // 5) 덱파워 탭: 모든 상위 보드 카드에 초상화·시너지·한글 이름이 나와야 함 (v3.14.4 isGuideSet 문자열/숫자 불일치 + 구시즌 판 혼입 방지)
     const ptAll = JSON.parse(fs.readFileSync(path.join(SITE, 'power_top.json'), 'utf8'));
     const ptSet = String(ptAll.set || '');

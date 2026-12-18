@@ -20,6 +20,7 @@ from itertools import combinations
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import setinfo  # noqa: E402
 import tft_data as T  # noqa: E402
 import tft_detail as D  # noqa: E402
 
@@ -189,6 +190,8 @@ def info(lk, total_games=0):
         name = t["name"]
         s19t = s19_t_map.get(api) or {}
         ttype = t.get("type")
+        if ttype == "unique" and api in setinfo.NOT_UNIQUE:
+            ttype = None  # 핫픽스로 고유가 아닌데 원문에 남음 (setinfo.NOT_UNIQUE)
         if not ttype:
             if s19t.get("uniq") or any(x in api for x in ("UniqueTrait", "IndieTrait", "RisingStar", "Superstar")):
                 ttype = "unique"
@@ -581,7 +584,7 @@ def build():
     for i in lk["items"] + lk.get("armory_items", []):
         names["i"][i["apiName"]] = i["name"]
     for t in lk["traits"]:
-        names["t"][t["apiName"]] = [t["name"], 1 if t.get("type") == "unique" else 0]
+        names["t"][t["apiName"]] = [t["name"], 1 if t.get("type") == "unique" and t["apiName"] not in setinfo.NOT_UNIQUE else 0]
     inf, traits_meta = info(lk, total_games)
     names["a"] = {a["apiName"]: a["name"] for a in lk["augments"] if a.get("name") in inf["a"]}
     db = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE,

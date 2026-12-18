@@ -48,6 +48,9 @@ SET = f"TFTSet{NUM}"               # 공략·덱·아카데미·팀 코드 기�
 LIVE_SET = f"TFTSet{LIVE_NUM}"     # 본섭 랭크·전적·친구·덱파워 기준 세트 (12/2 KST 전까지 TFTSet18)
 SEASON = f"set{LIVE_NUM}"          # 롤체지지 본섭 랭크 season (crawl_boards·snap_*·friends)
 GUIDE_SEASON = f"set{NUM}"         # 롤체지지 공략·빌더 season (set19)
+# 원문(MetaTFT lookup) type은 unique인데 서버 핫픽스로 게임에서는 일반 특성으로 세는 것. 원문이 고쳐지면 지운다.
+# 19.2 R&B: 12/16 19.2 첫날 고유로 처리돼 스미치 해금·재즈에서 빠졌다가 핫픽스 (19.2b 패치 노트 12/18)
+NOT_UNIQUE = {"DA_RnB19"}
 PREFIX = f"TFT{NUM}_"              # 라이엇 유닛 apiName 접두어 (참고: 19시즌부터 DA_*19 사용)
 
 
