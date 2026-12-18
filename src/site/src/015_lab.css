@@ -69,3 +69,25 @@ body.overlay #lab .lab-line button { padding:5px 8px; }
 #lab .lab-settings > summary { padding:8px 4px; font-size:12px; }
 body.overlay #lab .lab-row { padding-block:5px; }
 body.overlay #lab-nav { padding-block:2px; margin-bottom:0; }
+
+body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var(--muted); }
+.ol-picker {
+  width:min(340px, 94vw); max-width:94vw; max-height:90vh; max-height:90dvh;
+  padding:0; margin:auto; overflow:hidden; border:1px solid var(--line); border-radius:16px;
+  color:var(--ink); background:var(--surface); box-shadow:0 12px 40px #0007;
+}
+.ol-picker[open] { display:flex; flex-direction:column; }
+.ol-picker::backdrop { background:#020714a8; }
+.ol-picker-head { display:flex; align-items:center; justify-content:space-between; padding:4px 10px 4px 16px; border-bottom:1px solid var(--line); }
+.ol-picker button { font:inherit; font-size:14px; color:var(--ink); border:0; border-radius:9px; min-height:41px; padding:7px 12px; background:transparent; }
+.ol-picker-head button { color:var(--accent); }
+.ol-picker-list { position:relative; overflow-y:auto; overscroll-behavior:contain; padding:6px; }
+.ol-picker-list button { display:flex; align-items:center; justify-content:space-between; width:100%; text-align:left; }
+.ol-picker-list button[aria-pressed=true] { color:var(--accent); background:var(--raise); font-weight:750; }
+.ol-picker-list button[aria-pressed=true]::after { content:"✓"; }
+.ol-picker-list button:active { background:var(--on-bg); color:var(--on-ink); }
+.ol-picker-list button:disabled { opacity:.45; }
+@media (max-height:310px) {
+  .ol-picker-list.short { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px; }
+  .ol-picker-list.short button { min-height:38px; padding:5px 9px; }
+}

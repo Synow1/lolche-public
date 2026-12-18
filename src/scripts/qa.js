@@ -257,21 +257,31 @@ function fresh(file, key, hours) {
     }
     if (W !== 360) { await pg.close(); return; }  // 내용·기능 검사는 한 번만
     if (need('lab')) {
-      await go('lab');
+      // 다른 탭의 지연 렌더링과 스크롤 복구가 끝나는 시각에 의존하지 않는다.
+      await pg.goto('https://lolche.local/index.html#lab');
+      await pg.locator('#lab-out .lab-chooser').waitFor({timeout:15000});
       const lab = pg.locator('#lab');
       // 사다리 결과로 이동한 뒤에는 상단 앱 바·하단 메뉴에 가리지 않게 버튼을 가운데로 스크롤한다.
       const press = async (name, target = lab.getByRole('button',{name,exact:true}).first()) => {
         try {
           await target.waitFor({state:'visible', timeout:8000});
-          // 아이템을 고르면 목록이 접히며 창이 맨 위로 이동한다. 재배치 후 고정 메뉴 사이에 맞춘다.
-          await target.evaluate(async node => {
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          // 선택 목록이 접히며 스크롤 위치가 바뀐다. 실제 클릭 지점이 버튼 위인지 확인한다.
+          const handle = await target.elementHandle();
+          await pg.waitForFunction(node => {
             node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-          });
+            const rect = node.getBoundingClientRect();
+            return node.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+          }, handle, {timeout:8000});
+          await handle.dispose();
           await target.click({timeout:8000});
         } catch (e) {
+          const hit = await target.evaluate(node => {
+            const rect = node.getBoundingClientRect();
+            const top = document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2);
+            return [rect.y, top?.tagName, top?.className, top?.id, location.hash].join('/');
+          }, null, {timeout:1000}).catch(() => '버튼 없음');
           const visible = await lab.locator('button:visible').allTextContents();
-          throw Error('연구실 ' + name + ' 클릭 실패 · ' + e.message.slice(-650) + ' · ' + visible.slice(0,10).join('/'));
+          throw Error('연구실 ' + name + ' 클릭 실패 · ' + hit + ' · ' + e.message.slice(-650) + ' · ' + visible.slice(0,10).join('/'));
         }
       };
       await press('찬란한');
@@ -1485,6 +1495,7 @@ function fresh(file, key, hours) {
     });
     await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1000);
     await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); }); await pg.waitForTimeout(2000);
+    await pg.waitForFunction(() => document.querySelector('#fr-sum .fr-sum-t')?.textContent, null, {timeout:8000});
     const sum0 = await pg.evaluate(() => (document.querySelector('#fr-sum .fr-sum-t') || {}).textContent || '');
     if (!/57판/.test(sum0) || !/랭크 53 · 일반 4/.test(sum0)) fail(`친구 합계 시차 보정: overviews 지연 시 일반 판수가 줄어듦 (${sum0}, 57판 · 랭크 53 · 일반 4여야)`);
     await pg.evaluate(() => document.querySelector('#fr-view [data-v="day"]').click()); await pg.waitForTimeout(400);
@@ -1671,8 +1682,8 @@ function fresh(file, key, hours) {
     await pg.close();
   });
   // 게임 위 창(?overlay=1): 앱 바가 숨는데 붙는 머리가 앱 바 높이만큼 내려와 목록 중간에 떠 있던 문제 (2026-11-13)
-  task(['meta', 'overlay'], async () => {
-    const pg = await b.newPage({ viewport: { width: 540, height: 400 }, colorScheme: 'dark' });
+  task(['meta', 'overlay', 'lab'], async () => {
+    const pg = await b.newPage({ viewport: { width: 540, height: 400 }, hasTouch: true, colorScheme: 'dark' });
     await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => true, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; });
     await pg.route('https://lolche.local/**', async (r) => {
       const u = new URL(r.request().url());
@@ -1760,6 +1771,31 @@ function fresh(file, key, hours) {
     const deckY = await remember(390);
     await jump('tfa'); await checkPosition('tfa', academyY);
     await jump('meta'); await checkPosition('meta', deckY);
+    // 게임 창은 안드로이드 기본 선택창을 띄울 수 없어 창 안에서 터치로 고른다.
+    await pg.setViewportSize({ width: 320, height: 348 });
+    await pg.evaluate(() => { location.hash = "lab"; });
+    const tapLab = async loc => {
+      await loc.evaluate(x => x.scrollIntoView({block:'center'}));
+      await loc.tap({timeout:5000});
+    };
+    await tapLab(pg.locator('#lab-out .lab-settings > summary'));
+    const minSample = pg.locator('#lab-out .lab-select[aria-label^="최소 표본"]');
+    await tapLab(minSample);
+    const picker = pg.locator('dialog.ol-picker[open]');
+    if (await picker.locator('[aria-pressed=true]').innerText() !== '30개 이상') fail('[게임 위 창] 최소 표본 기본값 표시 오류');
+    await tapLab(picker.getByRole('button', {name:'300개 이상', exact:true}));
+    if (await minSample.innerText() !== '300개 이상' || await picker.count()) fail('[게임 위 창] 최소 표본 변경 실패');
+    await tapLab(minSample);
+    await pg.goBack();
+    await picker.waitFor({state:'detached', timeout:3000});
+    if (await minSample.innerText() !== '300개 이상') fail('[게임 위 창] 선택 취소 후 표본 기준이 달라짐');
+    await tapLab(pg.locator('#lab-nav button').filter({hasText:'리롤'}));
+    const targetUnit = pg.locator('#lab-out .lab-select[aria-label^="목표 챔피언"]');
+    await tapLab(targetUnit);
+    const lastUnit = picker.locator('.ol-picker-list button').last();
+    const lastName = await lastUnit.innerText();
+    await tapLab(lastUnit);
+    if (await targetUnit.innerText() !== lastName) fail('[게임 위 창] 긴 선택 목록의 마지막 항목 터치 실패');
     await pg.close();
   });
   // PC 웹 모드 (1280px): 왼쪽 사이드 메뉴, 앱 전용 UI 숨김, 덱 목록·상세, 프록시 없이 직접 CORS fetch(덱 새로고침·랭킹·전적 검색), #dc 링크 전용, 개인 친구/계정 미노출

@@ -294,6 +294,57 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheetUI(); });
   }
 
+  // 서비스의 WebView에서는 OS 선택창 대신 게임 창 안에 선택지를 띄운다.
+  function overlayPicker(source, label, options, value, choose) {
+    if (!source.isConnected || source.disabled || !options.length || document.querySelector(".ol-picker")) return;
+    var dialog = el("dialog", "ol-picker");
+    dialog.setAttribute("aria-label", label);
+    var head = el("div", "ol-picker-head"), close = el("button", null, "닫기");
+    close.type = "button";
+    head.appendChild(el("b", null, label));
+    head.appendChild(close);
+    dialog.appendChild(head);
+    var list = el("div", "ol-picker-list"), currentOption;
+    if (options.length <= 6) list.classList.add("short");
+    dialog.appendChild(list);
+    function dismiss() {
+      if (!dialog.isConnected) return;
+      dialog.close();
+      dialog.remove();
+      source.setAttribute("aria-expanded", "false");
+    }
+    function finish(opt) {
+      if (!dialog.isConnected) return;
+      dismiss();
+      navBack("overlay-picker", dismiss);
+      if (opt && source.isConnected && opt.value !== value) choose(opt.value);
+    }
+    options.forEach(function (opt) {
+      var b = el("button", null, opt.label);
+      b.type = "button";
+      b.disabled = !!opt.disabled;
+      b.setAttribute("aria-pressed", String(opt.value === value));
+      if (opt.value === value) currentOption = b;
+      b.onclick = function () { finish(opt); };
+      list.appendChild(b);
+    });
+    close.onclick = function () { finish(); };
+    dialog.onclick = function (e) {
+      if (e.target !== dialog) return;
+      var rect = dialog.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) finish();
+    };
+    dialog.oncancel = function (e) { e.preventDefault(); finish(); };
+    document.body.appendChild(dialog);
+    source.setAttribute("aria-expanded", "true");
+    dialog.showModal();
+    navPush("overlay-picker", dismiss);
+    if (currentOption) {
+      currentOption.focus({preventScroll:true});
+      list.scrollTop = currentOption.offsetTop - (list.clientHeight - currentOption.offsetHeight) / 2;
+    }
+  }
+
   /* ---- 실행 환경 구분: 안드로이드 앱(APP / OVERLAY) · PC 웹(WEB) ---- */
   var APP = location.hostname === "lolche.local" && !!window.LolcheApp;
   var OVERLAY = APP && /overlay=1/.test(location.search);
@@ -482,6 +533,21 @@
   });
   // 게임 위 창에서는 목록을 숨긴 상세 화면에서도 같은 메뉴를 쓴다.
   if (OVERLAY) {
+    // 대회 유형·라운드처럼 옵션이 바뀌는 기존 select도 열 때마다 현재 목록을 읽는다.
+    function overlaySelect(e) {
+      var sel = e.target;
+      if (sel.tagName !== "SELECT" || sel.hidden || sel.disabled || sel.multiple || sel.size > 1) return;
+      if (e.type === "keydown" && !["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      if (e.type === "mousedown") return;
+      var opts = Array.from(sel.options).filter(function (o) { return !o.hidden; });
+      overlayPicker(sel, sel.getAttribute("aria-label") || "선택", opts, sel.value, function (next) {
+        sel.value = next;
+        sel.dispatchEvent(new Event("input", { bubbles:true }));
+        sel.dispatchEvent(new Event("change", { bubbles:true }));
+      });
+    }
+    ["mousedown", "click", "keydown"].forEach(function (name) { document.addEventListener(name, overlaySelect, true); });
     document.querySelectorAll("#meta .deck-seg, #tfa .deck-seg").forEach(function (menu) {
       menu.closest("section").prepend(menu);
     });

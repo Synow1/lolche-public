@@ -18,6 +18,27 @@
       return b;
     }
     function select(parent, label, options, value, change) {
+      if (OVERLAY) {
+        const choices = options.map(x => Array.isArray(x) ? {value:String(x[0]),label:x[1]} : {value:String(x),label:x});
+        const trigger = button(parent, "", () => overlayPicker(trigger, label, choices, trigger.value, next => {
+          control.value = next;
+          change(next);
+        }), "lab-select");
+        trigger.setAttribute("aria-haspopup", "dialog");
+        trigger.setAttribute("aria-expanded", "false");
+        // 레벨 자동 조정과 조건 초기화에서도 표시값을 함께 바꾼다.
+        const control = {
+          get value() { return trigger.value; },
+          set value(v) {
+            const choice = choices.find(x => x.value === String(v));
+            trigger.value = choice ? choice.value : "";
+            trigger.textContent = choice ? choice.label : "";
+            trigger.setAttribute("aria-label", label + " " + trigger.textContent);
+          }
+        };
+        control.value = value;
+        return control;
+      }
       const s = add(parent, "select");
       s.setAttribute("aria-label", label);
       options.forEach(x => s.add(Array.isArray(x) ? new Option(x[1],x[0]) : new Option(x,x)));
