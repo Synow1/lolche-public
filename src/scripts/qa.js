@@ -1717,7 +1717,32 @@ function fresh(file, key, hours) {
     };
     const academyY = await remember(220);
     await jump('meta');
+    const co = pg.locator('.ol-tools [data-f=collab]');
+    if (await co.isVisible()) {
+      await co.click();
+      const first = pg.locator('.co-chip').first();
+      const name = await first.innerText();
+      await first.click();
+      if (!await pg.locator('.co-card').count() || !await pg.evaluate(n => [...document.querySelectorAll('.co-card summary')].every(h =>
+          [...h.querySelectorAll('img')].some(i => i.alt === n)), name)) fail('[게임 위 창] 콜라보 선택과 결과 불일치');
+      await pg.locator('.ol-tools [data-f=all]').click();
+    }
+    await pg.setViewportSize({ width: 320, height: 348 });
     await pg.locator('#mt-rows .mt-row').first().click({ timeout: 3000 });
+    const boardTest = await pg.evaluate(() => {
+      const field = document.querySelector('.ol-quick .hexboard');
+      const names = () => [...document.querySelectorAll('.ol-quick .hxwrap[data-unit]')].map(x => x.dataset.unit).sort().join();
+      const start = names(), alt = document.querySelector('.ol-quick .lv-pick:nth-child(2)');
+      if (!field || field.getBoundingClientRect().bottom > document.querySelector('.ol-jumps').getBoundingClientRect().top) return '첫 화면 배치 잘림';
+      if (alt) {
+        alt.click();
+        if (start === names()) return '교체 선택으로 배치가 바뀌지 않음';
+        document.querySelector('.ol-quick .lv-pick').click();
+        if (start !== names()) return '기본 배치 복구 실패';
+      }
+      return '';
+    });
+    if (boardTest) fail('[게임 위 창] ' + boardTest);
     if (!await pg.locator('#mt-detail .hexboard').first().isVisible()) fail('[게임 위 창] 덱 상세 배치도 누락');
     // 가로 844×390dp에서 위 조작 바와 여백을 뺀 세 가지 창 크기.
     for (const width of [320, 388, 506]) {

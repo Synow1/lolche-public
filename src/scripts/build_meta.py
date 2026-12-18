@@ -129,6 +129,64 @@ def deck_augs(ctx, cluster, board):
 DIFF = {"Easy": 1, "Medium": 2, "Hard": 3, "VeryHard": 4}
 
 
+def alternatives(detail, nm):
+    """레벨별 실제 구성 상위 3개. 동일 구성의 다른 헤드라이너 표본을 섞지 않는다."""
+    pos = detail.get("positioning", {}).get("units", {})
+    out = {}
+    for lv in range(4, 11):
+        rows = detail.get("early_options", {}).get(str(lv)) or detail.get("options", {}).get(str(lv), [])
+        seen, boards = set(), []
+        for row in sorted(rows, key=lambda r: -r["count"]):
+            units = (row.get("units_list") or row.get("unit_list") or "").split("&")
+            key = tuple(sorted(units))
+            if row["count"] < 30 or not row.get("avg") or key in seen or len(units) != lv or not all(nm.known(u) for u in units):
+                continue
+            seen.add(key)
+            taken, cells = set(), []
+            def positions(u):
+                return pos.get(u, {}).get("positions") or []
+            for u in sorted(units, key=lambda x: -next((p["count"] for p in positions(x)), 0)):
+                rc = next((cell_of(p["cell"]) for p in positions(u) if cell_of(p["cell"]) not in taken), None)
+                if rc is None:
+                    rc = next((r, c) for r in range(3, -1, -1) for c in range(7) if (r, c) not in taken)
+                taken.add(rc)
+                cells.append([nm.u(u), *rc])
+            boards.append([cells, round(row["avg"], 2), row["count"]])
+            if len(boards) == 3:
+                break
+        if boards:
+            out[str(lv)] = boards
+    return out
+
+
+def collab_rows(data, nm):
+    rows = []
+    for g in data.get("groups", []):
+        a = g.get("active") or {}
+        if not g.get("units") or not all(nm.known(u) for u in g["units"]) or not a.get("count"):
+            continue
+        levels = {str(x["level"]): [nm.u(p["unit"]) for p in x["typical_board"] if nm.known(p["unit"])]
+                  for x in g.get("levels", []) if x.get("typical_board") and x["count"] >= 30}
+        rows.append({"units": [nm.u(u) for u in g["units"]], "n": a["count"], "avg": round(a["avg"], 2), "levels": levels})
+    return sorted(rows, key=lambda r: r["avg"])
+
+
+def load_collab(nm):
+    if setinfo.NUM != 19 or setinfo.PBE:
+        return []
+    path = CACHE / "collab.json"
+    url = "https://api-hc.metatft.com/tft-stat-api/collab?queue=1100&patch=current&days=3&rank=EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER&permit_filter_adjustment=true"
+    try:
+        if "--offline" not in sys.argv:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=T.HEADERS), timeout=15) as r:
+                data = json.load(r)
+            path.write_text(json.dumps(data))
+        return collab_rows(json.loads(path.read_text()), nm)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print("콜라보 통계 생략", e)
+        return []
+
+
 def difficulty(d):
     """MetaTFT 프로 가이드(proComps)의 난이도 배지. 이 덱과 가장 가까운 가이드 기준, 배지가 둘이면 높은 쪽. 1 쉬움 ~ 4 매우 어려움."""
     for pc in sorted(d.get("proComps") or [], key=lambda x: x.get("distance", 9)):
@@ -294,7 +352,7 @@ def deck(nm, cluster, v, s, d, total, codes):
         "pick": round(n / total * 100, 1), "n": n, "level": level, "diff": difficulty(d),
         "board": board, "builds": {nm.u(u): [[[nm.i(i) for i in x[0]], x[1], x[2]] for x in b] for u, b in builds.items()},
         "ranks": ranks, "timeline": timeline, "roll": [roll, round(rr[roll], 1)] if roll else None,
-        "early": early, "levels": by_level, "lvb": lvb, "emb": emb, "finals": finals, "code": codes_by_level[str(level)], "codes": codes_by_level,
+        "early": early, "levels": by_level, "lvb": lvb, "variants": alternatives(d, nm), "emb": emb, "finals": finals, "code": codes_by_level[str(level)], "codes": codes_by_level,
         "counters": [c for c in d.get("counters", []) if str(c["against"]) != str(cluster)][:4],
     }
     if star_goals:
@@ -500,7 +558,7 @@ def main():
     meta = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE, "early": bool(getattr(T, "EARLY", False)),
             "pbe_build": {"release": _ps.get("pbe_release", ""), "since": _ps.get("pbe_since", "")} if setinfo.PBE else None,
             "cluster_id": str(cid), "src_at": src_at or T.load("comps_stats").get("updated") or 0, "totals": totals,
-            "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 티어별 통계", "decks": decks}
+            "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 티어별 통계", "decks": decks, "collab": load_collab(nm)}
     # 새 패치 첫날은 판이 적어 덱 묶음이 몇 개 안 나온다 (18.7 첫날 15개). 그러면 지난 파일을 그대로 두고 다음 점검에서 다시 (2026-11-18)
     try: old_n = len(json.loads(OUT.read_text()).get("decks") or [])
     except Exception: old_n = 0

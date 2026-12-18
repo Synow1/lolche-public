@@ -54,6 +54,10 @@ public class OverlayService extends Service {
     private WindowManager.LayoutParams bp, pp;
     private boolean open, attached;
     private int alphaIdx, preset = 1;
+    private static final int[] BUBBLE_DP = {38, 48, 58};
+    private static final int[] TEXT_PERCENT = {100, 110, 120};
+    private int bubbleSize, textSize;
+    private boolean foldOutside;
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -66,6 +70,9 @@ public class OverlayService extends Service {
         prefs = getSharedPreferences("overlay", MODE_PRIVATE);
         alphaIdx = prefs.getInt("alpha", 0);
         preset = prefs.getInt("preset", 1);
+        bubbleSize = prefs.getInt("bubbleSize", 1);
+        textSize = prefs.getInt("textSize", 0);
+        foldOutside = prefs.getBoolean("foldOutside", false);
         buildPanel();
         createTrash();
         addBubble();
@@ -138,7 +145,7 @@ public class OverlayService extends Service {
         bubble.setElevation(dp(6));
         bubble.setAlpha(0.8f);
         bubble.setContentDescription("롤체 노트 열기");
-        bp = params(dp(48), dp(48), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        bp = params(dp(BUBBLE_DP[bubbleSize]), dp(BUBBLE_DP[bubbleSize]), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         restoreBubble();
         bubble.setOnTouchListener(new Drag() {
             @Override void onStart() { start = new int[]{bp.x, bp.y}; bubble.setAlpha(1f); }
@@ -227,20 +234,20 @@ public class OverlayService extends Service {
     private void restoreBubble() {
         Rect s = screen();
         bp.x = prefs.getInt(key("bx"), 0);
-        bp.y = prefs.getInt(key("by"), landscape() ? s.height() / 2 - dp(24) : dp(160));
+        bp.y = prefs.getInt(key("by"), landscape() ? s.height() / 2 - bp.height / 2 : dp(160));
         clampBubble();
     }
 
     private void clampBubble() {
         Rect s = screen();
-        bp.x = Math.max(0, Math.min(bp.x, s.width() - dp(48)));
-        bp.y = Math.max(0, Math.min(bp.y, s.height() - dp(48)));
+        bp.x = Math.max(0, Math.min(bp.x, s.width() - bp.width));
+        bp.y = Math.max(0, Math.min(bp.y, s.height() - bp.height));
     }
 
     /** 놓으면 가까운 왼쪽/오른쪽 가장자리에 붙인다. */
     private void snapBubble() {
         Rect s = screen();
-        bp.x = bp.x + dp(24) < s.width() / 2 ? 0 : s.width() - dp(48);
+        bp.x = bp.x + bp.width / 2 < s.width() / 2 ? 0 : s.width() - bp.width;
         clampBubble();
         wm.updateViewLayout(bubble, bp);
         prefs.edit().putInt(key("bx"), bp.x).putInt(key("by"), bp.y).apply();
@@ -251,6 +258,19 @@ public class OverlayService extends Service {
     /** 뒤로가기를 받아서 창을 접는다. */
     private final class Panel extends LinearLayout {
         Panel(Context c) { super(c); }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE && foldOutside && attached) {
+                // 버블은 자체 토글을 처리하므로 외부 터치에서 제외한다.
+                float x = e.getRawX(), y = e.getRawY();
+                if (x < bp.x || x >= bp.x + bp.width || y < bp.y || y >= bp.y + bp.height) {
+                    post(() -> setOpen(false));
+                }
+                return true;
+            }
+            return super.dispatchTouchEvent(e);
+        }
 
         @Override
         public boolean dispatchKeyEvent(KeyEvent e) {
@@ -313,6 +333,43 @@ public class OverlayService extends Service {
         bar.addView(alphaBtn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
         bar.addView(barButton("크기", "크기 바꾸기 (작게·보통·크게)", v -> cyclePreset()),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        LinearLayout options = new LinearLayout(this);
+        options.setBackgroundColor(Color.parseColor("#12151C"));
+        options.setVisibility(View.GONE);
+        bar.addView(barButton("설정", "게임 창 설정", v -> {
+            bar.setVisibility(View.GONE);
+            options.setVisibility(View.VISIBLE);
+        }));
+        options.addView(barButton("글자 " + TEXT_PERCENT[textSize], "글자 크기 변경", v -> {
+            textSize = (textSize + 1) % TEXT_PERCENT.length;
+            web.getSettings().setTextZoom(TEXT_PERCENT[textSize]);
+            ((TextView) v).setText("글자 " + TEXT_PERCENT[textSize]);
+            prefs.edit().putInt("textSize", textSize).apply();
+        }));
+        options.addView(barButton("버블 " + BUBBLE_DP[bubbleSize], "버블 크기 변경", v -> {
+            bubbleSize = (bubbleSize + 1) % BUBBLE_DP.length;
+            bp.width = bp.height = dp(BUBBLE_DP[bubbleSize]);
+            snapBubble();
+            ((TextView) v).setText("버블 " + BUBBLE_DP[bubbleSize]);
+            prefs.edit().putInt("bubbleSize", bubbleSize).apply();
+        }));
+        options.addView(barButton(foldOutside ? "밖 터치 접기" : "밖 터치 유지", "게임 터치 시 창 유지 전환", v -> {
+            foldOutside = !foldOutside;
+            ((TextView) v).setText(foldOutside ? "밖 터치 접기" : "밖 터치 유지");
+            prefs.edit().putBoolean("foldOutside", foldOutside).apply();
+        }));
+        options.addView(barButton("완료", "설정 완료", v -> {
+            options.setVisibility(View.GONE);
+            bar.setVisibility(View.VISIBLE);
+        }));
+        for (int i = 0; i < options.getChildCount(); i++) {
+            TextView button = (TextView) options.getChildAt(i);
+            button.setPadding(0, 0, 0, 0);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            button.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT,
+                new float[]{1f, 1f, 1.35f, .7f}[i]));
+        }
+        panel.addView(options, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)));
         bar.addView(barButton("✕", "창 접기", v -> setOpen(false)),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
         panel.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)));
@@ -320,6 +377,7 @@ public class OverlayService extends Service {
         // 본문 + 왼쪽 아래 크기 손잡이
         FrameLayout body = new FrameLayout(this);
         web = Web.create(new ContextThemeWrapper(this, R.style.AppTheme), true);  // 다크 모드를 폰 설정에 맞춘다
+        web.getSettings().setTextZoom(TEXT_PERCENT[textSize]);
         webLoaded = Updater.currentWeb(this);
         body.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         TextView handle = new TextView(this);
@@ -346,7 +404,7 @@ public class OverlayService extends Service {
         body.addView(handle, hl);
         panel.addView(body, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        pp = params(0, 0, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+        pp = params(0, 0, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
         pp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         restorePanel();
         applyAlpha();
@@ -422,8 +480,10 @@ public class OverlayService extends Service {
             wm.addView(trash, tp);
             wm.removeView(bubble);
             wm.addView(bubble, bp);
+            web.onResume();
             panel.requestFocus();
         } else if (!o && attached) {
+            web.onPause();
             wm.removeView(panel);
             attached = false;
         }
