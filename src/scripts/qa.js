@@ -1734,14 +1734,16 @@ function fresh(file, key, hours) {
       await pg.locator('section:not([hidden]) > .deck-seg a[href="#' + to + '"]').click({ timeout: 3000 });
       await pg.waitForTimeout(250);
     };
-    const remember = async (y) => pg.evaluate(y => { window.scrollTo(0, y); return window.scrollY; }, y);
+    // 스크롤한 뒤 그림·글자가 늦게 자리 잡으면 브라우저가 몇 px 보정한다(스크롤 고정). 떠나기 직전 위치를 기준으로 본다 (2026-12-19: 390→394로 실패)
+    const remember = async (y) => { await pg.evaluate(y => window.scrollTo(0, y), y); await pg.waitForTimeout(400); return pg.evaluate(() => window.scrollY); };
     const checkPosition = async (id, y) => {
-      const ok = await pg.evaluate(({ id, y }) => {
+      const r = await pg.evaluate(({ id, y }) => {
         const menu = document.querySelector('#' + id + ' > .deck-seg');
-        return y > 0 && Math.abs(window.scrollY - y) < 2 && menu.offsetHeight > 0 &&
-          Math.abs(menu.getBoundingClientRect().top) < 2 && !document.getElementById('deck-tfa-fab').offsetHeight;
+        const d = { want: y, sy: Math.round(window.scrollY), menuH: menu ? menu.offsetHeight : -1, menuTop: menu ? Math.round(menu.getBoundingClientRect().top) : null, fab: document.getElementById('deck-tfa-fab').offsetHeight };
+        d.ok = y > 0 && Math.abs(window.scrollY - y) < 2 && d.menuH > 0 && Math.abs(d.menuTop) < 2 && !d.fab;
+        return d;
       }, { id, y });
-      if (!ok) fail('[게임 위 창] ' + id + ' 전환 시 상단 메뉴 또는 스크롤 복원 오류');
+      if (!r.ok) fail('[게임 위 창] ' + id + ' 전환 시 상단 메뉴 또는 스크롤 복원 오류 ' + JSON.stringify(r));
     };
     const academyY = await remember(220);
     await jump('meta');

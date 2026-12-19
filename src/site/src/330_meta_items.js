@@ -698,6 +698,8 @@
     if (!wide && !noScroll && document.getElementById("mt-detail").hidden) { var ly = window.scrollY; navPush("deck", function () { metaBack(); window.scrollTo(0, ly); }); }
     mtCurId = v.id;
     var d = v.st, box = document.getElementById("mt-detail"), basis = document.getElementById("mt-basis").value;
+    // 열려 있는 상세를 제자리에서 다시 그릴 때(자동 새로고침 등) 잠깐 비는 사이 스크롤이 위로 밀리지 않게 위치를 기억한다
+    var keepY = noScroll && !wide && !box.hidden ? window.scrollY : null;
     var sMap = {};
     (v.board || []).forEach(function (b) { if (b && b.u && !b.plant) sMap[b.u] = Math.max(sMap[b.u] || 0, b.s || 2); });
     ((d && d.stars) || []).forEach(function (x) { sMap[x[0]] = Math.max(sMap[x[0]] || 0, x[1] || 3); });
@@ -978,6 +980,7 @@
     document.querySelectorAll("#mt-rows .mt-row").forEach(function (row) { row.classList.toggle("sel", row.dataset.id === v.id); });
     try { localStorage.setItem(MT_KEY, JSON.stringify({ id: v.id, f: mtFilter, b: basis, o: mtSort })); } catch (e) {}
     if (!noScroll) { if (wide) box.scrollTop = 0; else window.scrollTo(0, 0); }
+    else if (keepY != null && Math.abs(window.scrollY - keepY) > 1) window.scrollTo(0, keepY);
   }
 
   var mtCurId = null;
