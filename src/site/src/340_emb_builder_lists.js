@@ -228,6 +228,13 @@
     var tr = document.getElementById("tb-traits"); tr.innerHTML = "";
     traitCounts(tbUnits).forEach(function (x) { tr.appendChild(traitChipFull(x)); });
     if (!tbUnits.length) tr.appendChild(el("span", "sub", "유닛을 넣으면 시너지가 표시돼요"));
+    var tu = document.getElementById("tb-util");
+    if (!tu && tr.parentNode) { tu = el("div", "tb-util-wrap"); tu.id = "tb-util"; tr.parentNode.insertBefore(tu, tr.nextSibling); }
+    if (tu) {
+      tu.innerHTML = "";
+      var uStrip = deckUtilStrip(tbUnits, { noItems: true });
+      if (uStrip) tu.appendChild(uStrip);
+    }
     document.getElementById("tb-copy").disabled = !tbUnits.length;
     tbPos();
     tbNear();

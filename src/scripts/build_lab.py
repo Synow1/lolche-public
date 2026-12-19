@@ -34,6 +34,24 @@ def pack(match, db, indexes, missing):
     return out
 
 
+def pack_with_tiers(match, db, indexes, missing):
+    """pack() 결과와 보드별 로비 티어 바이트(0=아이언..9=챌, 255=미상)를 함께 반환한다."""
+    raw = pack(match, db, indexes, missing)
+    lt = match.get("lt")
+    tb = min(9, max(0, round(lt))) if isinstance(lt, (int, float)) else 255
+    n = 0
+    i = 0
+    while i < len(raw):
+        n += 1
+        i += 2
+        cnt = raw[i]; i += 1
+        for _ in range(cnt):
+            i += 2
+            ni = raw[i]; i += 1 + ni
+        nt = raw[i]; i += 1 + nt
+    return raw, bytes([tb]) * n
+
+
 def main():
     db = json.loads((SITE / "db.json").read_text())
     indexes = [{name: i for i, name in enumerate(source)} for source in
@@ -56,12 +74,16 @@ def main():
     matches = by_patch.get(src, {})
     missing = Counter()
     out = bytearray()
+    tiers = bytearray()
     for m in sorted(matches.values(), key=lambda x: x["t"], reverse=True)[:10000]:
-        out.extend(pack(m, db, indexes, missing))
+        raw, tb = pack_with_tiers(m, db, indexes, missing)
+        out.extend(raw)
+        tiers.extend(tb)
     result = dict(patch=patch, src=src, units=list(indexes[0]), items=list(indexes[1]),
-                  traits=list(indexes[2]), boards=base64.b64encode(out).decode())
+                  traits=list(indexes[2]), boards=base64.b64encode(out).decode(),
+                  tiers=base64.b64encode(tiers).decode())
     (SITE / "lab.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(patch, "표본", src, min(len(matches), 10000), "games", len(out), "bytes, 제외", missing.most_common(8))
+    print(patch, "표본", src, min(len(matches), 10000), "games", len(tiers), "boards", len(out), "bytes, 제외", missing.most_common(8))
 
 
 if __name__ == "__main__":

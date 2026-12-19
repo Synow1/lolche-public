@@ -251,6 +251,60 @@
     }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
 
     var top = decks.slice(0, 15);
+    if (ptHeld.length >= 2 && top.length >= 2) {
+      var itStats = (ITEMS && ITEMS.tiers && (ITEMS.tiers[ptBasis] || ITEMS.tiers.emer || ITEMS.tiers.all) && (ITEMS.tiers[ptBasis] || ITEMS.tiers.emer || ITEMS.tiers.all).items) || {};
+      var slamBest = null;
+      made.forEach(function (n) {
+        var hits = 0, wsum = 0;
+        top.forEach(function (x, ri) {
+          var iw = N[x.d.id].items[n] || 0;
+          if (iw >= 0.25) { hits++; wsum += iw * (1.5 - ri * 0.06); }
+        });
+        var iAvg = (itStats[n] && itStats[n][1]) || 4.6;
+        var sc = hits * 3.5 + wsum * 2 - (iAvg - 4.4) * 3;
+        if (hits > 0 && (!slamBest || sc > slamBest.sc)) slamBest = { name: n, hits: hits, sc: sc };
+      });
+      var carBest = null;
+      PARTS.slice(0, 8).forEach(function (c) {
+        var plus = ptBuildable(ptHeld.concat([c])).filter(function (n) { return made.indexOf(n) < 0; });
+        var sc = 0, bestIt = "", bestItSc = -1;
+        top.slice(0, 8).forEach(function (x, ri) {
+          var rw = 1.4 - ri * 0.1;
+          sc += (N[x.d.id].need[c] || 0) * 0.35 * rw;
+        });
+        plus.forEach(function (n) {
+          var isc = 0;
+          top.slice(0, 8).forEach(function (x, ri) {
+            var iw = N[x.d.id].items[n] || 0;
+            if (iw >= 0.25) isc += iw * (1.5 - ri * 0.1);
+          });
+          sc += isc;
+          if (isc > bestItSc) { bestItSc = isc; bestIt = n; }
+        });
+        if (sc > 0 && (!carBest || sc > carBest.sc)) carBest = { part: c, item: bestIt, sc: sc };
+      });
+      if (slamBest || carBest) {
+        var qk = el("div", "pt-quick");
+        if (slamBest) {
+          var c1 = el("div", "pt-qk-c"); c1.dataset.item = slamBest.name;
+          c1.appendChild(el("span", "pt-qk-lab", "즉시 슬램 1순위"));
+          var r1 = el("div", "pt-qk-v");
+          var ic1 = IDX.items[slamBest.name]; if (ic1) r1.appendChild(img(ic1.icon, ""));
+          var t1 = el("span"); t1.appendChild(el("b", null, slamBest.name)); t1.appendChild(el("small", null, "상위 덱 " + slamBest.hits + "개 호환"));
+          r1.appendChild(t1); c1.appendChild(r1); qk.appendChild(c1);
+        }
+        if (carBest) {
+          var c2 = el("div", "pt-qk-c"); c2.dataset.item = carBest.part;
+          c2.appendChild(el("span", "pt-qk-lab", "다음 초밥 1순위"));
+          var r2 = el("div", "pt-qk-v");
+          var ic2 = IDX.items[carBest.part]; if (ic2) r2.appendChild(img(ic2.icon, ""));
+          var t2 = el("span"); t2.appendChild(el("b", null, PART_SHORT[carBest.part] || carBest.part));
+          t2.appendChild(el("small", null, carBest.item ? carBest.item + " 완성" : "핵심 수요 재료"));
+          r2.appendChild(t2); c2.appendChild(r2); qk.appendChild(c2);
+        }
+        out.appendChild(qk);
+      }
+    }
     if (made.length) {
       var sm = sec("바로 만들 수 있는 템", "상위 추천 덱 15개 기준 활용 수"), w = el("div", "pt-made");
       made.map(function (n) { return [n, top.filter(function (x) { return (N[x.d.id].items[n] || 0) >= 0.25; }).length]; })

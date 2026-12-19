@@ -304,12 +304,17 @@ function fresh(file, key, hours) {
       await press('찬란한');
       await press('찬란한 아이템', lab.locator('.lab-grid button').first());
       await lab.locator('.lab-grid').waitFor({state:'hidden',timeout:8000});
-      await press('조건 분석 ›');
-      await lab.locator('.lab-box input[type=search]').waitFor({timeout:8000});
+      // v3.24.0: 통합 템 궁합(2~3템 조합·같이 쓴 시너지) + 인라인 조건 추가(즉시 재계산) + 에메+ 티어 필터
+      await press('2~3템 조합');
+      await press('같이 쓴 시너지');
+      await press('궁합 순위');
+      await press('+ 조건 추가');
+      await lab.locator('.lab-cond input[type=search]').waitFor({timeout:8000});
       await press('초기화');
       const sample = JSON.parse(fs.readFileSync(path.join(SITE,'lab.json'),'utf8'));
       // 2026-12-16: 19.2 첫날 이번 패치 판이 0이라 연구실이 비었음. 지난 패치 표본으로 대신하고 그 패치를 밝혀야 함
       if (!sample.boards || sample.boards.length < 1000) fail('연구실 표본 보드가 비어 있음 (lab.json boards)');
+      if (!sample.tiers || sample.tiers.length < 100) fail('연구실 로비 티어 스트림 누락 (lab.json tiers)');
       if (sample.boards && !(await lab.locator('.lab-kpis').count())) fail('연구실 전체 보드 통계 누락');
       // 2026-12-17: 19.2에서 R&B가 고유 특성이 됐는데 덱 상세 스미치 루트(db.json)는 빼고 연구실·도감(s19.json)은 셌음. 두 데이터의 고유 판정이 같아야 함
       {
@@ -329,6 +334,44 @@ function fresh(file, key, hours) {
       if (!(await lab.innerText()).includes('48골드') || await lab.locator('.lab-shop button').count() !== 5) fail('연구실 리롤 비용 또는 상점 칸 오류');
       await press('팁');
       await lab.locator('.lab-box').first().waitFor({timeout:8000});
+      // v3.24.0: 7레벨 3코 43% 확률 · 메타 덱 유틸/고정 바/티어 갭 · 재료->덱 슬램/초밥 요약 검증
+      const v324 = await pg.evaluate(async () => {
+        const lv7 = [...document.querySelectorAll('#odds .row .bar')].find(b => (b.getAttribute('aria-label') || '').startsWith('7레벨'));
+        const lv7Ok = !!(lv7 && /3코 43%/.test(lv7.getAttribute('aria-label') || ''));
+        const go = (t) => { const a = document.createElement('a'); a.href = '#' + t; document.body.appendChild(a); a.click(); a.remove(); };
+        go('meta');
+        await new Promise(r => setTimeout(r, 250));
+        const row = document.querySelector('#mt-rows .mt-row.dk');
+        if (row) row.click();
+        await new Promise(r => setTimeout(r, 250));
+        const hasUtil = !!document.querySelector('#mt-detail .dk-util .dk-upill');
+        const hasGap = !!document.querySelector('#mt-detail .dk-tgap');
+        const pinBtn = document.querySelector('#mt-detail .dk-pin-btn');
+        let pinBarOk = false;
+        if (pinBtn) {
+          pinBtn.click();
+          await new Promise(r => setTimeout(r, 150));
+          pinBarOk = !document.getElementById('pin-bar').hidden && !!document.querySelector('#pin-bar .pin-nm');
+          const unpin = document.querySelector('#pin-bar .pin-x');
+          if (unpin) unpin.click();
+        }
+        const bk = document.querySelector('#mt-detail .back');
+        if (bk) bk.click();
+        go('parts');
+        await new Promise(r => setTimeout(r, 200));
+        const ps = document.querySelectorAll('#pt-pick .pt-p');
+        if (ps.length >= 2) { ps[0].click(); ps[1].click(); }
+        await new Promise(r => setTimeout(r, 150));
+        const hasQuick = !!document.querySelector('#pt-out .pt-quick .pt-qk-c');
+        const clr = document.querySelector('#pt-tray .pt-clear');
+        if (clr) clr.click();
+        return { lv7Ok, hasUtil, hasGap, pinBarOk, hasQuick };
+      });
+      if (!v324.lv7Ok) fail('7레벨 상점 확률이 19.2 기준(3코 43%)으로 반영되지 않음');
+      if (!v324.hasUtil) fail('덱 상세 유틸 자동 진단(.dk-util) 누락');
+      if (!v324.hasGap) fail('덱 상세 티어별 갭 한 줄 해석(.dk-tgap) 누락');
+      if (!v324.pinBarOk) fail('이번 판 덱 고정 바(#pin-bar) 동작 실패');
+      if (!v324.hasQuick) fail('재료->덱 즉시 슬램·다음 초밥 1순위 카드(.pt-quick) 누락');
       if (errs.length) fail('연구실 동작 오류 '+errs[0]);
     }
     // ---- 2·3. 탭별 내용과 기능

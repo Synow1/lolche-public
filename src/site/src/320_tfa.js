@@ -294,8 +294,11 @@
     }
     if (DB && GUIDES) box.appendChild(synRow(synOf(c.board), true));
     var ub = tfaUniqBoard(c.board);
+    var uStrip = deckUtilStrip(ub);
+    if (uStrip) box.appendChild(uStrip);
     var names = ub.map(function (b) { return b.u; }), code = codeOfNames(names), acts = el("div", "tb-actions");
     if (code) acts.appendChild(codeButton(code, "팀 코드 복사", "codebtn big", codeMiss(names)));
+    acts.appendChild(pinButton("tfa", c.slug, c.title, names));
     var tbb = el("button", "tb-clear", "빌더로"); tbb.type = "button"; tbb.addEventListener("click", function () { tbLoad(names); }); acts.appendChild(tbb);
     box.appendChild(acts);
     var sgBox = typeof starGoalBox === "function" ? starGoalBox(ub, mHit && mHit.d && mHit.d.stars) : null;

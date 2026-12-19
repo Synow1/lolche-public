@@ -112,7 +112,7 @@
       });
       var mSet = parseSetNum(m.season) || parseSetNum(m.patchVersion) || parseSetNum(m.gameVersion);
       return { riot_match_id: pfx + m.matchId, _reg: sh, season: m.season || "", patch: m.patchVersion || "", gameVersion: m.gameVersion || "", set: mSet, queue_id: m.queueId, placement: me.placement, match_timestamp: m.gameCreatedAt, game_duration: m.gameLength,
-        lobby_label: lobbyLabel(lob.map(function (p) { return lg[p.puuid]; }).filter(Boolean)), summary: { level: me.level, units: conv(me.units), traits: me.traits, time_eliminated: me.timeEliminated }, _lobby: lob };
+        lobby_label: lobbyLabel(lob.map(function (p) { return lg[p.puuid]; }).filter(Boolean)), summary: { level: me.level, units: conv(me.units), traits: me.traits, time_eliminated: me.timeEliminated, gold_left: me.goldLeft, last_round: me.lastRound }, _lobby: lob };
     }).filter(Boolean);
   }
   function lobbyLabel(ls) {  // 로비 평균 티어 (LP 없이 티어·단계만). 단계마다 1칸, 마스터·그마·챌은 티어 한 칸(4)씩
@@ -620,10 +620,25 @@
         var dk = {}, ca = {}, uStat = {}, iStat = {}, tStat = {};
         var pwN = 0, pwAct = 0, pwPred = 0, pwSum = 0;
         var lobN = 0, lobAct = 0, lobRelPred = 0, lobMyPw = 0, lobAvgPw = 0, lobBot4 = 0, lobStd = 0, lobSet = null;
+        var hbBotGoldN = 0, hbBotRich = 0, hbT4Lv = 0, hbT4N = 0, hbB4Lv = 0, hbB4N = 0, hbUtilN = 0, hbNoWound = 0, hbNoPen = 0;
         var matchMeta = [];
         list.forEach(function (m) {
           var mSet = detectMatchSet(m), old = !isGuideSet(mSet), board = mtBoard(m.summary.units, mSet), r = deckOfBoard(board, m.summary.traits, old, mSet);
           var syn = synOfMatch(m.summary.traits, board, mSet);
+          if (m.summary && m.summary.level) {
+            if (m.placement <= 4) { hbT4Lv += m.summary.level; hbT4N++; }
+            else { hbB4Lv += m.summary.level; hbB4N++; }
+          }
+          if (m.placement >= 5 && m.summary && m.summary.gold_left != null) {
+            hbBotGoldN++;
+            if (m.summary.gold_left >= 20) hbBotRich++;
+          }
+          if (!old && board.length >= 4 && typeof deckUtilInfo === "function") {
+            var ui = deckUtilInfo(board);
+            hbUtilN++;
+            if (!ui.wound.i.length && !ui.wound.u.length) hbNoWound++;
+            if ((ui.needShred && !ui.shred.i.length && !ui.shred.u.length) || (ui.needSunder && !ui.sunder.i.length)) hbNoPen++;
+          }
           var carry = board.filter(function (b) { return b.i.length >= 2; }).sort(function (a, b) { return b.i.length - a.i.length || b.cost - a.cost; })[0];
           var a = dk[r.name] = dk[r.name] || { n: 0, p: 0, t4: 0, d: r.d, u: r.d ? (mainOf(r.d) || {}).u : carry && carry.u, c: carry && carry.cost, ic: carry && carry.icon, old: old, set: mSet }; a.n++; a.p += m.placement; if (m.placement <= 4) a.t4++;
           var seenC = {}, seenU = {}, seenI = {}, seenT = {};
@@ -737,6 +752,31 @@
               : luck2 <= -0.25 ? "전체 평균 대비 보드 힘보다 " + Math.abs(luck2).toFixed(2) + "등 낮게 마감했어요. (" + pwN + "판 기준)"
               : "보드 힘과 실제 성적이 비슷하게 나오고 있어요. (" + pwN + "판 기준)";
             rep.appendChild(el("p", "sub rk-diag", diag2));
+          }
+          if (n >= 4) {
+            var hbItems = [];
+            if (hbBotGoldN >= 2) {
+              var gCls = hbBotRich / hbBotGoldN >= 0.4 ? "bad" : hbBotRich === 0 ? "good" : "";
+              hbItems.push(["하위 잔여 20골+", hbBotRich + "/" + hbBotGoldN + "판", gCls]);
+            }
+            if (hbT4N >= 1 && hbB4N >= 1) {
+              hbItems.push(["평균 레벨", "순방 " + (hbT4Lv / hbT4N).toFixed(1) + " · 하위 " + (hbB4Lv / hbB4N).toFixed(1), ""]);
+            }
+            if (hbUtilN >= 3) {
+              var wr = Math.round(hbNoWound / hbUtilN * 100), pr = Math.round(hbNoPen / hbUtilN * 100);
+              hbItems.push(["치감 누락", wr + "%", wr >= 55 ? "bad" : wr <= 25 ? "good" : ""]);
+              hbItems.push(["깎기 누락", pr + "%", pr >= 55 ? "bad" : pr <= 25 ? "good" : ""]);
+            }
+            if (hbItems.length) {
+              var hb = el("div", "rk-habits");
+              hbItems.forEach(function (x) {
+                var sp = el("span", "rk-hb");
+                sp.appendChild(el("small", null, x[0]));
+                sp.appendChild(el("b", x[2] || null, x[1]));
+                hb.appendChild(sp);
+              });
+              rep.appendChild(hb);
+            }
           }
           var repTab = "u", rChips = el("div", "mt-chips rk-rtabs"), rList = el("div", "rk-rlist");
           function drawRepList() {

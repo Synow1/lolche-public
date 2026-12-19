@@ -781,10 +781,13 @@
       box.appendChild(st);
     }
     box.appendChild(synRow(detailSyn, true));
+    var uStrip = deckUtilStrip(detailBoard);
+    if (uStrip) box.appendChild(uStrip);
     var names = detailBoard.filter(function (b) { return !b.plant; }).map(function (b) { return b.u; });
     var code = codeOfNames(names);
     var acts = el("div", "tb-actions");
     if (code) acts.appendChild(codeButton(code, "팀 코드 복사", "codebtn big", codeMiss(names)));
+    acts.appendChild(pinButton("meta", v.id, deckName(v), names));
     var tbb = el("button", "tb-clear", "빌더로"); tbb.type = "button";
     tbb.addEventListener("click", function () { tbLoad(names); });
     acts.appendChild(tbb);
@@ -967,7 +970,17 @@
       }
       var rk = sec("티어별 평균"); var kv2 = el("div", "kv");
       ["overall", "low", "all", "emer", "dia", "top", "gmc"].forEach(function (g) { var x = basisSt(d, g); if (!x) return; var sp = el("span", null, BASIS_LABEL[g] + " " + (basisTier(d, g) === "X" ? "" : basisTier(d, g))); sp.appendChild(el("b", null, x[0].toFixed(2))); sp.appendChild(el("small", null, "승률 " + Math.round(x[2]) + "%")); kv2.appendChild(sp); });
-      rk.appendChild(kv2); if (!META.pbe) B.appendChild(rk);  // PBE는 티어 구분이 없어 모든 기준이 같은 숫자
+      rk.appendChild(kv2);
+      var stLo = basisSt(d, "low") || basisSt(d, "all"), stHi = basisSt(d, "top") || basisSt(d, "dia");
+      if (stLo && stHi && stLo !== stHi) {
+        var gap = stHi[0] - stLo[0], loName = basisSt(d, "low") ? "저티어" : "플래+", hiName = basisSt(d, "top") ? "마스터+" : "다이아";
+        var gCls = gap <= -0.25 ? "good" : gap >= 0.25 ? "warn" : "flat";
+        var gTxt = gap <= -0.25 ? hiName + "에서 " + Math.abs(gap).toFixed(2) + "등 더 강해요 · 숙련할수록 고점이 커지는 덱이에요"
+          : gap >= 0.25 ? loName + "에서 " + gap.toFixed(2) + "등 더 강해요 · 입문은 쉽지만 상위 티어에선 템포·배치 보완이 필요해요"
+          : loName + "·" + hiName + " 성적이 비슷해요 · 티어와 무관하게 안정적인 덱이에요";
+        rk.appendChild(el("p", "dk-tgap " + gCls, gTxt));
+      }
+      if (!META.pbe) B.appendChild(rk);  // PBE는 티어 구분이 없어 모든 기준이 같은 숫자
       if (d.counters.length) {
         var co = sec("상대하기 힘든 덱"); var kv3 = el("div", "kv");
         d.counters.forEach(function (c) { var sp = el("span", null, c[0]); sp.appendChild(el("b", "bad", "+" + c[1].toFixed(2))); kv3.appendChild(sp); });

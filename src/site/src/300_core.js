@@ -173,7 +173,7 @@
     });
   }
 
-  var odds = [[3,75,25,0,0,0],[4,55,30,15,0,0],[5,45,33,20,2,0],[6,30,40,25,5,0],[7,19,30,40,10,1],[8,15,20,32,30,3],[9,10,17,25,33,15],[10,5,10,20,40,25]];
+  var odds = [[3,75,25,0,0,0],[4,55,30,15,0,0],[5,45,33,20,2,0],[6,30,40,25,5,0],[7,16,30,43,10,1],[8,15,20,32,30,3],[9,10,17,25,33,15],[10,5,10,20,40,25]];
   var ob = document.getElementById("odds");
   odds.forEach(function (r) {
     var row = document.createElement("div"); row.className = "row";
@@ -888,3 +888,187 @@
     if (Array.isArray(pk.e)) ptEmbs = pk.e.slice(0, 3);
     if (typeof pk.c === "string") ptChamp = pk.c;
   } catch (e) {}
+
+  /* ---- 19시즌 유틸 자동 진단 (치감·마깎·방깎) ---- */
+  var UTIL_WOUND_I = { "태양불꽃 망토": "태불망", "찬란한 태양불꽃 망토": "찬 태불망", "모렐로노미콘": "모렐로", "찬란한 모렐로노미콘": "찬 모렐로", "붉은 덩굴정령": "붉덩", "찬란한 붉은 덩굴정령": "찬 붉덩" };
+  var UTIL_WOUND_U = { "애니": "애니", "트위스티드 페이트": "트페" };
+  var UTIL_SHRED_I = { "이온 충격기": "이온", "찬란한 이온 충격기": "찬 이온", "공허의 지팡이": "공허", "찬란한 공허의 지팡이": "찬 공허", "역병의 보석": "역병" };
+  var UTIL_SHRED_U = { "말자하": "말자하" };
+  var UTIL_SUND_I = { "최후의 속삭임": "최속", "찬란한 최후의 속삭임": "찬 최속", "저녁갑주": "저녁갑주", "찬란한 저녁갑주": "찬 저녁갑주" };
+  var UTIL_AD_I = { "무한의 대검": 1, "죽음의 검": 1, "거인 학살자": 1, "최후의 속삭임": 1, "크라켄의 분노": 1, "구인수의 격노검": 1, "피바라기": 1, "스테락의 도전": 1, "밤의 끝자락": 1, "붉은 덩굴정령": 1, "찬란한 무한의 대검": 1, "찬란한 죽음의 검": 1, "찬란한 구인수의 격노검": 1, "찬란한 최후의 속삭임": 1 };
+  var UTIL_AP_I = { "보석 건틀릿": 1, "라바돈의 죽음모자": 1, "쇼진의 창": 1, "푸른 파수꾼": 1, "내셔의 이빨": 1, "대천사의 지팡이": 1, "공허의 지팡이": 1, "모렐로노미콘": 1, "마법공학 총검": 1, "이온 충격기": 1, "찬란한 보석 건틀릿": 1, "찬란한 라바돈의 죽음모자": 1, "찬란한 쇼진의 창": 1, "찬란한 공허의 지팡이": 1 };
+  var S19_ROLE_MAP = null;
+  function unitDmgKind(name) {
+    if (S19 && S19.units) {
+      if (!S19_ROLE_MAP) { S19_ROLE_MAP = {}; S19.units.forEach(function (u) { S19_ROLE_MAP[u.n] = u.role || ""; }); }
+      var rl = S19_ROLE_MAP[name] || "";
+      if (rl) {
+        if (/Tank/.test(rl)) return "tank";
+        if (/Hybrid/.test(rl)) return "hyb";
+        if (/^Attack/.test(rl)) return "ad";
+        if (/^Magic/.test(rl)) return "ap";
+      }
+    }
+    var du = DB && DB.units && DB.units[name];
+    var sk = du && du.skill ? String(du.skill.d || du.skill || "") : "";
+    var ad = /물리 피해/.test(sk), ap = /마법 피해/.test(sk);
+    if (ad && ap) return "hyb";
+    return ad ? "ad" : ap ? "ap" : "";
+  }
+  function deckUtilInfo(board) {
+    var wound = { u: [], i: [] }, shred = { u: [], i: [] }, sunder = { u: [], i: [] };
+    var adScore = 0, apScore = 0, hasItems = false, seenU = {};
+    (board || []).forEach(function (entry) {
+      if (!entry || entry.plant) return;
+      var u = typeof entry === "string" ? entry : entry.u;
+      var its = typeof entry === "string" ? [] : (entry.i || []);
+      if (u && !seenU[u]) {
+        seenU[u] = 1;
+        if (UTIL_WOUND_U[u]) wound.u.push(UTIL_WOUND_U[u]);
+        if (UTIL_SHRED_U[u]) shred.u.push(UTIL_SHRED_U[u]);
+      }
+      if (its.length) hasItems = true;
+      var dk = unitDmgKind(u), cost = (IDX && IDX.units && IDX.units[u] && IDX.units[u].cost) || 1;
+      if (its.length) {
+        var iAd = 0, iAp = 0;
+        its.forEach(function (nm) {
+          if (UTIL_WOUND_I[nm]) wound.i.push(UTIL_WOUND_I[nm]);
+          if (UTIL_SHRED_I[nm]) shred.i.push(UTIL_SHRED_I[nm]);
+          if (UTIL_SUND_I[nm]) sunder.i.push(UTIL_SUND_I[nm]);
+          if (UTIL_AD_I[nm]) iAd++;
+          if (UTIL_AP_I[nm]) iAp++;
+        });
+        var w = its.length >= 2 ? 1.5 : 0.7;
+        if (dk === "ad") adScore += w;
+        else if (dk === "ap") apScore += w;
+        else if (dk === "hyb") { adScore += w * 0.7; apScore += w * 0.7; }
+        adScore += iAd * 0.7; apScore += iAp * 0.7;
+      } else if (cost >= 3 && dk !== "tank") {
+        var w2 = cost >= 4 ? 1.0 : 0.6;
+        if (dk === "ad") adScore += w2;
+        else if (dk === "ap") apScore += w2;
+        else if (dk === "hyb") { adScore += w2 * 0.6; apScore += w2 * 0.6; }
+      }
+    });
+    return {
+      wound: wound, shred: shred, sunder: sunder, hasItems: hasItems,
+      needShred: apScore >= 1.5 && apScore >= adScore * 0.55,
+      needSunder: adScore >= 1.5 && adScore >= apScore * 0.55
+    };
+  }
+  function deckUtilStrip(board, opt) {
+    var list = (board || []).filter(function (b) { return b && !b.plant; });
+    if (list.length < 2) return null;
+    var info = deckUtilInfo(list), noItems = opt && opt.noItems;
+    var pills = [];
+    function mkPill(cls, txt, tip) { var s = el("span", "dk-upill " + cls, txt); if (tip) s.title = tip; pills.push(s); }
+    var wAll = info.wound.u.concat(info.wound.i);
+    if (wAll.length >= 2) mkPill("warn", "치감 중복", "치감 중첩: " + wAll.join(", "));
+    else if (wAll.length === 1) mkPill("ok", "치감 · " + wAll[0], "치유 감소 보유 (" + wAll[0] + ")");
+    else if (!noItems || list.length >= 4) mkPill("miss", noItems ? "치감 아이템 필요" : "치감 없음", "태양불꽃 망토·모렐로·붉은 덩굴정령 또는 애니·트페로 챙겨 보세요");
+    var mAll = info.shred.u.concat(info.shred.i);
+    if (mAll.length >= 2) mkPill("warn", "마깎 중복", "마법 저항력 감소 중첩: " + mAll.join(", "));
+    else if (mAll.length === 1) mkPill("ok", "마깎 · " + mAll[0], "마법 저항력 감소 보유 (" + mAll[0] + ")");
+    else if (info.needShred && (!noItems || list.length >= 4)) mkPill("miss", "마깎 필요", "이온 충격기·공허의 지팡이 또는 말자하가 필요해요");
+    var aAll = info.sunder.i;
+    if (aAll.length >= 2) mkPill("warn", "방깎 중복", "방어력 감소 중첩: " + aAll.join(", "));
+    else if (aAll.length === 1) mkPill("ok", "방깎 · " + aAll[0], "방어력 감소 보유 (" + aAll[0] + ")");
+    else if (info.needSunder && (!noItems || list.length >= 4)) mkPill("miss", "방깎 필요", "19시즌엔 방깎 기물이 없어 최후의 속삭임·저녁갑주가 필요해요");
+    if (!pills.length) return null;
+    var box = el("div", "dk-util");
+    box.appendChild(el("span", "dk-ulab", "유틸"));
+    pills.forEach(function (p) { box.appendChild(p); });
+    return box;
+  }
+
+  /* ---- 이번 판 덱 고정 + 해금 체크리스트 바 (#pin-bar) ---- */
+  var PIN_KEY = "tft-guide-pin-v1", pinS19Asked = false;
+  function pinGet() {
+    try {
+      var o = JSON.parse(localStorage.getItem(PIN_KEY) || "null");
+      if (o && o.kind && o.id && o.name) { o.units = Array.isArray(o.units) ? o.units : []; o.done = o.done && typeof o.done === "object" ? o.done : {}; return o; }
+    } catch (e) {}
+    return null;
+  }
+  function pinSet(obj) {
+    try {
+      if (obj) localStorage.setItem(PIN_KEY, JSON.stringify(obj));
+      else localStorage.removeItem(PIN_KEY);
+    } catch (e) {}
+    pinSyncButtons();
+    pinBarRender();
+  }
+  function pinClear() { pinSet(null); }
+  function pinIs(kind, id) { var p = pinGet(); return !!(p && p.kind === kind && String(p.id) === String(id)); }
+  function pinSyncButtons() {
+    var p = pinGet();
+    document.querySelectorAll(".dk-pin-btn").forEach(function (b) {
+      var on = !!(p && b.dataset.pinK === p.kind && b.dataset.pinI === String(p.id));
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "고정됨" : "이번 판 고정";
+    });
+  }
+  function pinToggle(kind, id, name, units) {
+    if (pinIs(kind, id)) { pinClear(); toast("덱 고정을 해제했어요"); return false; }
+    var uniq = [];
+    (units || []).forEach(function (u) { if (u && uniq.indexOf(u) < 0) uniq.push(u); });
+    pinSet({ kind: kind, id: String(id), name: name, units: uniq, done: {} });
+    toast("이번 판 덱으로 고정했어요");
+    return true;
+  }
+  function pinButton(kind, id, name, units) {
+    var on = pinIs(kind, id);
+    var b = el("button", "dk-pin-btn" + (on ? " on" : ""), on ? "고정됨" : "이번 판 고정");
+    b.type = "button"; b.dataset.pinK = kind; b.dataset.pinI = String(id);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.addEventListener("click", function () { pinToggle(kind, id, name, units); });
+    return b;
+  }
+  function pinBarRender() {
+    var bar = document.getElementById("pin-bar");
+    if (!bar) return;
+    var p = pinGet();
+    if (!p) { bar.hidden = true; bar.innerHTML = ""; document.body.classList.remove("has-pin"); return; }
+    if (!S19 && !pinS19Asked && p.units.length && typeof s19Load === "function") {
+      pinS19Asked = true;
+      s19Load().then(function () { pinBarRender(); }).catch(function () {});
+    }
+    bar.hidden = false;
+    document.body.classList.add("has-pin");
+    bar.innerHTML = "";
+    var inner = el("div", "pin-in");
+    var go = el("button", "pin-go"); go.type = "button";
+    go.appendChild(el("span", "pin-tag", "고정"));
+    go.appendChild(el("b", "pin-nm", p.name));
+    go.addEventListener("click", function () {
+      if (p.kind === "tfa" && typeof tfaOpenComp === "function") tfaOpenComp(p.id);
+      else if (typeof openDeck === "function") openDeck(p.id);
+    });
+    inner.appendChild(go);
+    var unls = [];
+    p.units.forEach(function (u) { if (unlockOf(u) && unls.indexOf(u) < 0) unls.push(u); });
+    if (unls.length) {
+      var uw = el("div", "pin-unls");
+      unls.forEach(function (u) {
+        var ul = unlockOf(u), done = !!p.done[u];
+        var ch = el("button", "pin-u" + (done ? " done" : "")); ch.type = "button";
+        ch.setAttribute("aria-pressed", done ? "true" : "false");
+        ch.title = u + " 해금: " + ((ul && ul.c) ? ul.c.join(" · ") : "해금 조건 확인");
+        var ui = IDX && IDX.units && IDX.units[u];
+        if (ui) ch.appendChild(img(ui.icon, ""));
+        ch.appendChild(el("span", null, (done ? "✓ " : "") + u.replace(/ \([^)]+\)$/, "")));
+        ch.addEventListener("click", function () {
+          var cur = pinGet(); if (!cur) return;
+          cur.done[u] = !cur.done[u];
+          pinSet(cur);
+        });
+        uw.appendChild(ch);
+      });
+      inner.appendChild(uw);
+    }
+    var x = el("button", "pin-x", "×"); x.type = "button"; x.setAttribute("aria-label", "고정 해제");
+    x.addEventListener("click", function () { pinClear(); toast("덱 고정을 해제했어요"); });
+    inner.appendChild(x);
+    bar.appendChild(inner);
+  }

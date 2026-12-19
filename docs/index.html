@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612190832">
+<meta name="lolche-web" content="202612191406">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -1256,6 +1256,55 @@ img[data-r="프리즘"] { filter: saturate(1.3) brightness(1.1) hue-rotate(-25de
   #mt-rows .dk-sub .stc { padding-inline: 3px; }
   #mt-rows .dk-pwchip { padding-inline: 3px; }
 }
+
+/* ---- v3.24.0: 이번 판 고정 바 · 유틸 자동 진단 · 티어 갭 · 초밥/슬램 요약 ---- */
+.tb-actions { flex-wrap: wrap; gap: 6px; }
+.tb-actions .codebtn.big { min-width: 112px; white-space: nowrap; }
+.tb-actions .tb-clear { white-space: nowrap; }
+.dk-pin-btn { padding: 9px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-subtle)); background: var(--surface); color: var(--accent); font: inherit; font-size: var(--fs-s); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.dk-pin-btn.on { background: var(--on-bg); color: var(--on-ink); border-color: transparent; }
+.dk-pin-btn:active { transform: scale(.97); }
+body.overlay .tb-actions :is(.dk-pin-btn, .dk-fav-btn, .tb-clear) { padding: 7px 10px; font-size: var(--fs-xs); }
+
+.pin-bar { position: sticky; top: calc(var(--abh) + env(safe-area-inset-top, 0px)); z-index: 18; background: color-mix(in srgb, var(--surface) 94%, var(--bg)); border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.pin-bar[hidden] { display: none; }
+body.overlay .pin-bar { top: 0; }
+.pin-in { max-width: 1180px; margin: 0 auto; padding: 6px 14px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+body.overlay .pin-in { padding: 4px 10px; gap: 6px; }
+.pin-go { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
+.pin-tag { flex: none; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--on-bg); color: var(--on-ink); white-space: nowrap; line-height: 1.25; }
+.pin-nm { font-size: var(--fs-s); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.pin-unls { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
+.pin-unls::-webkit-scrollbar { display: none; }
+.pin-u { all: unset; cursor: pointer; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 3px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--border-subtle); font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.pin-u img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex: none; }
+.pin-u.done { background: color-mix(in srgb, var(--moss) 18%, var(--surface)); border-color: color-mix(in srgb, var(--moss) 55%, var(--border-subtle)); color: var(--moss); }
+.pin-x { all: unset; cursor: pointer; flex: none; margin-left: auto; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 16px; color: var(--muted); background: var(--sunk); }
+.pin-x:hover { color: var(--ink); }
+
+.dk-util { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 5px 0 6px; }
+.dk-ulab { font-size: var(--fs-xs); font-weight: 800; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+.dk-upill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 7px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; line-height: 1.35; border: 1px solid transparent; }
+.dk-upill.ok { background: color-mix(in srgb, var(--moss) 13%, var(--surface)); border-color: color-mix(in srgb, var(--moss) 32%, transparent); color: var(--moss); }
+.dk-upill.miss { background: color-mix(in srgb, var(--warn) 13%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 35%, transparent); color: var(--warn); }
+.dk-upill.warn { background: color-mix(in srgb, #f59e0b 15%, var(--surface)); border-color: color-mix(in srgb, #f59e0b 38%, transparent); color: #f59e0b; }
+body.overlay .dk-util { margin: 3px 0 4px; gap: 4px; }
+body.overlay .dk-upill { padding: 1px 6px; font-size: 11px; }
+.tb-util-wrap:empty { display: none; }
+
+.dk-tgap { margin: 7px 0 0; padding: 7px 10px; border-radius: 9px; font-size: var(--fs-xs); line-height: 1.45; background: var(--sunk); color: var(--muted); border-left: 3px solid var(--border-subtle); }
+.dk-tgap.good { border-left-color: var(--moss); color: var(--ink); }
+.dk-tgap.warn { border-left-color: #f59e0b; color: var(--ink); }
+
+.pt-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+@media (max-width: 350px) { .pt-quick { grid-template-columns: minmax(0, 1fr); } }
+.pt-qk-c { padding: 10px 11px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-subtle); display: grid; gap: 6px; cursor: pointer; min-width: 0; }
+.pt-qk-lab { font-size: var(--fs-xs); font-weight: 800; color: var(--accent); white-space: nowrap; }
+.pt-qk-v { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pt-qk-v img { width: 32px; height: 32px; border-radius: 7px; flex: none; object-fit: cover; }
+.pt-qk-v > span { min-width: 0; display: grid; gap: 1px; }
+.pt-qk-v b { font-size: var(--fs-m); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-qk-v small { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 랭킹 */
 .tiles.rk-cut { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tiles.rk-cut .tile b { font-size: var(--fs-xl); }
@@ -2119,6 +2168,13 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
   .tpc-table:not(.games) :is(td, th):first-child { width: 9%; }
   .tpc-controls button { padding: 5px 12px; font-size: var(--fs-s); }
 }
+/* v3.24.0: 전적 심층 리포트 습관 자동 진단 스트립 */
+.rk-habits { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.rk-hb { flex: 1 1 118px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 9px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; }
+.rk-hb small { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.rk-hb b { font-size: var(--fs-xs); font-weight: 800; color: var(--ink); white-space: nowrap; }
+.rk-hb b.good { color: var(--moss); }
+.rk-hb b.bad { color: var(--warn); }
 /* ===== 디자인 v3 (v1.66.0): 3단계 표면 깊이(Elevation) · 2축 컬러(Gold/Cyan) · 5탭 독 · 오버레이 컴팩트 ===== */
 body { letter-spacing: -.01em; font-variant-numeric: tabular-nums; padding-bottom: calc(var(--bnh) + env(safe-area-inset-bottom, 0px) + 34px); }
 /* 바탕: 위쪽에 은은한 금빛 번짐 */
@@ -3527,6 +3583,36 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
   .ol-picker-list.short { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px; }
   .ol-picker-list.short button { min-height:38px; padding:5px 9px; }
 }
+/* v3.24.0: 통합 템 궁합 + 인라인 뷰 전환 + 조건 추가 드로어 */
+#lab .lab-cats { display:flex; align-items:center; gap:5px; overflow-x:auto; scrollbar-width:none; margin:5px 0; padding:1px 0; }
+#lab .lab-cats::-webkit-scrollbar { display:none; }
+#lab .lab-cats button { flex:none; white-space:nowrap; min-height:32px; padding:4px 10px; font-size:12px; border-radius:8px; }
+#lab .lab-target-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 4px; flex-wrap:wrap; }
+#lab .lab-cond-sum { font-size:12px; font-weight:700; color:var(--ink); min-width:0; flex:1 1 160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#lab .lab-cond-btn { flex:none; white-space:nowrap; min-height:34px; padding:5px 10px; font-size:12px; color:var(--accent); border-color:color-mix(in srgb, var(--accent) 42%, var(--line)); background:var(--surface); }
+#lab .lab-cond-btn.on { background:var(--on-bg); color:var(--on-ink); border-color:transparent; }
+#lab .lab-cond { margin:6px 0 8px; padding:10px; }
+#lab .lab-cond[hidden] { display:none; }
+#lab .lab-rchip { white-space:nowrap; min-height:30px; padding:3px 9px; font-size:12px; border-radius:999px; background:var(--sunk); }
+#lab .lab-views { display:inline-flex; align-items:center; gap:3px; padding:3px; background:var(--sunk); border-radius:10px; margin:6px 0 4px; max-width:100%; overflow-x:auto; scrollbar-width:none; }
+#lab .lab-views::-webkit-scrollbar { display:none; }
+#lab .lab-views button { flex:none; white-space:nowrap; min-height:30px; padding:4px 10px; font-size:12px; border:0; border-radius:7px; background:transparent; color:var(--muted); }
+#lab .lab-views button.on { background:var(--raise); color:var(--accent); }
+#lab .lab-copy-btn { margin-left:auto; flex:none; white-space:nowrap; min-height:32px; padding:4px 10px; font-size:12px; }
+body.overlay #lab .lab-target-bar { margin:4px 0 2px; }
+body.overlay #lab .lab-views { margin:3px 0 2px; }
+body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-height:28px; padding:3px 8px; font-size:11px; }
+#lab .lab-chooser { margin:4px 0; padding:6px 10px; }
+#lab .lab-help { background:none; border:0; border-radius:0; padding:2px 0; margin:2px 0 4px; box-shadow:none; }
+#lab .lab-help summary { padding:2px 0; }
+@media (min-width: 370px) and (max-width: 639px) {
+  body:not(.overlay) #lab .lab-tools { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; margin:5px 0; }
+  body:not(.overlay) #lab .lab-tools select { width:100%; padding:5px 4px; font-size:11.5px; min-height:33px; white-space:nowrap; }
+}
+@media (max-width: 369px) {
+  #lab .lab-tools { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px; margin:5px 0; }
+  #lab .lab-tools select, #lab .lab-tools .lab-select { width:100%; padding:5px 6px; font-size:12px; min-height:33px; white-space:nowrap; }
+}
 </style>
 
 <header class="appbar" id="appbar"><div class="wrap ab-in">
@@ -3556,6 +3642,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
 
 <nav class="pc-side-extra" aria-label="도감 및 도구">
   <div class="pc-side-h">통계 · 도감</div>
+  <a href="#s19">19시즌 도감</a>
   <a href="#units">챔피언 통계</a>
   <a href="#items">아이템 티어표</a>
   <a href="#lab">실전 연구실</a>
@@ -3589,6 +3676,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
   </div>
 </div>
 
+<div class="pin-bar" id="pin-bar" hidden role="region" aria-label="고정한 덱"></div>
 <main class="wrap">
 
 <section id="home">
@@ -3670,7 +3758,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
   <div class="more-g">
     <h3>도감 · 빌더</h3>
     <div class="more-list">
-      <a class="more-row" href="#lab"><b>실전 연구실</b><span>아이템 궁합 · 조건별 통계 · 특성 사다리 · 리롤 연습</span></a>
+      <a class="more-row" href="#lab"><b>실전 연구실</b><span>아이템 궁합·조건 필터 · 특성 사다리 · 리롤 연습</span></a>
       <a class="more-row" href="#units"><b>챔피언 통계 · 삼신기</b><span>평균 등수 · 추천 템 · 3템 조합</span></a>
       <a class="more-row" href="#s19"><b>19시즌 도감 · 해금 · 스쿼드 빌더</b><span>챔피언 · 해금 체크리스트 · 시너지 · 팀 코드</span></a>
       <a class="more-row" href="#items"><b>아이템 티어표 · 조합표</b><span>조합템 · 찬란한 · 유물 · 상징</span></a>
@@ -4007,13 +4095,13 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
         <div class="yes"><b>세게 갈 때</b>템·전투 증강. 2-1 4렙, 2-5 5렙 연승. 3코 쓰면서 가기</div>
         <div class="no"><b>아닐 때</b>돈 증강. <span class="num">10/20/30/50</span> 이자 라인. 핵심만 남기고 팔기</div>
       </div>
-      <ul style="margin-top:8px"><li>근거 없는 연패는 하지 않아요. HEARTSTEEL 등 연패 보상 시너지나 연패 증강은 예외</li></ul></div></div>
+      <ul style="margin-top:8px"><li>근거 없는 연패는 하지 않아요. True Damage(B면) 등 연패 보상 시너지나 연패 증강은 예외</li></ul></div></div>
     <div class="stage"><div class="code">2스테</div><div><h4>방향대로 굴리기</h4>
       <ul><li>2라 레벨업은 5연승이 확실할 때만</li><li>고의 연패라면 같이 오픈한 사람이 있는지 확인</li><li>승패가 번갈아 나오면 돌거북 전에 20골</li><li>초밥은 방향 템이나 완성템 재료 우선</li></ul></div></div>
     <div class="stage key"><div class="code">3-2</div><div><h4>증강 전 정찰</h4>
       <ul><li>겹치면 돈 증강 먹고 기물 싸움 준비. 안 겹치면 템·전투</li><li>6렙을 찍었는데 20골 이하가 남으면 3-5까지 참기</li><li>3-2 반등은 필드 6명 중 4명이 2성이어야 해요</li></ul></div></div>
     <div class="stage key"><div class="code">3-5~3-7</div><div><h4>7렙 전환과 해금 준비</h4>
-      <ul><li>핵심 해금 챔피언이 있는 덱이면 3스테이지 안에 조건(별 레벨·아이템·시너지)을 미리 챙겨요</li><li>3-5 7렙은 40골이 남을 때만. 아니면 4-1에 7렙</li><li>3-6 크립 라운드에는 롤을 아껴요</li><li>4-1에 덱을 갈아엎을 판이면 3-7 크립 때 미리 팔고, 템 만들고, 배치</li></ul></div></div>
+      <ul><li>핵심 해금 챔피언이 있는 덱이면 3스테이지 안에 조건(별 레벨·아이템·시너지)을 미리 챙겨요</li><li>3-5 7렙은 40골이 남을 때만. 아니면 4-1에 7렙</li><li>3-7 크립 라운드에는 롤을 아껴요</li><li>4-1에 덱을 갈아엎을 판이면 3-7 크립 때 미리 팔고, 템 만들고, 배치</li></ul></div></div>
     <div class="stage key"><div class="code">4-1/4-2</div><div><h4>8렙 롤다운</h4>
       <div class="fork">
         <div class="no"><b>4-1 8렙</b>경쟁자가 있을 때. 2명 이상이면 바닥까지</div>
@@ -4244,7 +4332,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
   <h3>레벨별 상점 확률</h3>
   <div class="legend"><span><i class="k1"></i>1코</span><span><i class="k2"></i>2코</span><span><i class="k3"></i>3코</span><span><i class="k4"></i>4코</span><span><i class="k5"></i>5코</span></div>
   <div class="odds" id="odds"></div>
-  <p class="sub">2코는 6렙(40%), 3코는 7렙(40%), 4코는 8렙(30%), 5코는 9렙(15%)에서 제일 잘 떠요.</p>
+  <p class="sub">2코는 6렙(40%), 3코는 7렙(43%), 4코는 8렙(30%), 5코는 9렙(15%)에서 제일 잘 떠요.</p>
   <h3>기물 장수 <small>8명 공용</small></h3>
   <div class="tbl"><table>
     <thead><tr><th>코스트</th><th class="n">종류당</th><th>메모</th></tr></thead>
@@ -4257,6 +4345,15 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       <tr data-set="19"><td>7코</td><td class="n">9</td><td>5코와 같은 상점 확률 · 해금 필수</td></tr>
     </tbody>
   </table></div>
+  <div data-set="19">
+    <h3>해금 상점 규칙</h3>
+    <ul class="plain">
+      <li>조건을 달성하면 <b>바로 다음 상점 맨 오른쪽 칸</b>에 1장이 확정 등장해요 (4·5·7골드와 대기석 1칸 미리 확보)</li>
+      <li>해금 뒤 0장으로 내버려 두면 등장 확률이 정상의 20%까지 줄고, 1장이라도 사면 즉시 복구돼요</li>
+      <li>4·5코 해금자가 로비 4명 미만이면 2성(3장) 이후 등장 확률이 크게 줄어요</li>
+      <li><b>K/DA 아칼리</b>와 <b>True Damage 아칼리</b>는 한 판에 한 명만 해금할 수 있어요</li>
+    </ul>
+  </div>
   <h3>다음 라운드 돈 계산 예시</h3>
   <ul class="plain">
     <li><span class="num">40골, 1연패</span>: 져도 2연패 +1, 기본 +5, 이자 +4 → <b>50골 확정</b></li>
@@ -4286,7 +4383,9 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     <li>근접 딜러를 뒤로 보내려면 탱커 라인으로 길 만들기. 상대가 원탱이면 1열에 6명을 깔아 에워싸기</li>
     <li data-set="19">근접 돌진·점프 캐리(<span class="u">스미치</span>·<span class="u">비에고</span> 등) 상대: 메인 딜러를 구석에 혼자 두지 말고 옆에 보조 기물을 붙이거나 반대쪽 구석으로 피해요</li>
     <li data-set="19">광역 스킬·영웅 증강 캐리 상대: 앞라인 탱커를 한 점에 뭉치지 말고 좌우로 벌려 스킬 각을 줄여요</li>
-    <li data-set="19">K/DA 등 보드 칸 버프가 있는 덱은 빛나는 칸에 핵심 딜러·탱커를 우선 배치하고, 전투 직전 좌우 반전으로 상대 배치를 피해요</li>
+    <li data-set="19"><b>비치 팝</b>(악기 인접 칸)·<b>매니저</b>(스포트라이트 칸)처럼 칸 버프가 있는 덱은 핵심 딜러·탱커를 먼저 올리고, 전투 직전 좌우 반전으로 상대 배치를 피해요</li>
+    <li data-set="19"><b>고유 배치 체크</b>: <span class="u">트위스티드 페이트</span>는 메인 캐리 바로 옆(화상·상처 부여), <span class="u">아무무</span>는 인접 아군 없이 단독 배치, <span class="u">잔나</span>는 상대 메인 캐리 맞은편</li>
+    <li data-set="19"><b>최원거리 저격 대비</b>: <span class="u">로크</span>(4칸 내 최원거리 표식)·<span class="u">쓰레쉬</span>(6초마다 최원거리 매료) 상대 시 구석 끝 칸에 보조 기물을 미끼로 세워요</li>
     <li data-set="18"><span class="u">니달리</span> 상대: 메인 딜러 옆에 노템 허수아비. 띄엄띄엄 두면 뒷라인을 하나씩 다 잡혀요</li>
     <li data-set="18"><span class="u">아칼리</span> <span class="u">카밀</span>: 탱커를 피하지 말고 상대 메인 탱커와 마주 보게</li>
     <li data-set="18"><span class="u">아무무</span>: 썬파·모렐로 유닛과 같은 대상을 때리게</li>
@@ -4650,7 +4749,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     });
   }
 
-  var odds = [[3,75,25,0,0,0],[4,55,30,15,0,0],[5,45,33,20,2,0],[6,30,40,25,5,0],[7,19,30,40,10,1],[8,15,20,32,30,3],[9,10,17,25,33,15],[10,5,10,20,40,25]];
+  var odds = [[3,75,25,0,0,0],[4,55,30,15,0,0],[5,45,33,20,2,0],[6,30,40,25,5,0],[7,16,30,43,10,1],[8,15,20,32,30,3],[9,10,17,25,33,15],[10,5,10,20,40,25]];
   var ob = document.getElementById("odds");
   odds.forEach(function (r) {
     var row = document.createElement("div"); row.className = "row";
@@ -5365,6 +5464,190 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     if (Array.isArray(pk.e)) ptEmbs = pk.e.slice(0, 3);
     if (typeof pk.c === "string") ptChamp = pk.c;
   } catch (e) {}
+
+  /* ---- 19시즌 유틸 자동 진단 (치감·마깎·방깎) ---- */
+  var UTIL_WOUND_I = { "태양불꽃 망토": "태불망", "찬란한 태양불꽃 망토": "찬 태불망", "모렐로노미콘": "모렐로", "찬란한 모렐로노미콘": "찬 모렐로", "붉은 덩굴정령": "붉덩", "찬란한 붉은 덩굴정령": "찬 붉덩" };
+  var UTIL_WOUND_U = { "애니": "애니", "트위스티드 페이트": "트페" };
+  var UTIL_SHRED_I = { "이온 충격기": "이온", "찬란한 이온 충격기": "찬 이온", "공허의 지팡이": "공허", "찬란한 공허의 지팡이": "찬 공허", "역병의 보석": "역병" };
+  var UTIL_SHRED_U = { "말자하": "말자하" };
+  var UTIL_SUND_I = { "최후의 속삭임": "최속", "찬란한 최후의 속삭임": "찬 최속", "저녁갑주": "저녁갑주", "찬란한 저녁갑주": "찬 저녁갑주" };
+  var UTIL_AD_I = { "무한의 대검": 1, "죽음의 검": 1, "거인 학살자": 1, "최후의 속삭임": 1, "크라켄의 분노": 1, "구인수의 격노검": 1, "피바라기": 1, "스테락의 도전": 1, "밤의 끝자락": 1, "붉은 덩굴정령": 1, "찬란한 무한의 대검": 1, "찬란한 죽음의 검": 1, "찬란한 구인수의 격노검": 1, "찬란한 최후의 속삭임": 1 };
+  var UTIL_AP_I = { "보석 건틀릿": 1, "라바돈의 죽음모자": 1, "쇼진의 창": 1, "푸른 파수꾼": 1, "내셔의 이빨": 1, "대천사의 지팡이": 1, "공허의 지팡이": 1, "모렐로노미콘": 1, "마법공학 총검": 1, "이온 충격기": 1, "찬란한 보석 건틀릿": 1, "찬란한 라바돈의 죽음모자": 1, "찬란한 쇼진의 창": 1, "찬란한 공허의 지팡이": 1 };
+  var S19_ROLE_MAP = null;
+  function unitDmgKind(name) {
+    if (S19 && S19.units) {
+      if (!S19_ROLE_MAP) { S19_ROLE_MAP = {}; S19.units.forEach(function (u) { S19_ROLE_MAP[u.n] = u.role || ""; }); }
+      var rl = S19_ROLE_MAP[name] || "";
+      if (rl) {
+        if (/Tank/.test(rl)) return "tank";
+        if (/Hybrid/.test(rl)) return "hyb";
+        if (/^Attack/.test(rl)) return "ad";
+        if (/^Magic/.test(rl)) return "ap";
+      }
+    }
+    var du = DB && DB.units && DB.units[name];
+    var sk = du && du.skill ? String(du.skill.d || du.skill || "") : "";
+    var ad = /물리 피해/.test(sk), ap = /마법 피해/.test(sk);
+    if (ad && ap) return "hyb";
+    return ad ? "ad" : ap ? "ap" : "";
+  }
+  function deckUtilInfo(board) {
+    var wound = { u: [], i: [] }, shred = { u: [], i: [] }, sunder = { u: [], i: [] };
+    var adScore = 0, apScore = 0, hasItems = false, seenU = {};
+    (board || []).forEach(function (entry) {
+      if (!entry || entry.plant) return;
+      var u = typeof entry === "string" ? entry : entry.u;
+      var its = typeof entry === "string" ? [] : (entry.i || []);
+      if (u && !seenU[u]) {
+        seenU[u] = 1;
+        if (UTIL_WOUND_U[u]) wound.u.push(UTIL_WOUND_U[u]);
+        if (UTIL_SHRED_U[u]) shred.u.push(UTIL_SHRED_U[u]);
+      }
+      if (its.length) hasItems = true;
+      var dk = unitDmgKind(u), cost = (IDX && IDX.units && IDX.units[u] && IDX.units[u].cost) || 1;
+      if (its.length) {
+        var iAd = 0, iAp = 0;
+        its.forEach(function (nm) {
+          if (UTIL_WOUND_I[nm]) wound.i.push(UTIL_WOUND_I[nm]);
+          if (UTIL_SHRED_I[nm]) shred.i.push(UTIL_SHRED_I[nm]);
+          if (UTIL_SUND_I[nm]) sunder.i.push(UTIL_SUND_I[nm]);
+          if (UTIL_AD_I[nm]) iAd++;
+          if (UTIL_AP_I[nm]) iAp++;
+        });
+        var w = its.length >= 2 ? 1.5 : 0.7;
+        if (dk === "ad") adScore += w;
+        else if (dk === "ap") apScore += w;
+        else if (dk === "hyb") { adScore += w * 0.7; apScore += w * 0.7; }
+        adScore += iAd * 0.7; apScore += iAp * 0.7;
+      } else if (cost >= 3 && dk !== "tank") {
+        var w2 = cost >= 4 ? 1.0 : 0.6;
+        if (dk === "ad") adScore += w2;
+        else if (dk === "ap") apScore += w2;
+        else if (dk === "hyb") { adScore += w2 * 0.6; apScore += w2 * 0.6; }
+      }
+    });
+    return {
+      wound: wound, shred: shred, sunder: sunder, hasItems: hasItems,
+      needShred: apScore >= 1.5 && apScore >= adScore * 0.55,
+      needSunder: adScore >= 1.5 && adScore >= apScore * 0.55
+    };
+  }
+  function deckUtilStrip(board, opt) {
+    var list = (board || []).filter(function (b) { return b && !b.plant; });
+    if (list.length < 2) return null;
+    var info = deckUtilInfo(list), noItems = opt && opt.noItems;
+    var pills = [];
+    function mkPill(cls, txt, tip) { var s = el("span", "dk-upill " + cls, txt); if (tip) s.title = tip; pills.push(s); }
+    var wAll = info.wound.u.concat(info.wound.i);
+    if (wAll.length >= 2) mkPill("warn", "치감 중복", "치감 중첩: " + wAll.join(", "));
+    else if (wAll.length === 1) mkPill("ok", "치감 · " + wAll[0], "치유 감소 보유 (" + wAll[0] + ")");
+    else if (!noItems || list.length >= 4) mkPill("miss", noItems ? "치감 아이템 필요" : "치감 없음", "태양불꽃 망토·모렐로·붉은 덩굴정령 또는 애니·트페로 챙겨 보세요");
+    var mAll = info.shred.u.concat(info.shred.i);
+    if (mAll.length >= 2) mkPill("warn", "마깎 중복", "마법 저항력 감소 중첩: " + mAll.join(", "));
+    else if (mAll.length === 1) mkPill("ok", "마깎 · " + mAll[0], "마법 저항력 감소 보유 (" + mAll[0] + ")");
+    else if (info.needShred && (!noItems || list.length >= 4)) mkPill("miss", "마깎 필요", "이온 충격기·공허의 지팡이 또는 말자하가 필요해요");
+    var aAll = info.sunder.i;
+    if (aAll.length >= 2) mkPill("warn", "방깎 중복", "방어력 감소 중첩: " + aAll.join(", "));
+    else if (aAll.length === 1) mkPill("ok", "방깎 · " + aAll[0], "방어력 감소 보유 (" + aAll[0] + ")");
+    else if (info.needSunder && (!noItems || list.length >= 4)) mkPill("miss", "방깎 필요", "19시즌엔 방깎 기물이 없어 최후의 속삭임·저녁갑주가 필요해요");
+    if (!pills.length) return null;
+    var box = el("div", "dk-util");
+    box.appendChild(el("span", "dk-ulab", "유틸"));
+    pills.forEach(function (p) { box.appendChild(p); });
+    return box;
+  }
+
+  /* ---- 이번 판 덱 고정 + 해금 체크리스트 바 (#pin-bar) ---- */
+  var PIN_KEY = "tft-guide-pin-v1", pinS19Asked = false;
+  function pinGet() {
+    try {
+      var o = JSON.parse(localStorage.getItem(PIN_KEY) || "null");
+      if (o && o.kind && o.id && o.name) { o.units = Array.isArray(o.units) ? o.units : []; o.done = o.done && typeof o.done === "object" ? o.done : {}; return o; }
+    } catch (e) {}
+    return null;
+  }
+  function pinSet(obj) {
+    try {
+      if (obj) localStorage.setItem(PIN_KEY, JSON.stringify(obj));
+      else localStorage.removeItem(PIN_KEY);
+    } catch (e) {}
+    pinSyncButtons();
+    pinBarRender();
+  }
+  function pinClear() { pinSet(null); }
+  function pinIs(kind, id) { var p = pinGet(); return !!(p && p.kind === kind && String(p.id) === String(id)); }
+  function pinSyncButtons() {
+    var p = pinGet();
+    document.querySelectorAll(".dk-pin-btn").forEach(function (b) {
+      var on = !!(p && b.dataset.pinK === p.kind && b.dataset.pinI === String(p.id));
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "고정됨" : "이번 판 고정";
+    });
+  }
+  function pinToggle(kind, id, name, units) {
+    if (pinIs(kind, id)) { pinClear(); toast("덱 고정을 해제했어요"); return false; }
+    var uniq = [];
+    (units || []).forEach(function (u) { if (u && uniq.indexOf(u) < 0) uniq.push(u); });
+    pinSet({ kind: kind, id: String(id), name: name, units: uniq, done: {} });
+    toast("이번 판 덱으로 고정했어요");
+    return true;
+  }
+  function pinButton(kind, id, name, units) {
+    var on = pinIs(kind, id);
+    var b = el("button", "dk-pin-btn" + (on ? " on" : ""), on ? "고정됨" : "이번 판 고정");
+    b.type = "button"; b.dataset.pinK = kind; b.dataset.pinI = String(id);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.addEventListener("click", function () { pinToggle(kind, id, name, units); });
+    return b;
+  }
+  function pinBarRender() {
+    var bar = document.getElementById("pin-bar");
+    if (!bar) return;
+    var p = pinGet();
+    if (!p) { bar.hidden = true; bar.innerHTML = ""; document.body.classList.remove("has-pin"); return; }
+    if (!S19 && !pinS19Asked && p.units.length && typeof s19Load === "function") {
+      pinS19Asked = true;
+      s19Load().then(function () { pinBarRender(); }).catch(function () {});
+    }
+    bar.hidden = false;
+    document.body.classList.add("has-pin");
+    bar.innerHTML = "";
+    var inner = el("div", "pin-in");
+    var go = el("button", "pin-go"); go.type = "button";
+    go.appendChild(el("span", "pin-tag", "고정"));
+    go.appendChild(el("b", "pin-nm", p.name));
+    go.addEventListener("click", function () {
+      if (p.kind === "tfa" && typeof tfaOpenComp === "function") tfaOpenComp(p.id);
+      else if (typeof openDeck === "function") openDeck(p.id);
+    });
+    inner.appendChild(go);
+    var unls = [];
+    p.units.forEach(function (u) { if (unlockOf(u) && unls.indexOf(u) < 0) unls.push(u); });
+    if (unls.length) {
+      var uw = el("div", "pin-unls");
+      unls.forEach(function (u) {
+        var ul = unlockOf(u), done = !!p.done[u];
+        var ch = el("button", "pin-u" + (done ? " done" : "")); ch.type = "button";
+        ch.setAttribute("aria-pressed", done ? "true" : "false");
+        ch.title = u + " 해금: " + ((ul && ul.c) ? ul.c.join(" · ") : "해금 조건 확인");
+        var ui = IDX && IDX.units && IDX.units[u];
+        if (ui) ch.appendChild(img(ui.icon, ""));
+        ch.appendChild(el("span", null, (done ? "✓ " : "") + u.replace(/ \([^)]+\)$/, "")));
+        ch.addEventListener("click", function () {
+          var cur = pinGet(); if (!cur) return;
+          cur.done[u] = !cur.done[u];
+          pinSet(cur);
+        });
+        uw.appendChild(ch);
+      });
+      inner.appendChild(uw);
+    }
+    var x = el("button", "pin-x", "×"); x.type = "button"; x.setAttribute("aria-label", "고정 해제");
+    x.addEventListener("click", function () { pinClear(); toast("덱 고정을 해제했어요"); });
+    inner.appendChild(x);
+    bar.appendChild(inner);
+  }
   function ptSave() { try { localStorage.setItem(PT_KEY, JSON.stringify({ h: ptHeld, b: ptBasis, u: ptUnits, e: ptEmbs, c: ptChamp })); } catch (e) {} }
   function partRecipe(n) { var it = IDX && IDX.items[n]; return it && it.recipe && it.recipe.length === 2 ? it.recipe : null; }  // 조합표의 recipeOf(재료, 재료)와 이름이 겹치면 안 됨
   // 덱마다 재료 수요: 템 든 유닛별로 빌드 판수 비율만큼 템 → 재료 (메인 캐리 1, 나머지 0.8)
@@ -5618,6 +5901,60 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
 
     var top = decks.slice(0, 15);
+    if (ptHeld.length >= 2 && top.length >= 2) {
+      var itStats = (ITEMS && ITEMS.tiers && (ITEMS.tiers[ptBasis] || ITEMS.tiers.emer || ITEMS.tiers.all) && (ITEMS.tiers[ptBasis] || ITEMS.tiers.emer || ITEMS.tiers.all).items) || {};
+      var slamBest = null;
+      made.forEach(function (n) {
+        var hits = 0, wsum = 0;
+        top.forEach(function (x, ri) {
+          var iw = N[x.d.id].items[n] || 0;
+          if (iw >= 0.25) { hits++; wsum += iw * (1.5 - ri * 0.06); }
+        });
+        var iAvg = (itStats[n] && itStats[n][1]) || 4.6;
+        var sc = hits * 3.5 + wsum * 2 - (iAvg - 4.4) * 3;
+        if (hits > 0 && (!slamBest || sc > slamBest.sc)) slamBest = { name: n, hits: hits, sc: sc };
+      });
+      var carBest = null;
+      PARTS.slice(0, 8).forEach(function (c) {
+        var plus = ptBuildable(ptHeld.concat([c])).filter(function (n) { return made.indexOf(n) < 0; });
+        var sc = 0, bestIt = "", bestItSc = -1;
+        top.slice(0, 8).forEach(function (x, ri) {
+          var rw = 1.4 - ri * 0.1;
+          sc += (N[x.d.id].need[c] || 0) * 0.35 * rw;
+        });
+        plus.forEach(function (n) {
+          var isc = 0;
+          top.slice(0, 8).forEach(function (x, ri) {
+            var iw = N[x.d.id].items[n] || 0;
+            if (iw >= 0.25) isc += iw * (1.5 - ri * 0.1);
+          });
+          sc += isc;
+          if (isc > bestItSc) { bestItSc = isc; bestIt = n; }
+        });
+        if (sc > 0 && (!carBest || sc > carBest.sc)) carBest = { part: c, item: bestIt, sc: sc };
+      });
+      if (slamBest || carBest) {
+        var qk = el("div", "pt-quick");
+        if (slamBest) {
+          var c1 = el("div", "pt-qk-c"); c1.dataset.item = slamBest.name;
+          c1.appendChild(el("span", "pt-qk-lab", "즉시 슬램 1순위"));
+          var r1 = el("div", "pt-qk-v");
+          var ic1 = IDX.items[slamBest.name]; if (ic1) r1.appendChild(img(ic1.icon, ""));
+          var t1 = el("span"); t1.appendChild(el("b", null, slamBest.name)); t1.appendChild(el("small", null, "상위 덱 " + slamBest.hits + "개 호환"));
+          r1.appendChild(t1); c1.appendChild(r1); qk.appendChild(c1);
+        }
+        if (carBest) {
+          var c2 = el("div", "pt-qk-c"); c2.dataset.item = carBest.part;
+          c2.appendChild(el("span", "pt-qk-lab", "다음 초밥 1순위"));
+          var r2 = el("div", "pt-qk-v");
+          var ic2 = IDX.items[carBest.part]; if (ic2) r2.appendChild(img(ic2.icon, ""));
+          var t2 = el("span"); t2.appendChild(el("b", null, PART_SHORT[carBest.part] || carBest.part));
+          t2.appendChild(el("small", null, carBest.item ? carBest.item + " 완성" : "핵심 수요 재료"));
+          r2.appendChild(t2); c2.appendChild(r2); qk.appendChild(c2);
+        }
+        out.appendChild(qk);
+      }
+    }
     if (made.length) {
       var sm = sec("바로 만들 수 있는 템", "상위 추천 덱 15개 기준 활용 수"), w = el("div", "pt-made");
       made.map(function (n) { return [n, top.filter(function (x) { return (N[x.d.id].items[n] || 0) >= 0.25; }).length]; })
@@ -6028,8 +6365,11 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     }
     if (DB && GUIDES) box.appendChild(synRow(synOf(c.board), true));
     var ub = tfaUniqBoard(c.board);
+    var uStrip = deckUtilStrip(ub);
+    if (uStrip) box.appendChild(uStrip);
     var names = ub.map(function (b) { return b.u; }), code = codeOfNames(names), acts = el("div", "tb-actions");
     if (code) acts.appendChild(codeButton(code, "팀 코드 복사", "codebtn big", codeMiss(names)));
+    acts.appendChild(pinButton("tfa", c.slug, c.title, names));
     var tbb = el("button", "tb-clear", "빌더로"); tbb.type = "button"; tbb.addEventListener("click", function () { tbLoad(names); }); acts.appendChild(tbb);
     box.appendChild(acts);
     var sgBox = typeof starGoalBox === "function" ? starGoalBox(ub, mHit && mHit.d && mHit.d.stars) : null;
@@ -6890,10 +7230,13 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       box.appendChild(st);
     }
     box.appendChild(synRow(detailSyn, true));
+    var uStrip = deckUtilStrip(detailBoard);
+    if (uStrip) box.appendChild(uStrip);
     var names = detailBoard.filter(function (b) { return !b.plant; }).map(function (b) { return b.u; });
     var code = codeOfNames(names);
     var acts = el("div", "tb-actions");
     if (code) acts.appendChild(codeButton(code, "팀 코드 복사", "codebtn big", codeMiss(names)));
+    acts.appendChild(pinButton("meta", v.id, deckName(v), names));
     var tbb = el("button", "tb-clear", "빌더로"); tbb.type = "button";
     tbb.addEventListener("click", function () { tbLoad(names); });
     acts.appendChild(tbb);
@@ -7076,7 +7419,17 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       }
       var rk = sec("티어별 평균"); var kv2 = el("div", "kv");
       ["overall", "low", "all", "emer", "dia", "top", "gmc"].forEach(function (g) { var x = basisSt(d, g); if (!x) return; var sp = el("span", null, BASIS_LABEL[g] + " " + (basisTier(d, g) === "X" ? "" : basisTier(d, g))); sp.appendChild(el("b", null, x[0].toFixed(2))); sp.appendChild(el("small", null, "승률 " + Math.round(x[2]) + "%")); kv2.appendChild(sp); });
-      rk.appendChild(kv2); if (!META.pbe) B.appendChild(rk);  // PBE는 티어 구분이 없어 모든 기준이 같은 숫자
+      rk.appendChild(kv2);
+      var stLo = basisSt(d, "low") || basisSt(d, "all"), stHi = basisSt(d, "top") || basisSt(d, "dia");
+      if (stLo && stHi && stLo !== stHi) {
+        var gap = stHi[0] - stLo[0], loName = basisSt(d, "low") ? "저티어" : "플래+", hiName = basisSt(d, "top") ? "마스터+" : "다이아";
+        var gCls = gap <= -0.25 ? "good" : gap >= 0.25 ? "warn" : "flat";
+        var gTxt = gap <= -0.25 ? hiName + "에서 " + Math.abs(gap).toFixed(2) + "등 더 강해요 · 숙련할수록 고점이 커지는 덱이에요"
+          : gap >= 0.25 ? loName + "에서 " + gap.toFixed(2) + "등 더 강해요 · 입문은 쉽지만 상위 티어에선 템포·배치 보완이 필요해요"
+          : loName + "·" + hiName + " 성적이 비슷해요 · 티어와 무관하게 안정적인 덱이에요";
+        rk.appendChild(el("p", "dk-tgap " + gCls, gTxt));
+      }
+      if (!META.pbe) B.appendChild(rk);  // PBE는 티어 구분이 없어 모든 기준이 같은 숫자
       if (d.counters.length) {
         var co = sec("상대하기 힘든 덱"); var kv3 = el("div", "kv");
         d.counters.forEach(function (c) { var sp = el("span", null, c[0]); sp.appendChild(el("b", "bad", "+" + c[1].toFixed(2))); kv3.appendChild(sp); });
@@ -9231,6 +9584,13 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     var tr = document.getElementById("tb-traits"); tr.innerHTML = "";
     traitCounts(tbUnits).forEach(function (x) { tr.appendChild(traitChipFull(x)); });
     if (!tbUnits.length) tr.appendChild(el("span", "sub", "유닛을 넣으면 시너지가 표시돼요"));
+    var tu = document.getElementById("tb-util");
+    if (!tu && tr.parentNode) { tu = el("div", "tb-util-wrap"); tu.id = "tb-util"; tr.parentNode.insertBefore(tu, tr.nextSibling); }
+    if (tu) {
+      tu.innerHTML = "";
+      var uStrip = deckUtilStrip(tbUnits, { noItems: true });
+      if (uStrip) tu.appendChild(uStrip);
+    }
     document.getElementById("tb-copy").disabled = !tbUnits.length;
     tbPos();
     tbNear();
@@ -10812,7 +11172,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       });
       var mSet = parseSetNum(m.season) || parseSetNum(m.patchVersion) || parseSetNum(m.gameVersion);
       return { riot_match_id: pfx + m.matchId, _reg: sh, season: m.season || "", patch: m.patchVersion || "", gameVersion: m.gameVersion || "", set: mSet, queue_id: m.queueId, placement: me.placement, match_timestamp: m.gameCreatedAt, game_duration: m.gameLength,
-        lobby_label: lobbyLabel(lob.map(function (p) { return lg[p.puuid]; }).filter(Boolean)), summary: { level: me.level, units: conv(me.units), traits: me.traits, time_eliminated: me.timeEliminated }, _lobby: lob };
+        lobby_label: lobbyLabel(lob.map(function (p) { return lg[p.puuid]; }).filter(Boolean)), summary: { level: me.level, units: conv(me.units), traits: me.traits, time_eliminated: me.timeEliminated, gold_left: me.goldLeft, last_round: me.lastRound }, _lobby: lob };
     }).filter(Boolean);
   }
   function lobbyLabel(ls) {  // 로비 평균 티어 (LP 없이 티어·단계만). 단계마다 1칸, 마스터·그마·챌은 티어 한 칸(4)씩
@@ -11320,10 +11680,25 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
         var dk = {}, ca = {}, uStat = {}, iStat = {}, tStat = {};
         var pwN = 0, pwAct = 0, pwPred = 0, pwSum = 0;
         var lobN = 0, lobAct = 0, lobRelPred = 0, lobMyPw = 0, lobAvgPw = 0, lobBot4 = 0, lobStd = 0, lobSet = null;
+        var hbBotGoldN = 0, hbBotRich = 0, hbT4Lv = 0, hbT4N = 0, hbB4Lv = 0, hbB4N = 0, hbUtilN = 0, hbNoWound = 0, hbNoPen = 0;
         var matchMeta = [];
         list.forEach(function (m) {
           var mSet = detectMatchSet(m), old = !isGuideSet(mSet), board = mtBoard(m.summary.units, mSet), r = deckOfBoard(board, m.summary.traits, old, mSet);
           var syn = synOfMatch(m.summary.traits, board, mSet);
+          if (m.summary && m.summary.level) {
+            if (m.placement <= 4) { hbT4Lv += m.summary.level; hbT4N++; }
+            else { hbB4Lv += m.summary.level; hbB4N++; }
+          }
+          if (m.placement >= 5 && m.summary && m.summary.gold_left != null) {
+            hbBotGoldN++;
+            if (m.summary.gold_left >= 20) hbBotRich++;
+          }
+          if (!old && board.length >= 4 && typeof deckUtilInfo === "function") {
+            var ui = deckUtilInfo(board);
+            hbUtilN++;
+            if (!ui.wound.i.length && !ui.wound.u.length) hbNoWound++;
+            if ((ui.needShred && !ui.shred.i.length && !ui.shred.u.length) || (ui.needSunder && !ui.sunder.i.length)) hbNoPen++;
+          }
           var carry = board.filter(function (b) { return b.i.length >= 2; }).sort(function (a, b) { return b.i.length - a.i.length || b.cost - a.cost; })[0];
           var a = dk[r.name] = dk[r.name] || { n: 0, p: 0, t4: 0, d: r.d, u: r.d ? (mainOf(r.d) || {}).u : carry && carry.u, c: carry && carry.cost, ic: carry && carry.icon, old: old, set: mSet }; a.n++; a.p += m.placement; if (m.placement <= 4) a.t4++;
           var seenC = {}, seenU = {}, seenI = {}, seenT = {};
@@ -11437,6 +11812,31 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
               : luck2 <= -0.25 ? "전체 평균 대비 보드 힘보다 " + Math.abs(luck2).toFixed(2) + "등 낮게 마감했어요. (" + pwN + "판 기준)"
               : "보드 힘과 실제 성적이 비슷하게 나오고 있어요. (" + pwN + "판 기준)";
             rep.appendChild(el("p", "sub rk-diag", diag2));
+          }
+          if (n >= 4) {
+            var hbItems = [];
+            if (hbBotGoldN >= 2) {
+              var gCls = hbBotRich / hbBotGoldN >= 0.4 ? "bad" : hbBotRich === 0 ? "good" : "";
+              hbItems.push(["하위 잔여 20골+", hbBotRich + "/" + hbBotGoldN + "판", gCls]);
+            }
+            if (hbT4N >= 1 && hbB4N >= 1) {
+              hbItems.push(["평균 레벨", "순방 " + (hbT4Lv / hbT4N).toFixed(1) + " · 하위 " + (hbB4Lv / hbB4N).toFixed(1), ""]);
+            }
+            if (hbUtilN >= 3) {
+              var wr = Math.round(hbNoWound / hbUtilN * 100), pr = Math.round(hbNoPen / hbUtilN * 100);
+              hbItems.push(["치감 누락", wr + "%", wr >= 55 ? "bad" : wr <= 25 ? "good" : ""]);
+              hbItems.push(["깎기 누락", pr + "%", pr >= 55 ? "bad" : pr <= 25 ? "good" : ""]);
+            }
+            if (hbItems.length) {
+              var hb = el("div", "rk-habits");
+              hbItems.forEach(function (x) {
+                var sp = el("span", "rk-hb");
+                sp.appendChild(el("small", null, x[0]));
+                sp.appendChild(el("b", x[2] || null, x[1]));
+                hb.appendChild(sp);
+              });
+              rep.appendChild(hb);
+            }
           }
           var repTab = "u", rChips = el("div", "mt-chips rk-rtabs"), rList = el("div", "rk-rlist");
           function drawRepList() {
@@ -14057,7 +14457,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
   // 실전 연구실. 랭크 표본은 이 탭에서만 불러오고 판정은 게임 종료 보드 기준으로 한다.
   var practiceLab = (function () {
     const out = document.getElementById("lab-out"), navBar = document.getElementById("lab-nav");
-    const modes = { fit:"템 궁합", explore:"탐색", ladder:"사다리", roll:"리롤", tips:"팁" };
+    const modes = { fit:"템 궁합", ladder:"사다리", roll:"리롤", tips:"팁" };
     let mode = "fit", last = "", pending, data, load, generation = 0;
     const itemGroups = ["유물", "찬란한", "조합템", "상징", "재료", "기타"];
     function add(parent, tag, cls, label) {
@@ -14107,6 +14507,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       input.type = "checkbox"; input.checked = value;
       input.onchange = () => change(input.checked);
       label.append(" " + text);
+      return input;
     }
     function query(parent, hint, fn) {
       const q = add(parent,"input");
@@ -14127,7 +14528,9 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       return b;
     }
     function switchTo(next, kind, name) {
-      mode = next; pending = name ? {kind,name} : null;
+      const openCond = next === "explore";
+      mode = openCond ? "fit" : next;
+      pending = (name || openCond) ? {kind, name, openCond} : null;
       if (current === "lab") show();
       else goTab("lab");
       window.scrollTo(0,0);
@@ -14146,11 +14549,11 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       async function ready() {
         for (let i=0; i<100 && (!DB || !IDX); i++) await new Promise(done => setTimeout(done,100));
         if (!DB || !IDX) throw Error("db");
-        if (mode === "fit" || mode === "explore") await loadBoards();
+        if (mode === "fit") await loadBoards();
         else await s19Load();
         if (stamp !== generation) return;
         out.replaceChildren();
-        ({fit, explore, ladder, roll, tips})[mode]();
+        ({fit, ladder, roll, tips})[mode]();
         last = mode; pending = null;
       }
       ready().catch(err => {
@@ -14163,29 +14566,27 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     function loadBoards() {
       if (!load) load = fetch("lab.json").then(r => r.json()).then(d => {
         if (d.patch !== DB.patch) throw Error("patch");
-        data = d; d.raw = atob(d.boards); delete d.boards;
-        d.count = 0; d.fit = new Map(); d.base = new Map();
-        scan((p,lv,team) => {
-          d.count++;
-          // 같은 유닛·성급의 중복 착용은 한 보드에 한 번만 집계한다.
-          const seen = new Set();
-          for (const u of team.sort((a,b)=>b.star-a.star)) {
-            const key = u.id * 10 + u.star;
-            if (!seen.has(key)) { tally(d.base,key,p); seen.add(key); }
-            for (const item of u.items) {
-              const pair = u.id * 256 + item + 10000;
-              if (seen.has(pair)) continue;
-              seen.add(pair); tally(d.fit,key * 256 + item,p);
-            }
+        data = d;
+        d.raw = atob(d.boards); delete d.boards;
+        d.tierRaw = d.tiers ? atob(d.tiers) : ""; delete d.tiers;
+        d.cache = {};
+        let emerCnt = 0;
+        if (d.tierRaw) {
+          for (let i = 0; i < d.tierRaw.length; i++) {
+            const t = d.tierRaw.charCodeAt(i);
+            if (t >= 5 && t < 255) emerCnt++;
           }
-        });
+        }
+        d.hasEmer = emerCnt >= 500;
+        d.count = getFitIndex("all").count;
       });
       return load;
     }
     // build_lab.py의 가변 길이 레코드. 순위, 레벨, 유닛 수, [유닛, 별, 장비 수, 장비...], 활성 특성 수, 특성...
-    function scan(visit) {
-      const raw = data.raw;
-      let i = 0;
+    function scan(visit, tierMode) {
+      const raw = data.raw, tiers = data.tierRaw;
+      const onlyEmer = tierMode === "emer" && tiers.length > 0;
+      let i = 0, idx = 0;
       const read = () => raw.charCodeAt(i++);
       while (i < raw.length) {
         const p=read(), lv=read(), count=read(), team=[], traits=[];
@@ -14195,8 +14596,34 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
           team.push({id,star,items});
         }
         for (let n=read();n>0;n--) traits.push(read());
-        visit(p,lv,team,traits);
+        const t = tiers ? tiers.charCodeAt(idx) : 255;
+        idx++;
+        if (onlyEmer && (t < 5 || t === 255)) continue;
+        visit(p,lv,team,traits,t);
       }
+    }
+    function getFitIndex(tierMode) {
+      const key = tierMode === "emer" && data.hasEmer ? "emer" : "all";
+      if (data.cache[key]) return data.cache[key];
+      const idx = { count: 0, fit: new Map(), base: new Map(), uBase: new Map() };
+      scan((p,lv,team) => {
+        idx.count++;
+        // 같은 유닛·성급의 중복 착용은 한 보드에 한 번만 집계한다.
+        const seen = new Set();
+        for (const u of team.sort((a,b)=>b.star-a.star)) {
+          const k = u.id * 10 + u.star;
+          if (!seen.has(k)) { tally(idx.base, k, p); seen.add(k); }
+          const uk = u.id + 100000;
+          if (!seen.has(uk)) { tally(idx.uBase, u.id, p); seen.add(uk); }
+          for (const item of u.items) {
+            const pair = u.id * 256 + item + 10000;
+            if (seen.has(pair)) continue;
+            seen.add(pair); tally(idx.fit, k * 256 + item, p);
+          }
+        }
+      }, key);
+      data.cache[key] = idx;
+      return idx;
     }
     function tally(map,key,p) {
       if (!map.has(key)) map.set(key,{n:0,sum:0,top:0,win:0});
@@ -14208,9 +14635,12 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       const row = add(parent,"div","lab-kpis");
       [["보드",a.n.toLocaleString()],["평균 등수",fmt(a.sum/a.n)],["순방",percent(a.top,a.n)],["승률",percent(a.win,a.n)]].forEach(([k,v])=>add(add(row,"div",null,k),"b",null,v));
     }
-    function source(parent) {
-      const src = data.src && data.src !== data.patch ? data.src+" (새 패치 판이 모일 때까지 지난 패치 기준)" : data.patch;
-      note(parent, src+" · 롤체지지에서 수집한 랭크 최종 보드 "+data.count.toLocaleString()+"개 · 티어 혼합 · 최근 최대 1만 경기");
+    function srcLabel() {
+      return data.src && data.src !== data.patch ? data.src + " (새 패치 판이 모일 때까지 지난 패치 기준)" : data.patch;
+    }
+    function source(parent, tierMode, count) {
+      const tTxt = tierMode === "emer" && data.hasEmer ? "에메랄드+ 랭크 최종 보드 " : "전체 티어 랭크 최종 보드 ";
+      note(parent, srcLabel() + " · 롤체지지 " + tTxt + (count || data.count).toLocaleString() + "개 · 최근 최대 1만 경기");
     }
     function rankings(parent,rows,kind,onClick,delta) {
       const head=add(parent,"div","lab-row");
@@ -14231,186 +14661,333 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       }
       page();
     }
-    let selected = {kind:"item", name:"도박꾼의 칼날"};
-    function fit() {
-      if (pending) selected = pending;
-      let group = selected.kind==="unit" ? "전체" : DB.info.i[selected.name]?.g || "유물";
-      let min=30, order="궁합순", star=0;
-      const settings=OVERLAY?add(out,"details","lab-settings"):out;
-      const caption=OVERLAY?add(settings,"summary"):null;
-      const controls=line(settings), filters=line(settings), chooser=add(settings,"details","lab-chooser"), summary=add(chooser,"summary");
-      const tools=line(settings);
-      const grid=add(chooser,"div","lab-grid"), results=add(out,"div");
-      const text=query(controls,"이름으로 검색",()=>{chooser.open=true;renderGrid();});
-      select(controls,"보기", [["item","아이템 기준"],["unit","챔피언 기준"]],selected.kind,k=>{
-        selected={kind:k,name:k==="unit"?"잭스":"도박꾼의 칼날"};group=k==="unit"?"전체":"유물";text.value="";renderGrid();render();
-      });
-      function renderGrid() {
-        filters.replaceChildren(); grid.replaceChildren();
-        const byUnit=selected.kind==="unit";
-        const groups=byUnit ? ["전체",...itemGroups] : itemGroups;
-        if(byUnit) note(filters,"착용 아이템");
-        groups.forEach(g=>button(filters,g,()=>{
-          group=g;
-          if(!byUnit){
-            chooser.open=true; text.value="";
-            if(DB.info.i[selected.name].g!==g) selected.name=Object.keys(DB.info.i).find(n=>DB.info.i[n].g===g && IDX.items[n]) || Object.keys(DB.info.i).find(n=>DB.info.i[n].g===g);
-          }
-          renderGrid();render();
-        },g===group?"on":""));
-        const q=text.value.trim();
-        summary.textContent=byUnit?"챔피언 선택":"아이템 선택 · "+group;
-        const names=byUnit ? Object.keys(DB.units) : Object.keys(DB.info.i).filter(n=>q||DB.info.i[n].g===group);
-        names.filter(n=>!q||matches(n,q)).forEach(n=>chip(grid,n,selected.kind,()=>{
-          selected.name=n;
-          if(!byUnit) group=DB.info.i[n].g;
-          text.value="";chooser.open=false;if(OVERLAY)settings.open=false;renderGrid();render();window.scrollTo(0,0);
-        },selected.name===n,true));
-        if(!grid.childElementCount) note(grid,"검색 결과가 없어요");
-      }
-      function render() {
-        const byUnit=selected.kind==="unit", kind=byUnit?"item":"unit";
-        results.replaceChildren();
-        const title=line(results);
-        chip(title,selected.name,selected.kind,()=>openSheet(byUnit?"u":"i",selected.name),true);
-        button(title,"조건 분석 ›",()=>switchTo("explore",selected.kind,selected.name));
-        tools.replaceChildren();
-        if (caption) caption.textContent="선택·필터 · "+group+" · "+order+" · "+min+"개↑"+(star?" · "+star+"성":"");
-        select(tools,"정렬",["궁합순","평균 등수순","순방률순","승률순","표본순"],order,v=>{order=v;render();});
-        select(tools,"최소 표본",[1,10,30,100,300].map(n=>[n,n+"개 이상"]),min,v=>{min=+v;render();});
-        select(tools,"성급",[[0,"모든 성급"],[1,"1성"],[2,"2성"],[3,"3성"],[4,"4성"]],star,v=>{star=+v;render();});
-        const map=new Map();
-        data.fit.forEach((r,pair)=>{
-          const item=pair%256, key=(pair-item)/256, u=data.units[Math.floor(key/10)], it=data.items[item];
-          if ((star && key%10!==star) || (byUnit ? u!==selected.name || group!=="전체" && DB.info.i[it].g!==group : it!==selected.name)) return;
-          const name=byUnit?it:u, base=data.base.get(key);
-          if (!map.has(name)) map.set(name,{name,n:0,sum:0,win:0,top:0,expected:0});
-          const a=map.get(name);
-          for(const k of ["n","sum","win","top"]) a[k]+=r[k];
-          a.expected+=r.n*base.sum/base.n;
-        });
-        const all=[...map.values()];
-        all.forEach(r=>r.delta=(r.sum-r.expected)/r.n);
-        const rows=all.filter(r=>r.n>=min);
-        const score=r=>({"궁합순":r.delta*r.n/(r.n+50),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
-        rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
-        const help=add(results,"details","lab-help");
-        add(help,"summary",null,(data.src||data.patch)+" 표본 · 차이가 음수면 평균보다 좋은 성적");
-        source(help);
-        note(help,"같은 챔피언·성급의 전체 평균과 비교해요. 성급별 차이를 착용 보드 수로 가중 평균해요. 중복은 가장 높은 성급의 착용자만 세요. 궁합순은 차이에 표본 수 / (표본 수 + 50)을 곱해 정렬해요. 장착 시점과 덱 영향도 있어요.");
-        if(rows.length) {
-          rankings(results,rows,kind,n=>openSheet(byUnit?"i":"u",n),true);
-          if (OVERLAY) results.appendChild(help);
-        } else if(all.length) button(results,"표본이 적어요 · 1개부터 보기",()=>{min=1;render();});
-        else note(results,"이 조건의 착용 기록이 없어요. 소모품은 최종 보드에 남지 않아요.");
-      }
-      renderGrid(); render();
+    function defaultName(kind) {
+      if (kind === "unit") return data.units.includes("잭스") ? "잭스" : (data.units[0] || "");
+      if (data.items.includes("도박꾼의 칼날")) return "도박꾼의 칼날";
+      return data.items.find(n => DB.info.i[n] && DB.info.i[n].g === "유물") || data.items[0] || "";
     }
-
-    function explore() {
-      const key="lolche-lab-query-"+data.patch;
-      let rules=pending?[{kind:pending.kind,name:pending.name,op:"포함"}]:[], level=0, star=0, linked=false;
-      let dimension="챔피언", min=30, order="표본순";
-      const editor=add(out,"div","lab-box"), conditions=add(editor,"div","lab-strip"), inputs=line(editor);
-      let op="포함";
-      select(inputs,"조건",["포함","제외","OR"],op,v=>op=v);
-      const q=query(inputs,"챔피언·아이템·시너지 추가",find);
-      const found=add(editor,"div","lab-strip"), opts=line(editor);
-      const lv=select(opts,"종료 레벨",[[0,"전 레벨"],...[4,5,6,7,8,9,10].map(x=>[x,x+"렙"])],level,v=>level=+v);
-      const stars=select(opts,"챔피언 성급",[[0,"모든 성급"],[1,"1성"],[2,"2성"],[3,"3성"],[4,"4성"]],star,v=>star=+v);
-      check(opts,"첫 포함 챔피언이 착용",linked,v=>linked=v);
-      note(editor,"포함은 모두, OR은 하나 이상을 충족해야 해요. 성급은 챔피언 조건에 적용돼요. 시너지는 활성 기준이에요.");
-      const actions=line(editor), results=add(out,"div");
-      function draw() {
-        conditions.replaceChildren();
-        rules.forEach((r,i)=>button(conditions,r.op+" · "+r.name+" ×",()=>{rules.splice(i,1);draw();}));
+    let selected = {kind:"item", name:""};
+    function fit() {
+      if (!selected.name || (selected.kind === "item" ? !data.items.includes(selected.name) : !data.units.includes(selected.name))) {
+        selected = {kind: selected.kind || "item", name: defaultName(selected.kind || "item")};
       }
-      function find(text) {
-        found.replaceChildren();
-        if (!text) return;
-        for(const kind of ["unit","item","trait"]) {
-          data[kind+"s"].filter(n=>matches(n,text)).slice(0,6).forEach(name=>chip(found,name,kind,()=>{
-            rules=rules.filter(r=>r.name!==name||r.kind!==kind);
-            rules.push({name,kind,op}); q.value="";found.replaceChildren();draw();
+      let condOpen = false;
+      let rules = [], level = 0, linked = false, condDim = "챔피언";
+      if (pending) {
+        if (pending.name && pending.kind) selected = {kind: pending.kind, name: pending.name};
+        if (pending.openCond) {
+          condOpen = true;
+          if (pending.name && pending.kind) rules = [{kind: pending.kind, name: pending.name, op: "포함"}];
+        }
+      }
+      let group = selected.kind === "unit" ? "전체" : (DB.info.i[selected.name]?.g || "유물");
+      let min = 30, order = "궁합순", star = 0, fitView = "fit";
+      let tierMode = data.hasEmer ? "emer" : "all";
+      const saveKey = "lolche-lab-query-" + data.patch;
+
+      const settings = OVERLAY ? add(out,"details","lab-settings") : out;
+      const caption = OVERLAY ? add(settings,"summary") : null;
+      const controls = line(settings);
+      const filters = add(settings,"div","lab-cats");
+      const chooser = add(settings,"details","lab-chooser"), summary = add(chooser,"summary");
+      const grid = add(chooser,"div","lab-grid");
+      const tools = add(settings,"div","lab-line lab-tools");
+      const condBox = add(out,"div","lab-box lab-cond");
+      condBox.hidden = !condOpen;
+      const results = add(out,"div");
+
+      const text = query(controls,"이름으로 검색",()=>{ chooser.open = true; renderGrid(); });
+      select(controls,"보기",[["item","아이템 기준"],["unit","챔피언 기준"]],selected.kind,k=>{
+        selected = {kind:k, name:defaultName(k)};
+        group = k === "unit" ? "전체" : (DB.info.i[selected.name]?.g || "유물");
+        text.value = "";
+        if (condOpen && rules.length <= 1) rules = [{kind:k, name:selected.name, op:"포함"}];
+        renderGrid(); drawCond(); render();
+      });
+
+      // 인라인 조건 필터 패널 (+ 조건 추가 시 펼침, 변경 즉시 재계산)
+      const condChips = add(condBox,"div","lab-strip");
+      const condInputs = line(condBox);
+      let condOp = "포함";
+      select(condInputs,"조건",["포함","제외","OR"],condOp,v=>condOp=v);
+      const condQ = query(condInputs,"챔피언·아이템·시너지 추가",findCond);
+      const condFound = add(condBox,"div","lab-strip");
+      const condOpts = line(condBox);
+      const condLv = select(condOpts,"종료 레벨",[[0,"전 레벨"],...[4,5,6,7,8,9,10].map(x=>[x,x+"렙"])],level,v=>{level=+v;render();});
+      const condLink = check(condOpts,"첫 포함 챔피언이 착용",linked,v=>{linked=v;render();});
+      const condActs = line(condBox);
+      button(condActs,"초기화",()=>{
+        rules=[]; level=0; star=0; linked=false;
+        condLv.value=0; condLink.checked=false; condQ.value=""; condFound.replaceChildren();
+        drawCond(); render();
+      });
+      button(condActs,"저장",()=>{
+        try { localStorage.setItem(saveKey,JSON.stringify({rules,level,star,linked})); toast("조건을 이 기기에 저장했어요"); }
+        catch(e){ toast("저장할 수 없어요"); }
+      });
+      button(condActs,"불러오기",()=>{
+        try {
+          const a = JSON.parse(localStorage.getItem(saveKey));
+          if (!a) { toast("이번 패치에 저장한 조건이 없어요"); return; }
+          rules = Array.isArray(a.rules) ? a.rules : [];
+          level = +a.level || 0; star = +a.star || 0; linked = !!a.linked;
+          condLv.value = level; condLink.checked = linked; condQ.value = ""; condFound.replaceChildren();
+          drawCond(); render();
+        } catch(e){ toast("저장한 조건을 읽지 못했어요"); }
+      });
+      note(condBox,"조건을 바꾸면 바로 계산해요. 포함은 모두, OR은 하나 이상 충족해야 해요.");
+
+      function drawCond() {
+        condBox.hidden = !condOpen;
+        condChips.replaceChildren();
+        if (!rules.length) {
+          note(condChips,"조건이 없으면 전체 보드 통계를 보여줘요. 아래에서 챔피언·아이템·시너지를 추가해 보세요.");
+          return;
+        }
+        rules.forEach((r,i)=>button(condChips, r.op+" · "+r.name+" ×", ()=>{ rules.splice(i,1); drawCond(); render(); }, "lab-rchip"));
+      }
+      function findCond(q) {
+        condFound.replaceChildren();
+        if (!q) return;
+        for (const kind of ["unit","item","trait"]) {
+          data[kind+"s"].filter(n=>matches(n,q)).slice(0,6).forEach(name=>chip(condFound,name,kind,()=>{
+            rules = rules.filter(r=>r.name!==name||r.kind!==kind);
+            rules.push({name,kind,op:condOp});
+            condQ.value=""; condFound.replaceChildren();
+            drawCond(); render();
           }));
         }
-        if(!found.childElementCount) note(found,"일치하는 조건이 없어요");
+        if (!condFound.childElementCount) note(condFound,"일치하는 조건이 없어요");
       }
-      function restore(a) {
-        rules=a.rules;level=a.level;star=a.star;linked=a.linked;
-        lv.value=level;stars.value=star;opts.querySelector("input").checked=linked;
-        q.value="";found.replaceChildren();draw();run();
-      }
-      button(actions,"분석하기",run,"lab-main");
-      button(actions,"초기화",()=>restore({rules:[],level:0,star:0,linked:false}));
-      button(actions,"저장",()=>{
-        try { localStorage.setItem(key,JSON.stringify({rules,level,star,linked}));toast("조건을 이 기기에 저장했어요"); }
-        catch(e){toast("저장할 수 없어요");}
-      });
-      button(actions,"불러오기",()=>{
-        try { const a=JSON.parse(localStorage.getItem(key)); if(a) restore(a);else toast("이번 패치에 저장한 조건이 없어요"); }
-        catch(e){toast("저장한 조건을 읽지 못했어요");}
-      });
-      function run() {
-        results.replaceChildren();
-        const filters=rules.map(r=>({...r,id:data[r.kind+"s"].indexOf(r.name)}));
-        const who=filters.find(r=>r.kind==="unit" && r.op==="포함");
-        if ((linked && (!who||!filters.some(r=>r.kind==="item"))) || (star&&!filters.some(r=>r.kind==="unit"))) {
-          note(results,"성급은 챔피언을, 착용 조건은 포함 챔피언과 아이템을 먼저 추가해 주세요");return;
-        }
-        const maps=[new Map(),new Map(),new Map(),new Map()], total=new Map();
-        const hasOr=filters.some(r=>r.op==="OR");
-        scan((place,l,team,traits)=>{
-          if(level && l!==level)return;
-          let any=!hasOr;
-          for(const r of filters){
-            const hit=r.kind==="trait"?traits.includes(r.id):team.some(u=>r.kind==="unit"?
-              u.id===r.id && (!star||u.star===star):
-              (!linked || u.id===who.id && (!star||u.star===star)) && u.items.includes(r.id));
-            if (r.op==="OR") any=any||hit;
-            else if(hit!==(r.op==="포함"))return;
+
+      function renderGrid() {
+        filters.replaceChildren(); grid.replaceChildren();
+        const byUnit = selected.kind === "unit";
+        const groups = byUnit ? ["전체",...itemGroups] : itemGroups;
+        groups.forEach(g=>button(filters,g,()=>{
+          group = g;
+          if (!byUnit) {
+            chooser.open = true; text.value = "";
+            if (DB.info.i[selected.name]?.g !== g) {
+              selected.name = data.items.find(n => DB.info.i[n]?.g === g && IDX.items[n]) || data.items.find(n => DB.info.i[n]?.g === g) || selected.name;
+            }
           }
-          if(!any)return;
+          renderGrid(); render();
+        }, g === group ? "on" : ""));
+        const q = text.value.trim();
+        summary.textContent = byUnit ? "챔피언 선택" : "아이템 선택 · " + group;
+        const names = byUnit ? data.units : data.items.filter(n => q || DB.info.i[n]?.g === group);
+        names.filter(n => !q || matches(n,q)).forEach(n => chip(grid,n,selected.kind,()=>{
+          selected.name = n;
+          if (!byUnit && DB.info.i[n]) group = DB.info.i[n].g;
+          text.value = ""; chooser.open = false;
+          if (OVERLAY) settings.open = false;
+          if (condOpen && rules.length <= 1) rules = [{kind: selected.kind, name: n, op: "포함"}];
+          renderGrid(); drawCond(); render(); window.scrollTo(0,0);
+        }, selected.name === n, true));
+        if (!grid.childElementCount) note(grid,"검색 결과가 없어요");
+      }
+
+      function toggleCond() {
+        condOpen = !condOpen;
+        if (condOpen && !rules.length && selected.name) {
+          rules = [{kind: selected.kind, name: selected.name, op: "포함"}];
+        }
+        drawCond(); render();
+      }
+
+      function render() {
+        const byUnit = selected.kind === "unit", kind = byUnit ? "item" : "unit";
+        const idx = getFitIndex(tierMode);
+        results.replaceChildren();
+        tools.replaceChildren();
+        if (caption) {
+          caption.textContent = "선택·필터 · " + (tierMode === "emer" && data.hasEmer ? "에메+" : "전체") + " · " + order + " · " + min + "개↑" + (star ? " · " + star + "성" : "");
+        }
+        if (data.hasEmer) {
+          select(tools,"티어",[["emer","에메+"],["all","전체 티어"]],tierMode,v=>{ tierMode=v; render(); });
+        }
+        select(tools,"정렬",["궁합순","평균 등수순","순방률순","승률순","표본순"],order,v=>{ order=v; render(); });
+        select(tools,"최소 표본",[1,10,30,100,300].map(n=>[n,n+"개 이상"]),min,v=>{ min=+v; render(); });
+        select(tools,"성급",[[0,"모든 성급"],[1,"1성"],[2,"2성"],[3,"3성"],[4,"4성"]],star,v=>{ star=+v; render(); });
+
+        // 상단 대상 바 + 조건 추가 토글
+        const headBar = add(results,"div","lab-target-bar");
+        if (!condOpen) {
+          chip(headBar, selected.name, selected.kind, () => openSheet(byUnit ? "u" : "i", selected.name), true);
+        } else {
+          const sumTxt = rules.map(r => r.op + " " + r.name).concat(level ? [level+"렙"] : [], star ? [star+"성"] : [], linked ? ["직접 착용"] : []).join(" · ") || "전체 보드";
+          add(headBar,"span","lab-cond-sum",sumTxt);
+        }
+        const condBtn = button(headBar, condOpen ? "조건 접기" : "+ 조건 추가", toggleCond, "lab-cond-btn" + (condOpen ? " on" : ""));
+        condBtn.setAttribute("aria-expanded", condOpen ? "true" : "false");
+
+        const help = add(results,"details","lab-help");
+        add(help,"summary",null, srcLabel() + (tierMode === "emer" && data.hasEmer ? " · 에메+" : " · 전체") + " · 차이가 음수면 평균보다 좋은 성적");
+        source(help, tierMode, idx.count);
+
+        if (condOpen) {
+          renderCondResults(idx, help);
+          return;
+        }
+
+        // 단일 대상 모드: 인라인 뷰 전환 (궁합 순위 | 2~3템 조합 | 같이 쓴 시너지)
+        const views = add(results,"div","lab-views");
+        [["fit","궁합 순위"],["builds","2~3템 조합"],["traits","같이 쓴 시너지"]].forEach(([vk,vl])=>{
+          button(views, vl, ()=>{ fitView = vk; render(); }, fitView === vk ? "on" : "");
+        });
+
+        if (fitView === "fit") {
+          note(help,"같은 챔피언·성급의 전체 평균과 비교해요. 성급별 차이를 착용 보드 수로 가중 평균해요. 궁합순은 차이에 표본 보정을 적용해 정렬해요.");
+          const map = new Map();
+          idx.fit.forEach((r,pair)=>{
+            const item = pair % 256, key = (pair - item) / 256, u = data.units[Math.floor(key / 10)], it = data.items[item];
+            if ((star && key % 10 !== star) || (byUnit ? u !== selected.name || group !== "전체" && DB.info.i[it]?.g !== group : it !== selected.name)) return;
+            const name = byUnit ? it : u, base = idx.base.get(key);
+            if (!base) return;
+            if (!map.has(name)) map.set(name,{name,n:0,sum:0,win:0,top:0,expected:0});
+            const a = map.get(name);
+            for (const k of ["n","sum","win","top"]) a[k] += r[k];
+            a.expected += r.n * base.sum / base.n;
+          });
+          const all = [...map.values()];
+          all.forEach(r => r.delta = (r.sum - r.expected) / r.n);
+          const rows = all.filter(r => r.n >= min);
+          const score = r => ({"궁합순":r.delta*r.n/(r.n+50),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
+          rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
+          if (rows.length) {
+            rankings(results, rows, kind, n => openSheet(byUnit ? "i" : "u", n), true);
+            if (OVERLAY) results.appendChild(help);
+          } else if (all.length) button(results,"표본이 적어요 · 1개부터 보기",()=>{ min=1; render(); });
+          else note(results,"이 조건의 착용 기록이 없어요. 소모품은 최종 보드에 남지 않아요.");
+          return;
+        }
+
+        if (fitView === "builds") {
+          note(help,"같은 챔피언·성급 평균 대비 2~3개 완성템 조합의 등수 차이를 보여줘요.");
+          const targetId = byUnit ? data.units.indexOf(selected.name) : data.items.indexOf(selected.name);
+          const map = new Map();
+          scan((p,lv,team)=>{
+            const seen = new Set();
+            for (const u of team) {
+              if (u.items.length < 2) continue;
+              if (star && u.star !== star) continue;
+              if (byUnit ? u.id !== targetId : !u.items.includes(targetId)) continue;
+              const label = (byUnit ? "" : data.units[u.id] + " · ") + u.items.slice().sort((a,b)=>a-b).map(i=>data.items[i]).join(" + ");
+              if (seen.has(label)) continue;
+              seen.add(label);
+              const base = idx.base.get(u.id * 10 + u.star);
+              if (!base) continue;
+              if (!map.has(label)) map.set(label,{name:label,u:data.units[u.id],n:0,sum:0,win:0,top:0,expected:0});
+              const a = map.get(label);
+              a.n++; a.sum += p; a.top += +(p<=4); a.win += +(p===1); a.expected += base.sum / base.n;
+            }
+          }, tierMode);
+          const all = [...map.values()];
+          all.forEach(r => r.delta = (r.sum - r.expected) / r.n);
+          const rows = all.filter(r => r.n >= min);
+          const score = r => ({"궁합순":r.delta*r.n/(r.n+30),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
+          rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
+          if (rows.length) {
+            rankings(results, rows, null, n => openSheet("u", byUnit ? selected.name : n.split(" · ")[0]), true);
+            if (OVERLAY) results.appendChild(help);
+          } else if (all.length) button(results,"표본이 적어요 · 1개부터 보기",()=>{ min=1; render(); });
+          else note(results,"조건에 맞는 2~3템 조합 기록이 없어요.");
+          return;
+        }
+
+        // fitView === "traits": 같이 쓴 시너지
+        note(help,"선택한 대상이 포함된 보드의 전체 평균 대비, 해당 시너지를 함께 켰을 때의 등수 차이예요.");
+        const targetId = byUnit ? data.units.indexOf(selected.name) : data.items.indexOf(selected.name);
+        const map = new Map(), baseAgg = {n:0,sum:0};
+        scan((p,lv,team,traits)=>{
+          const hit = team.some(u => byUnit ? (u.id === targetId && (!star || u.star === star)) : (u.items.includes(targetId) && (!star || u.star === star)));
+          if (!hit) return;
+          baseAgg.n++; baseAgg.sum += p;
+          for (const tr of traits) tally(map, tr, p);
+        }, tierMode);
+        const baseAvg = baseAgg.n ? baseAgg.sum / baseAgg.n : 4.5;
+        const all = [];
+        map.forEach((r,id)=>all.push({...r, name:data.traits[id], delta:r.sum/r.n - baseAvg}));
+        const rows = all.filter(r => r.n >= min);
+        const score = r => ({"궁합순":r.delta*r.n/(r.n+30),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
+        rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
+        if (rows.length) {
+          rankings(results, rows, "trait", n => openSheet("t", n), true);
+          if (OVERLAY) results.appendChild(help);
+        } else if (all.length) button(results,"표본이 적어요 · 1개부터 보기",()=>{ min=1; render(); });
+        else note(results,"조건에 맞는 시너지 기록이 없어요.");
+      }
+
+      function renderCondResults(idx, help) {
+        note(help,"현재 필터 보드 전체 평균과 비교한 차이예요. 음수일수록 조합을 더 강하게 만들어 주는 항목이에요.");
+        const flt = rules.map(r => ({...r, id: data[r.kind+"s"].indexOf(r.name)}));
+        const who = flt.find(r => r.kind === "unit" && r.op === "포함");
+        if ((linked && (!who || !flt.some(r => r.kind === "item"))) || (star && !flt.some(r => r.kind === "unit"))) {
+          note(results,"성급은 챔피언을, 착용 조건은 포함 챔피언과 아이템을 먼저 추가해 주세요");
+          return;
+        }
+        const maps = [new Map(), new Map(), new Map(), new Map()], total = new Map();
+        const hasOr = flt.some(r => r.op === "OR");
+        scan((place,l,team,traits)=>{
+          if (level && l !== level) return;
+          let any = !hasOr;
+          for (const r of flt) {
+            const hit = r.kind === "trait" ? traits.includes(r.id) : team.some(u => r.kind === "unit" ?
+              u.id === r.id && (!star || u.star === star) :
+              (!linked || u.id === who.id && (!star || u.star === star)) && u.items.includes(r.id));
+            if (r.op === "OR") any = any || hit;
+            else if (hit !== (r.op === "포함")) return;
+          }
+          if (!any) return;
           tally(total,0,place);
-          const units=new Set(), items=new Set(), builds=new Set();
+          const units = new Set(), items = new Set(), builds = new Set();
           team.forEach(u=>{
             units.add(u.id);
-            u.items.forEach(i=>items.add(i));
-            if(u.items.length>=2 && (!who || u.id===who.id && (!star||u.star===star)))
-              builds.add(data.units[u.id]+" · "+u.items.slice().sort((a,b)=>a-b).map(i=>data.items[i]).join(" + "));
+            u.items.forEach(i => items.add(i));
+            if (u.items.length >= 2 && (!who || u.id === who.id && (!star || u.star === star))) {
+              builds.add(data.units[u.id] + " · " + u.items.slice().sort((a,b)=>a-b).map(i=>data.items[i]).join(" + "));
+            }
           });
           [units,items,traits,builds].forEach((set,i)=>set.forEach(k=>tally(maps[i],k,place)));
-        });
-        source(results);
-        const description=note(results,"분석 결과 · "+(rules.map(r=>r.op+" "+r.name).concat(level?[level+"렙"]:[],star?[star+"성"]:[],linked?["직접 착용"]:[]).join(" · ")||"전체"));
-        if(!total.size){note(results,"일치하는 보드가 없어요. 조건을 줄여 보세요");return;}
-        const a=total.get(0);kpis(results,a);
-        const caption=description.textContent;
-        button(results,"결과 복사",()=>{
-          const summary=[(data.src||data.patch)+" 롤체 노트 · 랭크 최종 보드",caption,a.n+"개 · 평균 "+fmt(a.sum/a.n)+" · 순방 "+percent(a.top,a.n)+" · 승률 "+percent(a.win,a.n)].join("\n");
+        }, tierMode);
+        if (!total.size) { note(results,"일치하는 보드가 없어요. 조건을 줄여 보세요"); return; }
+        const a = total.get(0), baseAvg = a.sum / a.n;
+        kpis(results, a);
+        const utilRow = line(results);
+        const dims = ["챔피언","아이템","시너지","2~3템 조합"];
+        const views = add(utilRow,"div","lab-views");
+        dims.forEach(d => button(views, d, ()=>{ condDim = d; drawList(); }, d === condDim ? "on" : ""));
+        button(utilRow,"결과 복사",()=>{
+          const condTxt = rules.map(r=>r.op+" "+r.name).concat(level?[level+"렙"]:[],star?[star+"성"]:[],linked?["직접 착용"]:[]).join(" · ") || "전체";
+          const summary = [srcLabel()+" 롤체 노트 · "+(tierMode==="emer"&&data.hasEmer?"에메+":"전체")+" 보드", condTxt, a.n+"개 · 평균 "+fmt(baseAvg)+" · 순방 "+percent(a.top,a.n)+" · 승률 "+percent(a.win,a.n)].join("\n");
           copyText(summary).then(()=>toast("분석 결과를 복사했어요")).catch(()=>toast("길게 눌러 복사해 주세요",summary));
-        });
-        const tools=line(results), list=add(results,"div");
-        const dims=["챔피언","아이템","시너지","장비 조합"];
-        select(tools,"분석 대상",dims,dimension,v=>{dimension=v;display();});
-        select(tools,"최소 표본",[1,10,30,100,300].map(n=>[n,n+"개 이상"]),min,v=>{min=+v;display();});
-        select(tools,"정렬",["표본순","평균 등수순","순방률순","승률순"],order,v=>{order=v;display();});
-        function display(){
+        }, "lab-copy-btn");
+        const list = add(results,"div");
+        function drawList() {
           list.replaceChildren();
-          const i=dims.indexOf(dimension), kind=["unit","item","trait",null][i];
-          const rows=[];
-          maps[i].forEach((r,id)=>{if(r.n>=min)rows.push({...r,name:kind?data[kind+"s"][id]:id,share:percent(r.n,a.n)});});
-          const score=r=>order==="표본순"?-r.n:order==="평균 등수순"?r.sum/r.n:order==="순방률순"?-r.top/r.n:-r.win/r.n;
-          rows.sort((x,y)=>score(x)-score(y));
-          if(!rows.length)note(list,"표본 기준을 낮추거나 다른 항목을 선택해 주세요");
-          else {
-            if(!kind)note(list,(who?who.name:"각 챔피언")+"의 장비 2개 이상 조합이에요");
-            rankings(list,rows,kind,n=>openSheet(kind?kind[0]:"u",kind?n:n.split(" · ")[0]),false);
+          [].forEach.call(views.children, b => b.classList.toggle("on", b.textContent === condDim));
+          const i = dims.indexOf(condDim), kind = ["unit","item","trait",null][i];
+          const all = [];
+          maps[i].forEach((r,id)=>{
+            all.push({...r, name: kind ? data[kind+"s"][id] : id, delta: r.sum / r.n - baseAvg, share: percent(r.n, a.n)});
+          });
+          const rows = all.filter(r => r.n >= min);
+          const score = r => ({"궁합순":r.delta*r.n/(r.n+30),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
+          rows.sort((x,y)=>score(x)-score(y)||y.n-x.n);
+          if (!rows.length) {
+            if (all.length) button(list,"표본이 적어요 · 1개부터 보기",()=>{ min=1; render(); });
+            else note(list,"표본 기준을 낮추거나 다른 항목을 선택해 주세요");
+            return;
           }
+          if (!kind) note(list,(who ? who.name : "각 챔피언") + "의 장비 2~3개 조합이에요");
+          rankings(list, rows, kind, n => openSheet(kind ? kind[0] : "u", kind ? n : n.split(" · ")[0]), true);
         }
-        display();
+        drawList();
+        if (OVERLAY) results.appendChild(help);
       }
-      draw();run();
+
+      renderGrid(); drawCond(); render();
     }
 
     // 여러 시작점에서 한 자리씩 교체해 점수를 개선한다. 전수 탐색이 아니므로 최댓값으로 표시하지 않는다.
@@ -14561,9 +15138,9 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     }
 
     function roll() {
-      let level=6, gold=50, initial=50, target="잭스", need=3, rolls=0, seconds=0, started=0, shop=[], owned=new Map();
-      const unlocks=new Set(), controls=line(out);
       const roster=S19.units;
+      let level=6, gold=50, initial=50, target=roster.some(u=>u.n==="잭스")?"잭스":roster[0].n, need=3, rolls=0, seconds=0, started=0, shop=[], owned=new Map();
+      const unlocks=new Set(), controls=line(out);
       const price=u=>Math.min(5,u.c);
       const active=u=>!u.unl || unlocks.has(u.n) && (!u.unl.lv || u.unl.lv<=level);
       const lvl=select(controls,"레벨",odds.map(r=>[r[0],r[0]+"렙"]),level,v=>{level=+v;reset();});
@@ -14636,14 +15213,14 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
 
     function tips(){
       const entries=[
-        ["19.2","버그 수정","R&B · 스미치·재즈","19.2 첫날 R&B가 고유 특성으로 처리돼 스미치 해금 특성 수에서 빠졌는데, 핫픽스로 고쳐져 지금은 다시 세요.","19.2b 패치 노트 · 롤체갤 4298713"],
-        ["19.1c","버그 수정","찬란한 거인의 결의 · 스테락","거인의 결의 최대 중첩 시 체력 30%가 적용돼요. 스테락의 추가 효과는 4초가 아닌 6초에 걸쳐 감소해요.","12/8 패치 중 업데이트"],
-        ["19.1c","버그 수정","비치 팝 · 선체분쇄자","비치 팝 악기 때문에 선체분쇄자가 꺼지던 문제가 해결됐어요.","12/8 패치 중 업데이트"],
-        ["19.1c","밸런스","가렌 · 스테락","신스웨이브의 보호막 전환율이 50%에서 40%로, 지속 시간이 6초에서 4초로 줄었어요. 이전 패치와 구분해서 스테락 중첩 성적을 확인하세요.","12/8 패치 중 업데이트"],
-        ["19.1c","밸런스","스미치 · 해금 후 화력","범위 피해 오류 수정 이후 범위 피해는 225/350%, 단일 대상 피해는 200/300%로 조정됐어요.","12/7~8 패치 중 업데이트"],
-        ["19.1c","운영","바드 리롤 진입","초반 바드와 보석 건틀릿 재료, 마나 아이템이 함께 나오면 7레벨 리롤을 고려해요. 초반 체력 관리가 중요해서 나팔보다 전투 아이템을 먼저 맞추는 방법이 있어요.","커뮤니티 공략 · 롤체갤 4284278·4284531"],
-        ["19.1c","운영","키아나 리롤 진입","초반 키아나와 밤의 끝자락 재료가 있거나 케넨 2성·릴리아로 연승을 노릴 수 있을 때 고려해요. 4단계에 키아나와 그라가스 3성을 노려요.","커뮤니티 공략 · 롤체갤 4284278·4284531"],
-        ["19.1","상호작용","특성 사다리 · 9개 다음은 13개","고유 특성은 제외해요. 알룬의 HEARTSTEEL은 한 명만 있어도 켜져요. 멜의 R&B도 세요. K/DA는 챔피언 수 대신 별을 합산해요.","19시즌 도감 · 특성 사다리 보상표"]
+        ["19.2b","버그 수정","R&B · 스미치·재즈","19.2 첫날 R&B가 고유 특성으로 처리돼 스미치 해금 특성 수에서 빠졌는데, 19.2b 핫픽스로 고쳐져 지금은 다시 세요.","19.2b 패치 노트"],
+        ["19.2","시스템","7레벨 3코스트 확률 43%","19.2 패치부터 7레벨 상점 확률이 16 / 30 / 43 / 10 / 1%로 조정됐어요. 3코스트 리롤 덱은 7레벨 슬로우롤 효율이 이전보다 높아졌어요.","19.2 패치 노트"],
+        ["19.2","시스템","해금 유닛 상점 규칙","해금 조건을 채우면 다음 상점 오른쪽 끝에 1회 확정 등장해요. 안 사면 등장 확률이 최대 20%까지 줄고, 4·5코스트는 로비에 4명 미만만 해금했을 때 3성 방지 규칙이 적용돼요.","19시즌 도감 · 공식 시스템"],
+        ["19.2","유틸","19시즌 방어력 깎기 기물 없음","치감은 애니·트페, 마저 깎기는 말자하가 내장하지만 방어력 깎기 기물은 없어요. 물리 캐리 덱은 최후의 속삭임이나 저녁갑주를 직접 챙겨야 해요.","19시즌 도감 · 유틸 기물 한눈표"],
+        ["19.2","밸런스","하이퍼팝 2,400 · True Damage B면","하이퍼팝 룰루 해금 기준이 2,400으로 완화됐고, True Damage B면은 손실 22 / 패배 10% 기준과 2라운드마다 80% 골드 지급으로 조정됐어요.","19.2 패치 노트"],
+        ["19.2","상호작용","특성 사다리 · 9개 다음은 13개","고유 특성은 제외해요. 알룬의 HEARTSTEEL은 한 명만 있어도 켜지고, 멜의 R&B도 세요. K/DA는 챔피언 수 대신 별을 합산해요.","19시즌 도감 · 특성 사다리 보상표"],
+        ["19.1c","버그 수정","비치 팝 · 선체분쇄자","비치 팝 악기 때문에 선체분쇄자가 꺼지던 문제가 해결됐어요.","19.1c 패치 노트"],
+        ["19.1c","버그 수정","찬란한 거인의 결의 · 스테락","거인의 결의 최대 중첩 시 체력 30%가 적용되고, 스테락 추가 효과는 6초에 걸쳐 감소해요.","19.1c 패치 노트"]
       ];
       const bar=line(out), list=add(out,"div");
       const q=query(bar,"패치·챔피언·아이템 검색",paint);
@@ -15219,7 +15796,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     var rules = el("div", "s19-card"); rules.appendChild(el("h3", null, "19시즌 핵심 규칙"));
     var ul = el("ul", "s19-rules");
     [["해금", "일부 챔피언은 조건(시너지 별 레벨 총합, 아이템 장착, 연승 등)을 달성해야 상점에 등장해요. 알리스타·징크스처럼 7레벨부터 조건이 집계되는 챔피언도 있어요"],
-     ["프리즘 퀘스트", "K/DA·HEARTSTEEL·펜타킬·Ionic Spark는 상징 외에도 프리즘 퀘스트 아이템이 있어요"],
+     ["프리즘 퀘스트", "K/DA·HEARTSTEEL·펜타킬·Ionic Spark·True Damage 5개 밴드는 프리즘 투어 전용 증강 퀘스트로만 프리즘 단계에 도달할 수 있어요"],
      ["고유 시너지", "챔피언 1명만 보유한 전용 시너지예요. 필드에 배치하는 즉시 활성화돼요"],
      ["출처", (s19IsPbe() ? "MetaTFT PBE 원문·덱 통계와" : "MetaTFT 원문·덱 통계와") + " 롤체지지 한국어 데이터예요"]].forEach(function (x) { var li = el("li"); li.appendChild(el("b", null, x[0])); li.appendChild(document.createTextNode(" " + x[1])); ul.appendChild(li); });
     rules.appendChild(ul); hgrid.appendChild(rules);
@@ -15556,7 +16133,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       });
     });
   }
-  // 보상표 · 조우자 25종 · 프리즘 퀘스트 · 유틸 백과 (guide/kb/set19.md 19.1c/19.1d 기준)
+  // 보상표 · 조우자 25종 · 프리즘 퀘스트 · 유틸 백과 (19.2/19.2b 기준)
   var S19_CASHOUTS = [
     {
       title: "하이퍼팝 열광 보상표",
@@ -15565,13 +16142,13 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
       rows: [
         ["50", "2골드"], ["100", "3골드"], ["200", "하급 챔피언 복제기"], ["350", "유닛"],
         ["450", "2골드 + 자석 제거기 2"], ["600", "하급 챔피언 복제기"], ["750", "조합 아이템 모루"],
-        ["1,300", "도적의 장갑"], ["1,600", "4코 + 5코"], ["2,050", "완성 아이템 모루"], ["2,500", "상징"]
+        ["1,300", "도적의 장갑"], ["1,600", "4코 + 5코"], ["2,050", "완성 아이템 모루"], ["2,400", "상징"]
       ]
     },
     {
       title: "True Damage 블링 (A면 · B면)",
-      sub: "4라운드마다 수령 또는 유지 선택 · A면(승리) 처치당 2/4/10 + 승리 15/20/30 · B면(패배) 20 + 연패당 4",
-      tip: "B면에서 이기면 블링 20%를 잃어요. 강제로 이길 것 같은 라운드엔 잠깐 A면으로 뒤집어 이기면 B면 연패 카운트가 끊기지 않아요.",
+      sub: "4라운드마다 수령 또는 유지 선택 · A면(승리) 처치당 2/4/10 + 승리 15/20/30 · B면(패배) 22 + 연패당 4",
+      tip: "B면에서 이기면 블링 10%를 잃어요(19.2 완화). 강제로 이길 것 같은 라운드엔 잠깐 A면으로 뒤집어 이기면 B면 연패 카운트가 끊기지 않아요.",
       tiers: ["0", "30", "60", "100", "150", "225", "300", "400", "500", "600", "800", "1,000"]
     },
     {
@@ -15617,7 +16194,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     ["2.96%", "프리즘 오프너 (아칼리)", "Prismatic Opener", "첫 2-1 증강이 프리즘 등급으로 고정", ""],
     ["2.96%", "프리즘 파티 (라칸)", "Prismatic Party", "세 번의 증강 모두 프리즘 등급으로 등장", ""],
     ["2.96%", "스타 어트랙션 (리 신)", "Star Attraction", "4-6에 해금 가능한 5코스트 챔피언 지급", ""],
-    ["2.96%", "슈퍼스타 (자야)", "Superstar", "2전투마다 시작 챔피언 복사본 지급", ""],
+    ["2.96%", "슈퍼스타 (자야)", "Superstar", "3전투마다 시작 챔피언 복사본 지급 (크립 포함 모든 전투)", ""],
     ["2.22%", "행운의 보물", "Lucky Treasure", "3-5에 찬란한 행운의 상자 지급", ""],
     ["2.22%", "프리즘 투어 (소나)", "Prismatic Tour", "올 프리즘 증강 + 서로 다른 1코 프리즘 투어 멤버 3명 시작", ""]
   ];
@@ -15633,8 +16210,8 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     { kind: "파쇄 (마저 깎기)", units: ["말자하"], note: "말자하 스킬 마법 저항력 30% 파쇄" },
     { kind: "파열 (방어력 깎기)", units: [], note: "방어력 깎기 기물이 없어요. AD 덱은 최후의 속삭임·저녁갑주를 직접 챙기세요." },
     { kind: "약화 (적 피해 감소)", units: ["릴리아", "가렌"], note: "릴리아 10% · 가렌 10% · 클래식 시너지 매료된 적 10%" },
-    { kind: "취약 (받는 피해 증가)", units: ["아칼리 (K/DA)"], note: "K/DA 아칼리 취약 10%" },
-    { kind: "자체 관통", units: ["제리", "요네", "이블린"], note: "제리 방무 40% · 요네 방무 25%(최애) · 이블린 마저 40% 무시" }
+    { kind: "취약 (받는 피해 증가)", units: ["아칼리 (K/DA)"], note: "K/DA 아칼리 취약 8%" },
+    { kind: "자체 관통", units: ["제리", "요네", "이블린"], note: "제리 방무 35% · 요네 방무 30%(최애) · 이블린 마저 35% 무시" }
   ];
   var S19_HERO_AUGS = [
     ["안전 요원 근무 중", "골드", "레넥톤", "AD 전사 · 일광욕으로 시작 후 아군 위험 시 출동"],
@@ -16906,12 +17483,20 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
   var oldReady = LIVE_SET_ID !== SET_ID ? loadOld() : Promise.resolve(null);  // 본섭 18시즌 전적·랭킹·덱파워 사전 선로딩
 
   // 덱파워 모델은 다른 데이터를 기다리지 않고 바로 받는다. 실패하면 3초 뒤 한 번 더 (18시즌 본섭 + 19시즌 PBE)
+  var pbePowerFetched = false;
+  function loadPbePower() {
+    if (pbePowerFetched) return;
+    pbePowerFetched = true;
+    fetch("power_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) powerReadyS19(d); }).catch(function () {});
+    fetch("power_top_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { PW_TOP_S19 = d; if (current === "power") pwRender(); } }).catch(function () {});
+  }
   (function loadPower(n) {
-    fetch("power.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(powerReady)
-      .catch(function () { if (n < 1) setTimeout(function () { loadPower(n + 1); }, 3000); });
+    fetch("power.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      powerReady(d);
+      if (d && d.off) loadPbePower();
+    }).catch(function () { if (n < 1) setTimeout(function () { loadPower(n + 1); }, 3000); });
   })(0);
-  fetch("power_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) powerReadyS19(d); }).catch(function () {});
-  fetch("power_top_s19.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { PW_TOP_S19 = d; if (current === "power") pwRender(); } }).catch(function () {});
+  if (LIVE_SET_ID !== SET_ID) loadPbePower();
   fetch("deck_power.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d) return;
     DECK_PW = d;
@@ -16919,7 +17504,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     if (TFA && IDX) { tfaRender(); if (current === "tfa" && tfaCurSlug && !document.getElementById("tfa-detail").hidden) tfaShow(tfaCurSlug, true); }
   }).catch(function () {});
   fetch("icons/index.json").then(function (r) { return r.json(); }).then(function (d) {
-    IDX = d; decorate(); buildGrid(); buildCompList(); buildEmblems(); mark();
+    IDX = d; decorate(); buildGrid(); buildCompList(); buildEmblems(); mark(); pinBarRender();
     fetch("esports.json").then(function (r) { return r.json(); }).then(buildEsports).catch(function () {
       document.getElementById("esp-list").textContent = reloadErr();
     });

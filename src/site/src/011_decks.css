@@ -1020,3 +1020,52 @@ img[data-r="프리즘"] { filter: saturate(1.3) brightness(1.1) hue-rotate(-25de
   #mt-rows .dk-sub .stc { padding-inline: 3px; }
   #mt-rows .dk-pwchip { padding-inline: 3px; }
 }
+
+/* ---- v3.24.0: 이번 판 고정 바 · 유틸 자동 진단 · 티어 갭 · 초밥/슬램 요약 ---- */
+.tb-actions { flex-wrap: wrap; gap: 6px; }
+.tb-actions .codebtn.big { min-width: 112px; white-space: nowrap; }
+.tb-actions .tb-clear { white-space: nowrap; }
+.dk-pin-btn { padding: 9px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-subtle)); background: var(--surface); color: var(--accent); font: inherit; font-size: var(--fs-s); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.dk-pin-btn.on { background: var(--on-bg); color: var(--on-ink); border-color: transparent; }
+.dk-pin-btn:active { transform: scale(.97); }
+body.overlay .tb-actions :is(.dk-pin-btn, .dk-fav-btn, .tb-clear) { padding: 7px 10px; font-size: var(--fs-xs); }
+
+.pin-bar { position: sticky; top: calc(var(--abh) + env(safe-area-inset-top, 0px)); z-index: 18; background: color-mix(in srgb, var(--surface) 94%, var(--bg)); border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.pin-bar[hidden] { display: none; }
+body.overlay .pin-bar { top: 0; }
+.pin-in { max-width: 1180px; margin: 0 auto; padding: 6px 14px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+body.overlay .pin-in { padding: 4px 10px; gap: 6px; }
+.pin-go { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
+.pin-tag { flex: none; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--on-bg); color: var(--on-ink); white-space: nowrap; line-height: 1.25; }
+.pin-nm { font-size: var(--fs-s); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.pin-unls { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; }
+.pin-unls::-webkit-scrollbar { display: none; }
+.pin-u { all: unset; cursor: pointer; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 3px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--border-subtle); font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.pin-u img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex: none; }
+.pin-u.done { background: color-mix(in srgb, var(--moss) 18%, var(--surface)); border-color: color-mix(in srgb, var(--moss) 55%, var(--border-subtle)); color: var(--moss); }
+.pin-x { all: unset; cursor: pointer; flex: none; margin-left: auto; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 16px; color: var(--muted); background: var(--sunk); }
+.pin-x:hover { color: var(--ink); }
+
+.dk-util { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 5px 0 6px; }
+.dk-ulab { font-size: var(--fs-xs); font-weight: 800; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+.dk-upill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 7px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; line-height: 1.35; border: 1px solid transparent; }
+.dk-upill.ok { background: color-mix(in srgb, var(--moss) 13%, var(--surface)); border-color: color-mix(in srgb, var(--moss) 32%, transparent); color: var(--moss); }
+.dk-upill.miss { background: color-mix(in srgb, var(--warn) 13%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 35%, transparent); color: var(--warn); }
+.dk-upill.warn { background: color-mix(in srgb, #f59e0b 15%, var(--surface)); border-color: color-mix(in srgb, #f59e0b 38%, transparent); color: #f59e0b; }
+body.overlay .dk-util { margin: 3px 0 4px; gap: 4px; }
+body.overlay .dk-upill { padding: 1px 6px; font-size: 11px; }
+.tb-util-wrap:empty { display: none; }
+
+.dk-tgap { margin: 7px 0 0; padding: 7px 10px; border-radius: 9px; font-size: var(--fs-xs); line-height: 1.45; background: var(--sunk); color: var(--muted); border-left: 3px solid var(--border-subtle); }
+.dk-tgap.good { border-left-color: var(--moss); color: var(--ink); }
+.dk-tgap.warn { border-left-color: #f59e0b; color: var(--ink); }
+
+.pt-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+@media (max-width: 350px) { .pt-quick { grid-template-columns: minmax(0, 1fr); } }
+.pt-qk-c { padding: 10px 11px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-subtle); display: grid; gap: 6px; cursor: pointer; min-width: 0; }
+.pt-qk-lab { font-size: var(--fs-xs); font-weight: 800; color: var(--accent); white-space: nowrap; }
+.pt-qk-v { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pt-qk-v img { width: 32px; height: 32px; border-radius: 7px; flex: none; object-fit: cover; }
+.pt-qk-v > span { min-width: 0; display: grid; gap: 1px; }
+.pt-qk-v b { font-size: var(--fs-m); font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-qk-v small { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

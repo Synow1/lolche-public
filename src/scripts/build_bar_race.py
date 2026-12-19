@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from synth_bar_race_audio import encoded_sounds, plan_audio  # noqa: E402
 import setinfo  # noqa: E402
 from discord_report import DAK, UA, KST, WD_KO, BASE, DIV, dak_get, dak_num, dak_sync, slug_of  # noqa: E402
 
@@ -382,6 +383,7 @@ def main():
         "day_ticks": day_ticks,
     }
 
+    race_data["notes"] = plan_audio(race_data)
     out_dir = Path(args.out_dir)
     if not out_dir.is_absolute():
         out_dir = ROOT / out_dir
@@ -395,6 +397,7 @@ def main():
     html_full = (
         tpl.replace("__FONT_CSS__", font_css)
         .replace("__RACE_DATA__", json.dumps(race_data, ensure_ascii=False, separators=(",", ":")))
+        .replace("__SOUNDS__", json.dumps(encoded_sounds()))
         .replace("__TIER_ICONS__", json.dumps(tier_icons, ensure_ascii=False, separators=(",", ":")))
         .replace("__EXPORT_MODE__", "false")
         .replace("__BODY_CLASS__", "")

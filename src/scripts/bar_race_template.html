@@ -29,6 +29,20 @@ body.export-mode .ctrl { display: none !important; }
 .spds .btn { padding: 5px 8px; font-size: 12px; }
 .rec-st { color: #E0BC5D; font-size: 12px; font-weight: 600; display: none; }
 .rec-st.show { display: inline; }
+
+.voices { display:flex; gap:6px; margin-top:12px; align-items:center; }
+.voices .btn { flex:1; min-height:40px; white-space:nowrap; padding:6px; }
+.voices .btn:focus { color:#e7bd62; border-color:#e7bd62; }
+.voices span { color:#aeb6c7; font-size:13px; margin-right:8px; }
+.export-mode .voices { display:none; }
+@media(max-width:620px) {
+  .wrap { padding:10px 6px; }
+  .ctrl { padding:10px; gap:8px; }
+  .btn,.spds .btn { min-height:38px; }
+  .scrub { flex-basis:60%; height:22px; }
+  .voices { display:grid;grid-template-columns:repeat(3,1fr); }
+  .voices span { grid-column:1/-1; margin:4px; }
+}
 </style>
 </head>
 <body class="__BODY_CLASS__">
@@ -37,19 +51,28 @@ body.export-mode .ctrl { display: none !important; }
     <canvas id="cv"></canvas>
   </div>
   <div class="ctrl">
-    <button id="btn-play" class="btn primary" type="button">일시정지</button>
-    <button id="btn-replay" class="btn" type="button">처음부터</button>
     <input id="scrub" class="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="타임라인">
     <span id="time-lbl" class="time-lbl">0.0s / 0.0s</span>
+    <button id="btn-play" class="btn primary" type="button">일시정지</button>
+    <button id="btn-replay" class="btn" type="button">처음부터</button>
     <div class="spds" role="group" aria-label="재생 속도">
       <button class="btn" data-s="0.5" type="button">0.5×</button>
       <button class="btn on" data-s="1" type="button">1×</button>
       <button class="btn" data-s="1.5" type="button">1.5×</button>
       <button class="btn" data-s="2" type="button">2×</button>
     </div>
-    <button id="btn-sfx" class="btn" type="button">효과음 끔</button>
+    <button id="btn-sfx" class="btn on" type="button">효과음 켜짐</button>
     <button id="btn-rec" class="btn" type="button">WebM 저장</button>
     <span id="rec-st" class="rec-st">녹화 중…</span>
+  </div>
+  <div class="voices" role="group" aria-label="효과음 미리듣기">
+    <span>한 소리씩 듣기</span>
+    <button class="btn" data-voice="join">합류</button>
+    <button class="btn" data-voice="lift">순방</button>
+    <button class="btn" data-voice="rest">하위권</button>
+    <button class="btn" data-voice="pass">추월</button>
+    <button class="btn" data-voice="tierup">승급</button>
+    <button class="btn" data-voice="end">엔딩</button>
   </div>
 </div>
 <script>
@@ -89,15 +112,17 @@ function lerpColor(a, b, t) {
   const bl = Math.round(c1[2] + (c2[2] - c1[2]) * t);
   return `rgb(${r},${g},${bl})`;
 }
-function scoreToTierInfo(v, tierHint) {
+function scoreToTierInfo(value, tierHint) {
+  // 보간 중인 총점을 먼저 반올림해야 승급 경계에서 이전 디비전의 100LP가 나오지 않는다.
+  const v = Math.max(0, Math.round(value));
   if (v >= 2800) {
     const t = tierHint && /CHALLENGER/.test(tierHint) ? 'CHALLENGER' : tierHint && /GRANDMASTER/.test(tierHint) ? 'GRANDMASTER' : 'MASTER';
-    return { tier: t, label: `${TIER_KO[t]} ${Math.round(v - 2800)}LP` };
+    return { tier: t, label: `${TIER_KO[t]} ${v - 2800}LP` };
   }
-  const ti = Math.max(0, Math.min(6, Math.floor(v / 400)));
+  const ti = Math.floor(v / 400);
   const t = TIER_ORDER[ti];
-  const dv = 4 - Math.floor((Math.max(0, v) % 400) / 100);
-  const lp = Math.round(Math.max(0, v) % 100);
+  const dv = 4 - Math.floor((v % 400) / 100);
+  const lp = v % 100;
   return { tier: t, label: `${TIER_KO[t]} ${dv} ${lp}LP` };
 }
 function kstParts(ms) {
@@ -240,15 +265,18 @@ const MAX_DAY_DIGITS = (() => {
 // 시뮬레이션 상태 (고정 1/60초 스텝 결정론적 업데이트 -> 스크럽 & MP4 100% 일치)
 const FIXED_DT = 1 / 60;
 let simSec = 0;
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+let weekCursor = 0;
 let evCursor = 0;
 let simAxisMax = 1000;
 let pState = [];
 
 function resetSim() {
   simSec = 0;
+  weekCursor = 0;
   evCursor = 0;
   simAxisMax = 1000;
-  finalePlayed = false;
+  noteCursor = 0;
   pState = DATA.players.map((p, pid) => {
     const fullId = p.id || p.name || '';
     const hashIdx = fullId.indexOf('#');
@@ -275,11 +303,9 @@ function resetSim() {
       recent: [], // 최신순 최대 11개 (밀려나는 11번째 페이드아웃용)
       chipShift: 0,
       lastEvSec: -99,
-      lastDiff: null,
-      diffAge: 99,
       dayKey: '',
       dayGames: 0,
-      dayDelta: null,
+      weekBase: null,
       rank: NUM_SLOTS,
       visY: ROWS_Y0 + NUM_SLOTS * ROW_H,
       visAlpha: 0,
@@ -287,167 +313,53 @@ function resetSim() {
   });
 }
 
-// 실시간 Web Audio 효과음 엔진 v4 (소프트 우드 + Kenney CC0 글라이드 추월 · 1등 별도음 끔, EXPORT_MODE·스크럽 시 무음)
-let sfxOn = false;
+// MP4와 같은 악보를 재생하고 탐색 중에는 커서만 갱신한다.
+let sfxOn = true;
 let sfxLive = false;
-let finalePlayed = false;
-const CC0_PASS_B64 = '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';
+let noteCursor = 0;
+const SOUNDS = __SOUNDS__;
 const SFX = (() => {
-  let ac = null, revSend = null, passBuf = null, passPromise = null;
-  let lastTickT = -9, lastPassT = -9, lastTierT = -9, recentTicks = [];
-  const TIER_SCALE = { IRON: 0.94, BRONZE: 0.97, SILVER: 1.0, GOLD: 1.04, PLATINUM: 1.08, EMERALD: 1.12, DIAMOND: 1.16, MASTER: 1.20 };
-  const TIER_ROOT = { BRONZE: 261.63, SILVER: 293.66, GOLD: 329.63, PLATINUM: 392.0, EMERALD: 440.0, DIAMOND: 493.88, MASTER: 523.25 };
-  const HIGH_TIERS = new Set(['GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']);
-
-  function preloadPass(a) {
-    if (passPromise) return passPromise;
-    const bin = atob(CC0_PASS_B64), u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    passPromise = a.decodeAudioData(u8.buffer).then(b => { passBuf = b; }).catch(() => {});
-    return passPromise;
-  }
-
+  let ac, output;
+  const buffers = new Map();
   function ensure() {
     if (EXPORT_MODE) return null;
     if (!ac) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       ac = new Ctx();
-      const sr = ac.sampleRate;
-      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 45;
-      const warmLp = ac.createBiquadFilter(); warmLp.type = 'lowpass'; warmLp.frequency.value = 4000; warmLp.Q.value = 0.65;
-      const makeup = ac.createGain(); makeup.gain.value = 1.9 * 0.78;
-      const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 4;
-      comp.attack.value = 0.005; comp.release.value = 0.12;
-      hp.connect(warmLp).connect(makeup).connect(comp).connect(ac.destination);
-
-      const irLen = Math.floor(sr * 0.40), irBuf = ac.createBuffer(2, irLen, sr), pre = Math.floor(sr * 0.007);
-      for (let ch = 0; ch < 2; ch++) {
-        const chd = irBuf.getChannelData(ch); let lp = 0;
-        for (let i = pre; i < irLen; i++) {
-          const u = (i - pre) / (irLen - pre);
-          const w = (Math.random() * 2 - 1) * Math.pow(1 - u, 2.8) * Math.exp(-u * 2.4) * 0.72;
-          lp += 0.17 * (w - lp); chd[i] = lp;
-        }
-      }
-      const revNode = ac.createConvolver(); revNode.buffer = irBuf;
-      const revRet = ac.createGain(); revRet.gain.value = 0.24;
-      revSend = ac.createGain(); revSend.gain.value = 1.0;
-      revSend.connect(revNode).connect(revRet).connect(hp);
-      ac._dryBus = hp;
-      preloadPass(ac);
+      output = ac.createGain();
+      output.connect(ac.destination);
     }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return ac;
   }
-
-  function route(a, node, pan, send) {
-    if (a.createStereoPanner) {
-      const p = a.createStereoPanner(); p.pan.value = Math.max(-0.45, Math.min(0.45, pan || 0));
-      node.connect(p); p.connect(a._dryBus);
-    } else node.connect(a._dryBus);
-    if (send > 0 && revSend) { const sg = a.createGain(); sg.gain.value = send; node.connect(sg).connect(revSend); }
-  }
-
-  function hum(cents = 14, vPct = 0.05) {
-    return { p: Math.pow(2, ((Math.random() * 2 - 1) * cents) / 1200), v: 1 + (Math.random() * 2 - 1) * vPct };
-  }
-
-  function woodTone({ t0, freq, dur = 0.095, gain = 0.18, pan = 0, send = 0.16, overtone = 0.12, attack = 0.0035, bend = 1.018 }) {
-    const a = ensure(); if (!a) return;
-    const osc = a.createOscillator(), g = a.createGain();
-    osc.type = 'sine'; osc.frequency.setValueAtTime(freq * bend, t0);
-    if (bend !== 1.0) osc.frequency.exponentialRampToValueAtTime(freq, t0 + Math.min(0.014, dur * 0.25));
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); route(a, g, pan, send); osc.start(t0); osc.stop(t0 + dur + 0.02);
-    if (overtone > 0 && freq * 3.98 < 3800) {
-      const o2 = a.createOscillator(), g2 = a.createGain(), d2 = Math.max(0.022, dur * 0.28);
-      o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 3.98, t0);
-      g2.gain.setValueAtTime(0.0001, t0); g2.gain.linearRampToValueAtTime(gain * overtone, t0 + attack); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d2);
-      o2.connect(g2); route(a, g2, pan, send * 0.7); o2.start(t0); o2.stop(t0 + d2 + 0.015);
+  function play(note) {
+    if (!ensure()) return;
+    if (!buffers.has(note.voice)) {
+      const bytes = atob(SOUNDS.pcm[note.voice]);
+      const buf = ac.createBuffer(1, bytes.length / 2, SOUNDS.rate);
+      const samples = buf.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) {
+        const word = bytes.charCodeAt(2*i) | (bytes.charCodeAt(2*i+1) << 8);
+        samples[i] = (word << 16 >> 16) / 32768;
+      }
+      buffers.set(note.voice, buf);
     }
+    const source = ac.createBufferSource(), gain = ac.createGain();
+    source.buffer = buffers.get(note.voice);
+    gain.gain.value = note.gain;
+    source.connect(gain).connect(output);
+    source.start();
   }
-
-  function feltNote({ t0, freq, dur = 0.45, gain = 0.13, pan = 0, send = 0.26, attack = 0.010, lp = 1450 }) {
-    const a = ensure(); if (!a) return;
-    const flt = a.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 0.7;
-    flt.frequency.setValueAtTime(lp, t0); flt.frequency.exponentialRampToValueAtTime(Math.max(360, lp * 0.35), t0 + dur);
-    const g = a.createGain();
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(gain, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    flt.connect(g); route(a, g, pan, send);
-    const o1 = a.createOscillator(), o2 = a.createOscillator(), gSub = a.createGain();
-    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t0);
-    o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 0.5, t0); gSub.gain.value = 0.38;
-    o1.connect(flt); o2.connect(gSub).connect(flt);
-    o1.start(t0); o2.start(t0); o1.stop(t0 + dur + 0.02); o2.stop(t0 + dur + 0.02);
+  function stop() {
+    if (!ac) return;
+    const bus = output;
+    bus.gain.setTargetAtTime(0, ac.currentTime, .004);
+    setTimeout(() => bus.disconnect(), 40);
+    output = ac.createGain();
+    output.connect(ac.destination);
   }
-
-  return {
-    ensure,
-    ready() { const a = ensure(); return a ? preloadPass(a) : Promise.resolve(); },
-    tick(pl, pan, tier = 'SILVER', lpDiff = 20, force = false) {
-      const a = ensure(); if (!a) return;
-      const now = a.currentTime;
-      if (!force && now - lastTickT < 0.062) return;
-      lastTickT = now;
-      recentTicks = recentTicks.filter(t => now - t <= 0.22);
-      const dg = force ? 1.0 : 1 / Math.sqrt(1 + 0.52 * recentTicks.length);
-      recentTicks.push(now);
-      const h = hum(14, 0.05), ts = TIER_SCALE[tier] || 1.0;
-      const energy = Math.min(1.12, 0.92 + Math.min(80, Math.abs(lpDiff || 20)) / 360);
-      if (pl != null && pl <= 4) {
-        const base = pl <= 2 ? 659.25 : pl === 3 ? 587.33 : 523.25;
-        woodTone({ t0: now, freq: base * ts * h.p, dur: 0.095, gain: 0.19 * dg * energy * h.v, pan, send: 0.16, overtone: 0.12 });
-      } else {
-        const base = pl === 5 ? 246.94 : pl === 6 ? 220.0 : pl === 7 ? 196.0 : 174.61;
-        woodTone({ t0: now, freq: base * h.p, dur: 0.056, gain: 0.088 * dg * h.v, pan: pan * 0.5, send: 0.06, overtone: 0, attack: 0.0045, bend: 1.05 });
-      }
-    },
-    join(pan) {
-      const a = ensure(); if (!a) return;
-      const now = a.currentTime, h = hum(12, 0.04);
-      woodTone({ t0: now, freq: 392.0 * h.p, dur: 0.085, gain: 0.11, pan: pan * 0.5, send: 0.14, overtone: 0.08 });
-      woodTone({ t0: now + 0.046, freq: 523.25 * h.p, dur: 0.12, gain: 0.14, pan: pan * 0.5, send: 0.18, overtone: 0.10 });
-    },
-    pass(pan) {
-      const a = ensure(); if (!a) return;
-      const now = a.currentTime;
-      if (now - lastPassT < 0.18) return;
-      lastPassT = now;
-      const h = hum(12, 0.04);
-      if (passBuf) {
-        const src = a.createBufferSource(); src.buffer = passBuf; src.playbackRate.setValueAtTime(1.04 * h.p, now);
-        const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2400, now);
-        const g = a.createGain(); g.gain.setValueAtTime(0.105 * h.v, now);
-        src.connect(f).connect(g); route(a, g, pan * 0.4, 0.18); src.start(now);
-        return;
-      }
-      woodTone({ t0: now, freq: 440.0 * h.p, dur: 0.085, gain: 0.105 * h.v, pan: pan * 0.4, send: 0.16, overtone: 0.08 });
-      woodTone({ t0: now + 0.046, freq: 587.33 * h.p, dur: 0.12, gain: 0.120 * h.v, pan: pan * 0.4, send: 0.20, overtone: 0.10 });
-    },
-    tierUp(tier = 'GOLD') {
-      const a = ensure(); if (!a) return;
-      const now = a.currentTime;
-      if (now - lastTierT < 0.16) return;
-      lastTierT = now;
-      const root = TIER_ROOT[tier] || 329.63;
-      if (!HIGH_TIERS.has(tier)) {
-        woodTone({ t0: now, freq: root, dur: 0.18, gain: 0.11, pan: -0.15, send: 0.20, overtone: 0.08 });
-        woodTone({ t0: now + 0.062, freq: root * 1.5, dur: 0.25, gain: 0.12, pan: 0.15, send: 0.24, overtone: 0.09 });
-      } else {
-        feltNote({ t0: now, freq: root, dur: 0.42, gain: 0.095, pan: -0.18, send: 0.26, attack: 0.012, lp: 1320 });
-        feltNote({ t0: now + 0.074, freq: root * 1.5, dur: 0.54, gain: 0.105, pan: 0.18, send: 0.30, attack: 0.012, lp: 1520 });
-      }
-    },
-    finale() {
-      const a = ensure(); if (!a) return;
-      const now = a.currentTime;
-      [[261.63, -0.22, 0.082], [392.0, 0.16, 0.075], [587.33, 0.0, 0.068]].forEach(([f, p, g], i) => {
-        feltNote({ t0: now + i * 0.028, freq: f, dur: 1.32, gain: g, pan: p, send: 0.32, attack: 0.022, lp: 1280 });
-      });
-    },
-  };
+  return { ensure, play, stop };
 })();
 
 function applyEvent(ev) {
@@ -456,11 +368,11 @@ function applyEvent(ev) {
   const oldTier = st.tier;
   const oldTierIdx = TIER_ORDER.indexOf(oldTier);
   const newTierIdx = TIER_ORDER.indexOf(ev.tier);
-  let didTierUp = false;
 
   st.active = true;
   st.score = ev.score;
   if (!wasActive) {
+    st.weekBase = ev.score; // 배치 전 LP를 0으로 간주하지 않는다.
     st.visScore = Math.max(0, ev.score - 120);
     st.prevColor = TIER_COL[ev.tier] || TIER_COL.IRON;
     st.curColor = st.prevColor;
@@ -474,7 +386,6 @@ function applyEvent(ev) {
       st.colorBlend = 0;
       if (newTierIdx > oldTierIdx) {
         st.tierFlash = 1.0;
-        didTierUp = true;
       }
     }
     if (ev.pl != null) {
@@ -491,27 +402,25 @@ function applyEvent(ev) {
   st.wr = ev.wr;
   st.lastEvSec = ev.psec;
   st.hitFlash = 1.0;
-  st.lastDiff = ev.diff;
-  st.diffAge = 0;
   st.dayKey = ev.day_key;
   st.dayGames = ev.day_games;
-  st.dayDelta = ev.day_delta;
-  return { wasActive, didTierUp, ev };
 }
 
 function stepFixed(dt) {
-  const prevSec = simSec;
   simSec = Math.min(TOTAL_DUR, simSec + dt);
   const curEpoch = secToEpoch(Math.min(RACE_DUR, simSec));
 
-  const prevRankMap = new Map();
-  if (sfxLive && sfxOn) {
-    for (const st of pState) if (st.active) prevRankMap.set(st.pid, st.rank);
-  }
-  const fired = [];
   while (evCursor < EVENTS.length && EVENTS[evCursor].t <= curEpoch) {
-    fired.push(applyEvent(EVENTS[evCursor]));
-    evCursor++;
+    applyEvent(EVENTS[evCursor++]);
+  }
+  // 실제 시간 기준 (현재 - 168시간, 현재]. 새 경기가 없어도 오래된 변동분을 제외한다.
+  while (weekCursor < evCursor && EVENTS[weekCursor].t <= curEpoch - WEEK_MS) {
+    const past = EVENTS[weekCursor++];
+    pState[past.pid].weekBase = past.score;
+  }
+  while (noteCursor < DATA.notes.length && DATA.notes[noteCursor].time <= simSec) {
+    const note = DATA.notes[noteCursor++];
+    if (sfxLive && sfxOn) SFX.play(note);
   }
 
   // 순위 정렬 (점수 내림차순 -> 판수 -> 이름)
@@ -520,24 +429,6 @@ function stepFixed(dt) {
   );
   const rankMap = new Map();
   ranked.forEach((s, i) => rankMap.set(s.pid, i));
-
-  // One Hero Per Beat: 승급 > 합류 > 추월 > 일반 판 (1등 별도음 없이 순방 리듬으로 자연 통일)
-  if (sfxLive && sfxOn) {
-    for (const f of fired) {
-      const rk = rankMap.has(f.ev.pid) ? rankMap.get(f.ev.pid) : 3;
-      const pan = -0.26 + 0.52 * (Math.min(rk, 5) / 5);
-      const prevRk = prevRankMap.get(f.ev.pid);
-      const didPass = f.wasActive && prevRk != null && rk < prevRk;
-      if (f.didTierUp) SFX.tierUp(f.ev.tier);
-      else if (!f.wasActive) SFX.join(pan);
-      else if (didPass) SFX.pass(pan);
-      else SFX.tick(f.ev.pl, pan, f.ev.tier, f.ev.diff);
-    }
-    if (!finalePlayed && prevSec < RACE_DUR && simSec >= RACE_DUR) {
-      finalePlayed = true;
-      SFX.finale();
-    }
-  }
 
   // 동적 X축 줌 (최고 티어에 맞춰 부드럽게 확장, 막대가 플롯 폭을 시원하게 채우도록)
   const topScore = ranked.length ? ranked[0].score : 400;
@@ -565,7 +456,6 @@ function stepFixed(dt) {
     if (st.tierFlash > 0) st.tierFlash = Math.max(0, st.tierFlash - dt * 1.9);
     if (st.hitFlash > 0) st.hitFlash = Math.max(0, st.hitFlash - dt * 3.2);
     if (st.chipShift > 0.001) st.chipShift *= kChip; else st.chipShift = 0;
-    if (st.diffAge < 5) st.diffAge += dt;
   }
 }
 
@@ -731,7 +621,7 @@ function drawFrame() {
   ctx.fillText('#', PAD_X + 10, COL_HD_Y);
   ctx.textAlign = 'right';
   ctx.fillText('소환사', PAD_L - 14, COL_HD_Y);
-  ctx.fillText('오늘 변동', COL_DELTA_X, COL_HD_Y);
+  ctx.fillText('7일 변동', COL_DELTA_X, COL_HD_Y);
   ctx.fillText('오늘', COL_TODAY_X, COL_HD_Y);
   ctx.fillText('시즌', COL_SEASON_X, COL_HD_Y);
 
@@ -845,48 +735,12 @@ function drawFrame() {
     ctx.fillStyle = lit > 0.4 ? '#EAEEF5' : '#949CAE';
     ctx.fillText(ti.label, textX, topMidY + 4.4);
 
-    // 방금 끝난 판의 ±LP 마이크로 팝 (오른쪽 여유 부족 시 막대 끝 안쪽에 깔끔히 표시)
-    if (!isHold && st.diffAge < 0.72 && st.lastDiff != null && st.lastDiff !== 0) {
-      const tipW = ctx.measureText(ti.label).width;
-      const px = textX + tipW + 7;
-      const u = st.diffAge / 0.72;
-      const popAlpha = u < 0.2 ? u / 0.2 : Math.max(0, 1 - (u - 0.2) / 0.8);
-      const popStr = (st.lastDiff > 0 ? '+' : '') + st.lastDiff;
-      ctx.save();
-      ctx.globalAlpha = st.visAlpha * popAlpha * 0.92;
-      ctx.font = `700 11px ${FONT_FAM}`;
-      if (px + 32 < COL_DELTA_X - 58) {
-        ctx.textAlign = 'left';
-        ctx.fillStyle = st.lastDiff > 0 ? '#55D192' : '#EE6E72';
-        ctx.fillText(popStr, px, topMidY + 4.0 - u * 4.5);
-      } else if (bw > 56) {
-        ctx.textAlign = 'right';
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(16,18,23,0.75)';
-        ctx.strokeText(popStr, endX - 7, topMidY + 4.0 - u * 3.0);
-        ctx.fillStyle = st.lastDiff > 0 ? '#A9F0CA' : '#FFC0C2';
-        ctx.fillText(popStr, endX - 7, topMidY + 4.0 - u * 3.0);
-      }
-      ctx.restore();
-    }
-
-    // ---- 우측 3열 상단: 오늘 변동 · 오늘 · 시즌 ----
+    // 최근 7일 LP는 오늘 경기 여부와 관계없이 계속 표시한다.
+    const delta = st.score - st.weekBase;
     ctx.textAlign = 'right';
-    let dlTxt = '—', dlCol = '#404756', dlW = 400;
-    if (isTodayActive) {
-      if (st.dayDelta != null && st.dayDelta !== 0) {
-        dlTxt = (st.dayDelta > 0 ? '+' : '') + st.dayDelta + 'LP';
-        dlCol = st.dayDelta > 0 ? '#48BF82' : '#E25E62';
-        dlW = 600;
-      } else {
-        dlTxt = '0LP';
-        dlCol = '#858E9F';
-        dlW = 500;
-      }
-    }
-    ctx.font = `${dlW} 13px ${FONT_FAM}`;
-    ctx.fillStyle = dlCol;
-    ctx.fillText(dlTxt, COL_DELTA_X, topMidY + 4.5);
+    ctx.font = `600 13px ${FONT_FAM}`;
+    ctx.fillStyle = delta > 0 ? '#57D69B' : delta < 0 ? '#F37C83' : '#9BA5B7';
+    ctx.fillText(`${delta > 0 ? '+' : ''}${delta}LP`, COL_DELTA_X, topMidY + 4.5);
 
     ctx.font = `${isTodayActive ? 600 : 400} 13px ${FONT_FAM}`;
     ctx.fillStyle = isTodayActive ? '#EDF1F7' : '#404756';
@@ -1078,7 +932,7 @@ function drawFrame() {
 }
 
 // ---- 인터랙티브 컨트롤 & 재생 루프 ----
-let playing = !EXPORT_MODE;
+let playing = false;
 let speed = 1;
 let lastRaf = 0;
 
@@ -1115,16 +969,25 @@ function rafLoop(ts) {
 }
 
 if (!EXPORT_MODE) {
-  btnSfx.addEventListener('click', async () => {
+  document.querySelectorAll('[data-voice]').forEach(button => {
+    button.addEventListener('click', () => {
+      playing = false;
+      syncUi();
+      SFX.stop();
+      SFX.play({voice:button.dataset.voice, gain:1});
+    });
+  });
+  btnSfx.addEventListener('click', () => {
+    SFX.stop();
     sfxOn = !sfxOn;
     btnSfx.textContent = sfxOn ? '효과음 켜짐' : '효과음 끔';
     btnSfx.classList.toggle('on', sfxOn);
     if (sfxOn) {
-      await SFX.ready();
-      SFX.tick(2, 0, 'GOLD', 40, true);
+      SFX.ensure();
     }
   });
   btnPlay.addEventListener('click', () => {
+    SFX.stop();
     if (simSec >= TOTAL_DUR - 0.05) { resetSim(); playing = true; }
     else playing = !playing;
     if (sfxOn && playing) SFX.ensure();
@@ -1132,6 +995,7 @@ if (!EXPORT_MODE) {
     syncUi();
   });
   btnReplay.addEventListener('click', () => {
+    SFX.stop();
     resetSim();
     playing = true;
     if (sfxOn) SFX.ensure();
@@ -1146,8 +1010,8 @@ if (!EXPORT_MODE) {
     // 하단 히스토그램 클릭 시 해당 시점으로 점프
     if (cy >= HIST_Y - 10 && cx >= PAD_X && cx <= CARD_W - PAD_X) {
       const f = (cx - PAD_X) / INNER_W;
+      SFX.stop();
       stepTo(f * RACE_DUR);
-      finalePlayed = simSec >= RACE_DUR;
       drawFrame();
       syncUi();
       return;
@@ -1156,8 +1020,8 @@ if (!EXPORT_MODE) {
   });
   scrub.addEventListener('input', () => {
     playing = false;
+    SFX.stop();
     stepTo((Number(scrub.value) / 1000) * TOTAL_DUR);
-    finalePlayed = simSec >= RACE_DUR;
     drawFrame();
     syncUi();
   });

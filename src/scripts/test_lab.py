@@ -22,7 +22,7 @@ class LabTests(unittest.TestCase):
     def test_site(self):
         data = json.loads((SITE / "lab.json").read_text())
         db = json.loads((SITE / "db.json").read_text())
-        self.assertEqual(set(data), {"patch", "src", "units", "items", "traits", "boards"})
+        self.assertEqual(set(data), {"patch", "src", "units", "items", "traits", "boards", "tiers"})
         # 이번 패치 표본이 없으면 지난 패치로 대신하되, 보드가 비면 안 된다 (2026-12-16 19.2 첫날 0판)
         self.assertGreater(len(data["boards"]), 1000)
         self.assertEqual(data["patch"], db["patch"])
@@ -30,6 +30,7 @@ class LabTests(unittest.TestCase):
         self.assertEqual(set(data["items"]), set(db["info"]["i"]))
         self.assertEqual(set(data["traits"]), set(db["info"]["t"]))
         raw = iter(base64.b64decode(data["boards"], validate=True))
+        tiers = base64.b64decode(data["tiers"], validate=True)
         count = 0
         for place in raw:
             count += 1
@@ -44,6 +45,8 @@ class LabTests(unittest.TestCase):
                     self.assertLess(next(raw), len(data["items"]))
             for _ in range(next(raw)):
                 self.assertLess(next(raw), len(data["traits"]))
+        self.assertEqual(len(tiers), count)
+        self.assertTrue(all(t in range(10) or t == 255 for t in tiers))
         self.assertLessEqual(count, 80000)
         print(data["patch"], count, "boards")
 
