@@ -25,7 +25,7 @@
     return typeof LIVE_SET_ID !== "undefined" && LIVE_SET_ID !== SET_ID;
   }
   function s19DdayText() {
-    if (!s19IsPbe()) return (typeof META !== "undefined" && META && META.patch) ? META.patch : "S19";
+    if (!s19IsPbe()) return currentPatchLabel() || "S19";
     if (!S19 || !S19.release) return "PBE";
     var target = Date.parse(S19.release + "T00:00:00+09:00");
     var now = Date.now();
@@ -96,7 +96,7 @@
     if (dd) dd.textContent = s19DdayText();
     document.getElementById("s19-meta").textContent = s19IsPbe()
       ? ((rel ? rel + " 출시 예정 · " : "") + "PBE " + updAt(S19.pbe || S19.updated) + " · 출시 전 수치는 바뀔 수 있어요")
-      : ("19시즌 " + ((typeof META !== "undefined" && META && META.patch) ? META.patch + " 패치 · " : "") + updAt(S19.updated));
+      : ("19시즌 " + (currentPatchLabel() ? currentPatchLabel() + " 패치 · " : "") + updAt(S19.updated));
     tools.innerHTML = ""; out.innerHTML = "";
     views[s19St.v](out, tools);
   }

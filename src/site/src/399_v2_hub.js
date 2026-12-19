@@ -28,7 +28,7 @@
     // 1) 19시즌 히어로 KPI + 7코스트 가로 레일
     if (S19) {
       var dd = document.getElementById("hm-dday");
-      if (dd) dd.textContent = META && META.pbe ? ("19시즌 PBE · " + s19DdayText()) : ("19시즌 · " + ((META && META.patch) || "프리즘 투어"));
+      if (dd) dd.textContent = s19IsPbe() ? ("19시즌 PBE · " + s19DdayText()) : ("19시즌 · " + (currentPatchLabel() || "프리즘 투어"));
       var upd = document.getElementById("hm-s19-upd");
       if (upd) upd.textContent = updAt(S19.pbe || S19.updated);
       var kpi = document.getElementById("hm-s19-kpi");
@@ -68,7 +68,7 @@
     var dbox = document.getElementById("hm-decks");
     if (dbox && META && IDX) {
       var msub = document.getElementById("hm-meta-sub");
-      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : BASIS_LABEL.emer) + " · " + (META.patch || "");
+      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : BASIS_LABEL.emer) + " · " + (META.pbe ? META.patch || "" : currentPatchLabel());
       var list = allViews().filter(function (v) { return v && basisSt(v.st, "emer") && !augReq(v.st); })
         .sort(function (a, b) { return basisSt(a.st, "emer")[0] - basisSt(b.st, "emer")[0]; })
         .slice(0, 4);

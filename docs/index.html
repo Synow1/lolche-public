@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612190022">
+<meta name="lolche-web" content="202612190045">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -9271,13 +9271,24 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     });
     document.getElementById("vlog").hidden = false;
   }
-  function setPatch() {
+  // 통계가 기본 패치로 묶여도 현재 패치 표시는 같은 버전의 본섭 추가 패치까지 반영한다.
+  function currentPatchLabel() {
+    if (s19IsPbe()) return SET_ID.replace("TFTSet", "") + " PBE";
     var cands = [META && META.patch, DB && DB.patch, GUIDES && GUIDES.patch].map(function (s) {
       var m = s && /v?(\d+)\.(\d+)([a-z]?)/i.exec(String(s));
-      return m ? { txt: m[1] + "." + m[2] + (m[3] || "").toLowerCase(), a: +m[1], b: +m[2], c: (m[3] || "").toLowerCase() } : null;
+      return m ? { a: +m[1], b: +m[2], c: (m[3] || "").toLowerCase() } : null;
     }).filter(Boolean).sort(function (x, y) { return (y.a - x.a) || (y.b - x.b) || (y.c > x.c ? 1 : y.c < x.c ? -1 : 0); });
-    var p = cands.length ? cands[0].txt : "";
-    if (META && META.pbe) p = SET_ID.replace("TFTSet", "") + " PBE";
+    if (!cands.length) return "";
+    var newest = cands[0], base = newest.a + "." + newest.b, suffix = newest.c;
+    document.querySelectorAll('#patch [data-set="' + newest.a + '"] h2').forEach(function (h) {
+      if (h.closest("[data-pbe]")) return;
+      var note = /^(\d+\.\d+)([a-z])(?:\s|$)/i.exec(h.textContent.trim());
+      if (note && note[1] === base && note[2].toLowerCase() > suffix) suffix = note[2].toLowerCase();
+    });
+    return base + suffix;
+  }
+  function setPatch() {
+    var p = currentPatchLabel();
     var b = document.getElementById("patch-badge"); if (p) { b.textContent = p; b.hidden = false; }
     var about = document.getElementById("about");
     var ver = VER ? "<b>롤체 노트 v" + VER.version + "</b>" + (APP && window.LolcheApp.built ? " · 빌드 " + window.LolcheApp.built() : "") + "<br>" : "";
@@ -14170,7 +14181,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
         const score=r=>({"궁합순":r.delta*r.n/(r.n+50),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
         rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
         const help=add(results,"details","lab-help");
-        add(help,"summary",null,(data.src||data.patch)+" · 차이가 음수면 평균보다 좋은 성적");
+        add(help,"summary",null,(data.src||data.patch)+" 표본 · 차이가 음수면 평균보다 좋은 성적");
         source(help);
         note(help,"같은 챔피언·성급의 전체 평균과 비교해요. 성급별 차이를 착용 보드 수로 가중 평균해요. 중복은 가장 높은 성급의 착용자만 세요. 궁합순은 차이에 표본 수 / (표본 수 + 50)을 곱해 정렬해요. 장착 시점과 덱 영향도 있어요.");
         if(rows.length) {
@@ -14629,7 +14640,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     return typeof LIVE_SET_ID !== "undefined" && LIVE_SET_ID !== SET_ID;
   }
   function s19DdayText() {
-    if (!s19IsPbe()) return (typeof META !== "undefined" && META && META.patch) ? META.patch : "S19";
+    if (!s19IsPbe()) return currentPatchLabel() || "S19";
     if (!S19 || !S19.release) return "PBE";
     var target = Date.parse(S19.release + "T00:00:00+09:00");
     var now = Date.now();
@@ -14700,7 +14711,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     if (dd) dd.textContent = s19DdayText();
     document.getElementById("s19-meta").textContent = s19IsPbe()
       ? ((rel ? rel + " 출시 예정 · " : "") + "PBE " + updAt(S19.pbe || S19.updated) + " · 출시 전 수치는 바뀔 수 있어요")
-      : ("19시즌 " + ((typeof META !== "undefined" && META && META.patch) ? META.patch + " 패치 · " : "") + updAt(S19.updated));
+      : ("19시즌 " + (currentPatchLabel() ? currentPatchLabel() + " 패치 · " : "") + updAt(S19.updated));
     tools.innerHTML = ""; out.innerHTML = "";
     views[s19St.v](out, tools);
   }
@@ -15699,7 +15710,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     // 1) 19시즌 히어로 KPI + 7코스트 가로 레일
     if (S19) {
       var dd = document.getElementById("hm-dday");
-      if (dd) dd.textContent = META && META.pbe ? ("19시즌 PBE · " + s19DdayText()) : ("19시즌 · " + ((META && META.patch) || "프리즘 투어"));
+      if (dd) dd.textContent = s19IsPbe() ? ("19시즌 PBE · " + s19DdayText()) : ("19시즌 · " + (currentPatchLabel() || "프리즘 투어"));
       var upd = document.getElementById("hm-s19-upd");
       if (upd) upd.textContent = updAt(S19.pbe || S19.updated);
       var kpi = document.getElementById("hm-s19-kpi");
@@ -15739,7 +15750,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     var dbox = document.getElementById("hm-decks");
     if (dbox && META && IDX) {
       var msub = document.getElementById("hm-meta-sub");
-      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : BASIS_LABEL.emer) + " · " + (META.patch || "");
+      if (msub) msub.textContent = (META.pbe ? "MetaTFT " + pbeLabel(metaShownDays()) : BASIS_LABEL.emer) + " · " + (META.pbe ? META.patch || "" : currentPatchLabel());
       var list = allViews().filter(function (v) { return v && basisSt(v.st, "emer") && !augReq(v.st); })
         .sort(function (a, b) { return basisSt(a.st, "emer")[0] - basisSt(b.st, "emer")[0]; })
         .slice(0, 4);

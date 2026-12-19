@@ -226,6 +226,16 @@ function fresh(file, key, hours) {
     await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(FAST ? 1200 : 3500);
     const go = (t) => pg.evaluate((t) => { const a = document.createElement('a'); a.href = '#' + t; document.body.appendChild(a); a.click(); a.remove(); window.scrollTo(0, 0); }, t);
     const tag = `[${W}/${scheme}]`;
+    // 기본 패치로 집계되는 통계와 본섭 추가 패치 표기를 분리한다.
+    if (need('home')) {
+      const meta = JSON.parse(fs.readFileSync(path.join(SITE,'meta.json')));
+      if (!meta.pbe && /^19\.2b?$/.test(meta.patch)) {
+        await pg.waitForFunction(() => document.querySelector('#hm-meta-sub')?.textContent && document.querySelector('#hm-s19-upd')?.textContent, null, { timeout: 10000 });
+        for (const sel of ['#patch-badge', '#about', '#hm-meta-sub', '#hm-dday']) {
+          if (!/19\.2[b-z]/.test(await pg.locator(sel).textContent())) fail(tag + ' 19.2 추가 패치 표시 누락 ' + sel);
+        }
+      }
+    }
     // ---- 1. 모든 탭 공통
     for (const t of TABS.filter(need)) {
       errs.length = 0;
@@ -258,7 +268,7 @@ function fresh(file, key, hours) {
     if (W !== 360) { await pg.close(); return; }  // 내용·기능 검사는 한 번만
     if (need('lab')) {
       // 다른 탭의 지연 렌더링과 스크롤 복구가 끝나는 시각에 의존하지 않는다.
-      await pg.goto('https://lolche.local/index.html#lab');
+      await pg.goto('https://lolche.local/index.html?qa=lab#lab');
       await pg.locator('#lab-out .lab-chooser').waitFor({timeout:15000});
       const lab = pg.locator('#lab');
       // 사다리 결과로 이동한 뒤에는 상단 앱 바·하단 메뉴에 가리지 않게 버튼을 가운데로 스크롤한다.
@@ -267,13 +277,20 @@ function fresh(file, key, hours) {
           await target.waitFor({state:'visible', timeout:8000});
           // 선택 목록이 접히며 스크롤 위치가 바뀐다. 실제 클릭 지점이 버튼 위인지 확인한다.
           const handle = await target.elementHandle();
-          await pg.waitForFunction(node => {
+          const point = await pg.waitForFunction(node => {
+            delete node.dataset.qaClicked;
             node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-            const rect = node.getBoundingClientRect();
-            return node.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+            const r = node.getBoundingClientRect(), x = r.x + r.width/2, y = r.y + r.height/2;
+            if (node.disabled || !node.contains(document.elementFromPoint(x, y))) return false;
+            node.addEventListener('click', () => { node.dataset.qaClicked = '1'; }, {capture:true, once:true});
+            return {x,y};
           }, handle, {timeout:8000});
+          const {x,y} = await point.jsonValue();
+          await point.dispose();
+          // 클릭과 동시에 DOM이 교체돼도 실제로 눌린 원래 버튼에서 이벤트를 검증한다.
+          await pg.mouse.click(x, y);
+          if (!await handle.evaluate(node => node.dataset.qaClicked === '1')) throw Error('버튼 클릭 이벤트 미수신');
           await handle.dispose();
-          await target.click({timeout:8000});
         } catch (e) {
           const hit = await target.evaluate(node => {
             const rect = node.getBoundingClientRect();

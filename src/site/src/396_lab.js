@@ -239,7 +239,7 @@
         const score=r=>({"궁합순":r.delta*r.n/(r.n+50),"평균 등수순":r.sum/r.n,"순방률순":-r.top/r.n,"승률순":-r.win/r.n,"표본순":-r.n})[order];
         rows.sort((a,b)=>score(a)-score(b)||b.n-a.n);
         const help=add(results,"details","lab-help");
-        add(help,"summary",null,(data.src||data.patch)+" · 차이가 음수면 평균보다 좋은 성적");
+        add(help,"summary",null,(data.src||data.patch)+" 표본 · 차이가 음수면 평균보다 좋은 성적");
         source(help);
         note(help,"같은 챔피언·성급의 전체 평균과 비교해요. 성급별 차이를 착용 보드 수로 가중 평균해요. 중복은 가장 높은 성급의 착용자만 세요. 궁합순은 차이에 표본 수 / (표본 수 + 50)을 곱해 정렬해요. 장착 시점과 덱 영향도 있어요.");
         if(rows.length) {

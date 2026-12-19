@@ -155,13 +155,24 @@
     });
     document.getElementById("vlog").hidden = false;
   }
-  function setPatch() {
+  // 통계가 기본 패치로 묶여도 현재 패치 표시는 같은 버전의 본섭 추가 패치까지 반영한다.
+  function currentPatchLabel() {
+    if (s19IsPbe()) return SET_ID.replace("TFTSet", "") + " PBE";
     var cands = [META && META.patch, DB && DB.patch, GUIDES && GUIDES.patch].map(function (s) {
       var m = s && /v?(\d+)\.(\d+)([a-z]?)/i.exec(String(s));
-      return m ? { txt: m[1] + "." + m[2] + (m[3] || "").toLowerCase(), a: +m[1], b: +m[2], c: (m[3] || "").toLowerCase() } : null;
+      return m ? { a: +m[1], b: +m[2], c: (m[3] || "").toLowerCase() } : null;
     }).filter(Boolean).sort(function (x, y) { return (y.a - x.a) || (y.b - x.b) || (y.c > x.c ? 1 : y.c < x.c ? -1 : 0); });
-    var p = cands.length ? cands[0].txt : "";
-    if (META && META.pbe) p = SET_ID.replace("TFTSet", "") + " PBE";
+    if (!cands.length) return "";
+    var newest = cands[0], base = newest.a + "." + newest.b, suffix = newest.c;
+    document.querySelectorAll('#patch [data-set="' + newest.a + '"] h2').forEach(function (h) {
+      if (h.closest("[data-pbe]")) return;
+      var note = /^(\d+\.\d+)([a-z])(?:\s|$)/i.exec(h.textContent.trim());
+      if (note && note[1] === base && note[2].toLowerCase() > suffix) suffix = note[2].toLowerCase();
+    });
+    return base + suffix;
+  }
+  function setPatch() {
+    var p = currentPatchLabel();
     var b = document.getElementById("patch-badge"); if (p) { b.textContent = p; b.hidden = false; }
     var about = document.getElementById("about");
     var ver = VER ? "<b>롤체 노트 v" + VER.version + "</b>" + (APP && window.LolcheApp.built ? " · 빌드 " + window.LolcheApp.built() : "") + "<br>" : "";
