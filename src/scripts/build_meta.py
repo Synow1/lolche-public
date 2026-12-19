@@ -129,34 +129,6 @@ def deck_augs(ctx, cluster, board):
 DIFF = {"Easy": 1, "Medium": 2, "Hard": 3, "VeryHard": 4}
 
 
-def collab_rows(data, nm):
-    rows = []
-    for g in data.get("groups", []):
-        a = g.get("active") or {}
-        if not g.get("units") or not all(nm.known(u) for u in g["units"]) or not a.get("count"):
-            continue
-        levels = {str(x["level"]): [nm.u(p["unit"]) for p in x["typical_board"] if nm.known(p["unit"])]
-                  for x in g.get("levels", []) if x.get("typical_board") and x["count"] >= 30}
-        rows.append({"units": [nm.u(u) for u in g["units"]], "n": a["count"], "avg": round(a["avg"], 2), "levels": levels})
-    return sorted(rows, key=lambda r: r["avg"])
-
-
-def load_collab(nm):
-    if setinfo.NUM != 19 or setinfo.PBE:
-        return []
-    path = CACHE / "collab.json"
-    url = "https://api-hc.metatft.com/tft-stat-api/collab?queue=1100&patch=current&days=3&rank=EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER&permit_filter_adjustment=true"
-    try:
-        if "--offline" not in sys.argv:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=T.HEADERS), timeout=15) as r:
-                data = json.load(r)
-            path.write_text(json.dumps(data))
-        return collab_rows(json.loads(path.read_text()), nm)
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        print("콜라보 통계 생략", e)
-        return []
-
-
 def difficulty(d):
     """MetaTFT 프로 가이드(proComps)의 난이도 배지. 이 덱과 가장 가까운 가이드 기준, 배지가 둘이면 높은 쪽. 1 쉬움 ~ 4 매우 어려움."""
     for pc in sorted(d.get("proComps") or [], key=lambda x: x.get("distance", 9)):
@@ -528,7 +500,7 @@ def main():
     meta = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "patch": patch, "pbe": setinfo.PBE, "early": bool(getattr(T, "EARLY", False)),
             "pbe_build": {"release": _ps.get("pbe_release", ""), "since": _ps.get("pbe_since", "")} if setinfo.PBE else None,
             "cluster_id": str(cid), "src_at": src_at or T.load("comps_stats").get("updated") or 0, "totals": totals,
-            "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 티어별 통계", "decks": decks, "collab": load_collab(nm)}
+            "source": "MetaTFT PBE 전체 통계" if setinfo.PBE else "MetaTFT 최근 3일 티어별 통계", "decks": decks}
     # 새 패치 첫날은 판이 적어 덱 묶음이 몇 개 안 나온다 (18.7 첫날 15개). 그러면 지난 파일을 그대로 두고 다음 점검에서 다시 (2026-11-18)
     try: old_n = len(json.loads(OUT.read_text()).get("decks") or [])
     except Exception: old_n = 0

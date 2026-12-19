@@ -322,69 +322,16 @@
       toggle.textContent = open ? "접기" : active ? active.textContent : "필터";
     });
     var chips = document.getElementById("mt-filter");
-    ["all", "fav", "collab"].forEach(function (key) {
+    ["all", "fav"].forEach(function (key) {
       var b = chips.querySelector('[data-f="' + key + '"]');
       bar.appendChild(b);
       b.addEventListener("click", function () {
-        if (key === "all" || key === "collab") document.getElementById("mt-q").value = "";
+        if (key === "all") document.getElementById("mt-q").value = "";
       });
     });
     bar.appendChild(document.getElementById("mt-q"));
     bar.appendChild(toggle);
     list.prepend(bar);
-  }
-
-  // 콜라보는 선택한 챔피언을 모두 포함하는 묶음만 남긴다.
-  var coChosen = [];
-  function collabList(box, query) {
-    var rows = META.collab || [];
-    var pool = rows.filter(function (g) { return coChosen.every(function (n) { return g.units.indexOf(n) >= 0; }); });
-    var filters = el("div", "co-filters");
-    var names = Array.from(new Set(pool.reduce(function (a, g) { return a.concat(g.units); }, [])));
-    names.sort(function (a, b) { return Number(coChosen.includes(b)) - Number(coChosen.includes(a)) || a.localeCompare(b, "ko"); });
-    names.forEach(function (n) {
-      if (!coChosen.includes(n) && !matches(n, query)) return;
-      var btn = el("button", "co-chip");
-      btn.type = "button";
-      var ic = IDX.units[n];
-      if (ic) btn.appendChild(img(ic.icon, n));
-      btn.appendChild(el("span", null, n));
-      btn.setAttribute("aria-pressed", String(coChosen.includes(n)));
-      btn.onclick = function () {
-        coChosen = coChosen.includes(n) ? coChosen.filter(function (x) { return x !== n; }) : coChosen.concat(n);
-        document.getElementById("mt-q").value = "";
-        metaList();
-      };
-      filters.appendChild(btn);
-    });
-    box.appendChild(filters);
-    var shown = pool.filter(function (g) { return g.units.some(function (n) { return matches(n, query); }); });
-    var info = el("div", "co-info", "에메+ · 3일 · 콜라보 활성 " + shown.length + "개");
-    if (coChosen.length) {
-      var reset = el("button", null, "초기화");
-      reset.onclick = function () { coChosen = []; document.getElementById("mt-q").value = ""; metaList(); };
-      info.appendChild(reset);
-    }
-    box.appendChild(info);
-    shown.forEach(function (g) {
-      var card = el("details", "co-card"), head = el("summary");
-      var icons = strip(g.units);
-      icons.querySelectorAll("[data-unit]").forEach(function (i) { delete i.dataset.unit; });
-      head.appendChild(icons);
-      head.appendChild(el("b", null, g.avg.toFixed(2) + "등"));
-      head.appendChild(el("small", null, g.n.toLocaleString() + "판"));
-      card.appendChild(head);
-      card.addEventListener("toggle", function () {
-        if (!card.open || card.children.length > 1) return;
-        card.appendChild(el("p", null, g.units.join(" · ")));
-        card.appendChild(el("small", null, "레벨별 자주 쓰는 챔피언 · 30판 이상"));
-        Object.keys(g.levels).forEach(function (k) {
-          var row = el("div", "minirow"); row.appendChild(el("b", null, k + "렙"));
-          row.appendChild(strip(g.levels[k])); card.appendChild(row);
-        });
-      });
-      box.appendChild(card);
-    });
   }
 
   function metaList() {
@@ -404,29 +351,13 @@
       var active = document.querySelector("#mt-filter .on");
       filterToggle.textContent = filterToggle.getAttribute("aria-expanded") === "true" ? "접기" : active ? active.textContent : "필터";
     }
-    document.getElementById("mt-q").placeholder = mtFilter === "collab" ? "챔피언 검색" : "챔피언 + 템";
-    if (mtFilter === "collab" && META.collab && META.collab.length) {
-      sample.hidden = true;
-      box.classList.toggle("pc-rows", isWide());
-      collabList(box, q);
-      return;
-    }
-    var terms = q.split(/[ ,+]+/).filter(Boolean);
     var matchQ = function (v) {
-      if (!terms.length) return true;
+      if (!q) return true;
+      var hit = function (b) { return matches(b.u, q); };
       var ar = augReq(v.st);
-      var labels = [v.name].concat((v.subs || []).map(function (m) { return m.name; }));
-      if (ar) labels.push(ar.n, ar.hero ? "영웅 증강" : "");
-      return [v.board, v.gboard].some(function (board) {
-        if (!board) return false;
-        var words = labels.slice();
-        board.forEach(function (b) {
-          words.push(b.u);
-          words = words.concat(b.i || [], (DB && DB.units[b.u] || {}).traits || []);
-        });
-        function hit(t) { return words.some(function (w) { return w && matches(w, t); }); }
-        return hit(q) || terms.every(hit);
-      });
+      return v.board.some(hit) || (v.gboard && v.gboard.some(hit)) || matches(v.name, q)
+        || (ar && (matches(ar.n, q) || (ar.hero && matches("영웅 증강", q))))
+        || (v.subs && v.subs.some(function (m) { return matches(m.name, q); }));
     };
     var list = allViews().filter(function (v) {
       if (!v) return false;
@@ -541,23 +472,14 @@
     var finalKey = names(v.board), cur = keys.filter(function (k) { return names(lvs[k]) === finalKey; }).pop();
     if (cur == null) cur = d && keys.indexOf(d.level) >= 0 ? d.level : keys[keys.length - 1];
     var tabs = el("div", "lvtabs"), bar = el("div", "lvbar"), slot = el("div");
-    var copySlot = el("div", "lv-code");
-    function paint(b) {
-      bar.innerHTML = "";
-      bar.appendChild(synRow(synOf(b), false, 0, true));
-      var units = b.filter(function (u) { return !u.plant; }).map(function (u) { return u.u; });
-      var code = codeOfNames(units);
-      copySlot.innerHTML = "";
-      if (code) copySlot.appendChild(codeButton(code, "코드", null, codeMiss(units)));
-      if (!copySlot.parentNode || copySlot.parentNode === bar) bar.appendChild(copySlot);
-      slot.innerHTML = "";
-      slot.appendChild(hexBoard(b));
-    }
     function show(k) {
       cur = k;
       [].forEach.call(tabs.children, function (b) { b.classList.toggle("on", +b.dataset.lv === k); });
-      var base = names(lvs[k]) === finalKey ? v.board : lvs[k];
-      paint(base);
+      var b = names(lvs[k]) === finalKey ? v.board : lvs[k];
+      bar.innerHTML = ""; bar.appendChild(synRow(synOf(b), false, 0, true));  // 개수 제한 없이 고유 특성까지 (2026-11-22 사용자: "하트스틸이 위에만 있고 배치판엔 왜 없냐" — 7개 제한에 1명짜리 HEARTSTEEL이 잘렸음)
+      var code = codeOfNames(b.filter(function (u) { return !u.plant; }).map(function (u) { return u.u; }));
+      if (code) bar.appendChild(codeButton(code, "코드", null, codeMiss(b.filter(function (u) { return !u.plant; }).map(function (u) { return u.u; }))));
+      slot.innerHTML = ""; slot.appendChild(hexBoard(b));
     }
     keys.forEach(function (k) {
       var b = el("button", null, k + "렙"); b.type = "button"; b.dataset.lv = k;
@@ -900,7 +822,6 @@
     var smBox = metaSmeechRouteBox(v, detailBoard, tHit && tHit.c);
     if (smBox) box.appendChild(smBox);
     var cols = el("div", "mt-cols"), A = el("div"), B = el("div");
-    dv.lvs = Object.assign({}, d && d.lvb, dv.lvs);
     var levelPanel = levelBoards(dv, d);
     // 짧은 창에서도 레벨 버튼과 마지막 줄이 함께 보이도록 시너지는 보드 바로 아래에 둔다.
     var levelInfo = levelPanel.querySelector(".lvbar");
@@ -1045,45 +966,13 @@
       var rk = sec("티어별 평균"); var kv2 = el("div", "kv");
       ["overall", "low", "all", "emer", "dia", "top", "gmc"].forEach(function (g) { var x = basisSt(d, g); if (!x) return; var sp = el("span", null, BASIS_LABEL[g] + " " + (basisTier(d, g) === "X" ? "" : basisTier(d, g))); sp.appendChild(el("b", null, x[0].toFixed(2))); sp.appendChild(el("small", null, "승률 " + Math.round(x[2]) + "%")); kv2.appendChild(sp); });
       rk.appendChild(kv2); if (!META.pbe) B.appendChild(rk);  // PBE는 티어 구분이 없어 모든 기준이 같은 숫자
-    }
-    var co = null;
-    if (d && d.counters && d.counters.length) {
-      co = sec("같은 로비에서 불리한 덱", "평균 등수 변화");
-      co.appendChild(el("p", "mt-legend", "함께 등장한 판에서 평균 등수가 얼마나 밀렸는지 보여줘요."));
-      d.counters.forEach(function (c) {
-        var target = META.decks.find(function (x) { return x.name === c[0] && x.id !== d.id; });
-        var row = el("button", "counter-link", c[0]);
-        row.type = "button";
-        row.appendChild(el("b", "bad", (c[1] > 0 ? "+" : "") + c[1].toFixed(2) + "등" + (target ? "  ›" : "")));
-        row.disabled = !target;
-        if (target) row.onclick = function () {
-          if (isWide()) {
-            var r = document.querySelector('#mt-rows .pcdk[data-id="' + target.id + '"]');
-            if (!r) {
-              document.getElementById("mt-q").value = "";
-              document.querySelector('#mt-filter [data-f="all"]').click();
-              r = document.querySelector('#mt-rows .pcdk[data-id="' + target.id + '"]');
-            }
-            if (r) r.click();
-          } else metaShow(target.id);
-        };
-        co.appendChild(row);
-      });
-      B.appendChild(co);
+      if (d.counters.length) {
+        var co = sec("상대하기 힘든 덱"); var kv3 = el("div", "kv");
+        d.counters.forEach(function (c) { var sp = el("span", null, c[0]); sp.appendChild(el("b", "bad", "+" + c[1].toFixed(2))); kv3.appendChild(sp); });
+        co.appendChild(kv3); B.appendChild(co);
+      }
     }
     cols.appendChild(A); cols.appendChild(B); box.appendChild(cols);
-    if (OVERLAY) {
-      var quick = el("div", "ol-quick");
-      var hd = el("div", "ol-title");
-      hd.appendChild(back);
-      hd.appendChild(el("b", null, v.name));
-      var copy = levelPanel.querySelector(".lv-code");
-      if (copy) hd.appendChild(copy);
-      else hd.appendChild(el("small", null, v.tag || "레벨별 배치"));
-      quick.appendChild(hd);
-      quick.appendChild(levelPanel);
-      box.prepend(quick);
-    }
     document.getElementById("mt-list-view").hidden = !wide;
     box.hidden = false;
     document.querySelectorAll("#mt-rows .mt-row").forEach(function (row) { row.classList.toggle("sel", row.dataset.id === v.id); });
@@ -1305,7 +1194,7 @@
     var basis = document.getElementById("mt-basis");
     if (saved.b) basis.value = saved.b;
     if (META.pbe) basis.value = "emer";
-    if (saved.f && saved.f !== "mine") mtFilter = saved.f;
+    if (saved.f && saved.f !== "mine" && saved.f !== "collab") mtFilter = saved.f;
     metaPending = saved.id || null;
     function chips(sel, attr, get, set) {
       document.querySelectorAll(sel + " button[data-" + attr + "]").forEach(function (b) {
@@ -1313,9 +1202,6 @@
         b.addEventListener("click", function () { set(b.dataset[attr]); document.querySelectorAll(sel + " button[data-" + attr + "]").forEach(function (x) { x.classList.toggle("on", x === b); }); metaList(); metaSave(); });
       });
     }
-    var co = document.querySelector('#mt-filter [data-f="collab"]');
-    co.hidden = !META.collab || !META.collab.length;
-    if (co.hidden && mtFilter === "collab") mtFilter = "all";
     if (OVERLAY) overlayFilters();
     chips(OVERLAY ? "#mt-list-view" : "#mt-filter", "f", function () { return mtFilter; }, function (v) { mtFilter = v; });  // (정렬 버튼은 data-f가 없어서 아래에서 따로)
     if (saved.o) mtSort = saved.o;

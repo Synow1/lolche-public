@@ -1745,41 +1745,37 @@ function fresh(file, key, hours) {
     };
     const academyY = await remember(220);
     await jump('meta');
-    const co = pg.locator('.ol-tools [data-f=collab]');
-    if (await co.isVisible()) {
-      await co.click();
-      const first = pg.locator('.co-chip').first();
-      const name = await first.innerText();
-      await first.click();
-      if (!await pg.locator('.co-card').count() || !await pg.evaluate(n => [...document.querySelectorAll('.co-card summary')].every(h =>
-          [...h.querySelectorAll('img')].some(i => i.alt === n)), name)) fail('[게임 위 창] 콜라보 선택과 결과 불일치');
-      await pg.locator('.ol-tools [data-f=all]').click();
-    }
     await pg.setViewportSize({ width: 320, height: 348 });
     await pg.locator('#mt-rows .mt-row').first().click({ timeout: 3000 });
-    const quick = pg.locator('#mt-detail .ol-quick');
-    if (await quick.locator('.hexboard').count() !== 1 || await pg.locator('#mt-detail .lv-pick, .ol-jumps').count())
-      fail('[게임 위 창] 기본 배치 이외의 선택지 또는 하단 바로가기 표시');
-    const level = quick.locator('.lvtabs button:not(.on)').first();
-    if (await level.count()) await level.tap();
-    const state = () => quick.evaluate(q => [q.querySelector('.ol-title b').textContent,
-      q.querySelector('.lvtabs .on')?.dataset.lv, q.querySelector('.codebtn')?.title].join('|'));
+    const detail = pg.locator('#mt-detail');
+    if (await detail.locator('.hexboard').count() !== 1 || await pg.locator('.ol-quick, .lv-pick, .ol-jumps, [data-f=collab]').count())
+      fail('[게임 위 창] 기존 덱 상세 및 기본 배치 복원 확인 필요');
+    const level = detail.locator('.lvtabs button:not(.on)').first();
+    if (await level.count()) {
+      await level.evaluate(b => b.scrollIntoView({block:'center'}));
+      await level.tap({timeout:4000});
+    }
+    const state = () => detail.evaluate(q => [q.querySelector('.dk-hero h3')?.textContent,
+      q.querySelector('.lvtabs .on')?.dataset.lv, q.querySelector('.lvbar .codebtn')?.title].join('|'));
     const beforeStats = await state();
     await pg.locator('.bnav [data-nav=stats]').tap({timeout:4000});
     await pg.locator('.bnav [data-nav=stats].on').waitFor({timeout:4000});
     await pg.locator('.bnav [data-nav=decks]').tap({timeout:4000});
-    await quick.waitFor({timeout:4000});
+    await detail.waitFor({timeout:4000});
     if (await state() !== beforeStats) fail('[게임 위 창] 통계에서 돌아온 뒤 덱·레벨·팀 코드가 달라짐');
-    // 가로 844×390dp에서 위 조작 바와 여백을 뺀 세 가지 창 크기.
     for (const width of [320, 388, 506]) {
       await pg.setViewportSize({ width, height: 348 });
-      const fits = await pg.evaluate(() => {
-        const board = document.querySelector('#mt-detail .hexboard').getBoundingClientRect();
+      const fits = await detail.locator('.hexboard').evaluate(field => {
+        field.scrollIntoView({block:'center', behavior:'instant'});
+        const board = field.getBoundingClientRect();
+        const units = [...field.querySelectorAll('.hxwrap[data-unit]')];
         return board.top >= document.querySelector('#meta > .deck-seg').getBoundingClientRect().bottom &&
           board.bottom <= document.querySelector('.bnav').getBoundingClientRect().top &&
+          board.width >= Math.min(innerWidth - 40, 380) && units.length > 0 &&
+          units.every(u => u.querySelector('.hxn')?.offsetHeight && u.querySelector('.hxn').textContent.trim()) &&
           document.documentElement.scrollWidth <= innerWidth;
       });
-      if (!fits) fail('[게임 위 창] ' + width + 'px 배치가 메뉴에 가려지거나 화면 밖으로 나감');
+      if (!fits) fail('[게임 위 창] ' + width + 'px 배치 크기·챔피언 이름·메뉴 가림 확인 필요');
     }
     await pg.setViewportSize({ width: 540, height: 400 });
     const deckY = await remember(390);
