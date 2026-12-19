@@ -1126,6 +1126,10 @@
   "True Damage 상징": {
    "icon": "icons/i/da_truedamage19_emblem.webp",
    "recipe": []
+  },
+  "하이퍼팝 상징": {
+   "icon": "icons/i/da_glitterbomb19_emblem.webp",
+   "api": "DA_GlitterBomb19_Emblem"
   }
  },
  "traits": {

@@ -494,22 +494,30 @@ function fresh(file, key, hours) {
       if (tSw.sw > W) fail(`[${W}] v3.10.0 아카데미 가로 밀림 ${tSw.sw}px`);
       // 아카데미 상세 -> 같은 메타 덱 통계 점프 -> 다시 아카데미 공략 점프
       await q(() => (document.querySelector('#tfa-out .mt-row:has(.tfa-mstat)') || document.querySelector('#tfa-out .mt-row'))?.click()); await pg.waitForTimeout(450);
-      const tDet = await q(() => ({
-        xsw: !!document.querySelector('#tfa-detail .dk-toprow .dk-xsw'),
-        xlink: (document.querySelector('#tfa-detail .dk-xlink') || {}).textContent || '',
-        sw: document.documentElement.scrollWidth,
-      }));
-      if (!tDet || !tDet.xsw || !/메타 덱 통계/.test(tDet.xlink)) fail(`[${W}] v3.10.0 아카데미 상세 교차 점프 카드 누락 (${JSON.stringify(tDet)})`);
+      const tDet = await q(() => {
+        const xl = document.querySelector('#tfa-detail .dk-xlink');
+        return {
+          xsw: !!document.querySelector('#tfa-detail .dk-toprow .dk-xsw'),
+          xlink: (xl || {}).textContent || '',
+          afterHero: !!(xl && xl.previousElementSibling && xl.previousElementSibling.classList.contains('dk-hero')),
+          sw: document.documentElement.scrollWidth,
+        };
+      });
+      if (!tDet || !tDet.xsw || !/메타 덱 통계/.test(tDet.xlink) || !tDet.afterHero) fail(`[${W}] v3.10.0 아카데미 상세 교차 점프 카드 누락 또는 위치 불일치 (${JSON.stringify(tDet)})`);
       if (tDet && tDet.sw > W) fail(`[${W}] v3.10.0 아카데미 상세 가로 밀림 ${tDet.sw}px`);
       await q(() => document.querySelector('#tfa-detail .dk-xlink')?.click()); await pg.waitForTimeout(450);
-      const mDet = await q(() => ({
-        metaVis: !document.getElementById('meta').hidden,
-        detVis: !document.getElementById('mt-detail').hidden,
-        xsw: !!document.querySelector('#mt-detail .dk-toprow .dk-xsw'),
-        xlink: (document.querySelector('#mt-detail .dk-xlink') || {}).textContent || '',
-        sw: document.documentElement.scrollWidth,
-      }));
-      if (!mDet || !mDet.metaVis || !mDet.detVis || !mDet.xsw || !/아카데미 공략/.test(mDet.xlink)) fail(`[${W}] v3.10.0 메타 덱 교차 점프/복귀 카드 이상 (${JSON.stringify(mDet)})`);
+      const mDet = await q(() => {
+        const xl = document.querySelector('#mt-detail .dk-xlink');
+        return {
+          metaVis: !document.getElementById('meta').hidden,
+          detVis: !document.getElementById('mt-detail').hidden,
+          xsw: !!document.querySelector('#mt-detail .dk-toprow .dk-xsw'),
+          xlink: (xl || {}).textContent || '',
+          afterHero: !!(xl && xl.previousElementSibling && xl.previousElementSibling.classList.contains('dk-hero')),
+          sw: document.documentElement.scrollWidth,
+        };
+      });
+      if (!mDet || !mDet.metaVis || !mDet.detVis || !mDet.xsw || !/아카데미 공략/.test(mDet.xlink) || !mDet.afterHero) fail(`[${W}] v3.10.0 메타 덱 교차 점프/복귀 카드 이상 또는 위치 불일치 (${JSON.stringify(mDet)})`);
       if (mDet && mDet.sw > W) fail(`[${W}] v3.10.0 메타 덱 상세(교차 카드) 가로 밀림 ${mDet.sw}px`);
       await q(() => document.querySelector('#mt-detail .dk-xlink')?.click()); await pg.waitForTimeout(400);
       const backTfa = await q(() => ({ tfaVis: !document.getElementById('tfa').hidden, detVis: !document.getElementById('tfa-detail').hidden }));

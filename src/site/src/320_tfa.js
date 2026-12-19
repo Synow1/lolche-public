@@ -289,7 +289,8 @@
       xl.appendChild(xm);
       xl.appendChild(el("span", "dk-xgo", "통계 보기 ›"));
       xl.addEventListener("click", function () { openDeck(mHit.d.id); });
-      box.appendChild(xl);
+      if (OVERLAY) toprow.appendChild(xl);
+      else box.appendChild(xl);
     }
     if (DB && GUIDES) box.appendChild(synRow(synOf(c.board), true));
     var ub = tfaUniqBoard(c.board);

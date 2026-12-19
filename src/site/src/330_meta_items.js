@@ -752,6 +752,21 @@
     var areq = augReq(d); if (areq) { var arq = el("p", "aug-reqline"); arq.appendChild(augReqBadge(areq, true)); arq.appendChild(document.createTextNode("이 증강이 나왔을 때만 갈 수 있는 덱이에요")); t.appendChild(arq); }
     var dreq = embReq(d); if (dreq) { var rq = el("p", "emb-reqline"); rq.appendChild(embBadge(dreq)); rq.appendChild(document.createTextNode("이 덱 판의 " + Math.round(dreq[1]) + "%가 사용해요")); t.appendChild(rq); }
     head.appendChild(t); box.appendChild(head);
+    var tHit = typeof tfaForMeta === "function" ? tfaForMeta(v) : null;
+    if (tHit) {
+      var tc = tHit.c, ttl = tc.tier === "X" ? tc.sub || "X" : tc.tier;
+      var txl = el("button", "dk-xlink"); txl.type = "button";
+      txl.appendChild(el("span", "dk-tbadge t-" + ttl + (tc.tier === "X" ? " x" : ""), ttl));
+      var txm = el("div", "dk-xm");
+      txm.appendChild(el("b", null, "아카데미 공략 · " + tc.title));
+      txm.appendChild(el("small", null, [tc.style, tc.diff, "배치 · 증강 · 운영 팁"].filter(Boolean).join(" · ")));
+      txl.appendChild(txm);
+      txl.appendChild(el("span", "dk-xgo", "공략 보기 ›"));
+      txl.addEventListener("click", function () { tfaOpenComp(tc.slug); });
+      // 게임 위 창에서는 목록 옆의 빈 공간을 써서 배치도를 밀지 않고 아카데미 상세와 같은 자리에서 왕복한다.
+      if (OVERLAY) toprow.appendChild(txl);
+      else box.appendChild(txl);
+    }
     var hs = basisSt(d, basis);
     if (d && !hs) box.appendChild(el("p", "mt-legend", BASIS_LABEL[basis] + ((META.totals || {})[basis] == null ? " 통계 없음" : " 표본 부족")));
     if (hs) {
@@ -764,21 +779,6 @@
         sp.appendChild(bv); sp.appendChild(el("span", null, x[0])); st.appendChild(sp);
       });
       box.appendChild(st);
-    }
-    var tHit = typeof tfaForMeta === "function" ? tfaForMeta(v) : null;
-    if (tHit) {
-      var tc = tHit.c, ttl = tc.tier === "X" ? tc.sub || "X" : tc.tier;
-      var txl = el("button", "dk-xlink"); txl.type = "button";
-      txl.appendChild(el("span", "dk-tbadge t-" + ttl + (tc.tier === "X" ? " x" : ""), ttl));
-      var txm = el("div", "dk-xm");
-      txm.appendChild(el("b", null, "아카데미 공략 · " + tc.title));
-      txm.appendChild(el("small", null, [tc.style, tc.diff, "배치 · 증강 · 운영 팁"].filter(Boolean).join(" · ")));
-      txl.appendChild(txm);
-      txl.appendChild(el("span", "dk-xgo", "공략 보기 ›"));
-      txl.addEventListener("click", function () { tfaOpenComp(tc.slug); });
-      // 게임 위 창에서는 목록 옆의 빈 공간을 써서 배치도를 밀지 않는다.
-      if (OVERLAY) toprow.appendChild(txl);
-      else box.appendChild(txl);
     }
     box.appendChild(synRow(detailSyn, true));
     var names = detailBoard.filter(function (b) { return !b.plant; }).map(function (b) { return b.u; });
