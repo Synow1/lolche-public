@@ -59,6 +59,9 @@
   }
   function stageView(t, e, box) {
     box.innerHTML = "";
+    if (t.kind === "tpc" && (e.sheet || t.region === "APAC" && e.slug) && "TFTSet" + t.set === LIVE_SET_ID && evStatus(e) !== "up") {
+      box.appendChild(circuitBoard(t, e, false)); return;
+    }
     if (!e.stages.length) {
       if (e.players && e.players.length) {
         var kr = e.players.filter(function (p) { return (flagOf(p[1]) || p[0]) === "kr"; }).length;
@@ -406,6 +409,8 @@
     if (ev.start) subParts.push(fmtRange(ev.start, ev.end));
     if (ev.loc) subParts.push(ev.loc);
     fsOpen(ev.name, subParts.join(" · "), function (b) {
+      var cup = circuitMatch(ev);
+      if (cup && st !== "up") b.appendChild(circuitBoard(cup.t, cup.e, false));
       // 상단 상태·티어·분류 배지
       var tags = el("div", "ev-tags ev-dtags");
       if (st === "live") tags.appendChild(el("span", "soon", "대회 기간"));
@@ -713,6 +718,16 @@
     var records = espMode === "records", season = document.getElementById("esp-archive");
     season.hidden = !records;
     var type = document.getElementById("esp-type").value;
+    var featured = document.getElementById("esp-featured");
+    var featuredRegion = espRegion || "APAC";
+    if (featured.dataset.region !== featuredRegion) { featured.replaceChildren(); featured.dataset.region = featuredRegion; }
+    featured.hidden = records || !!(type && type !== "circuit");
+    if (!featured.hidden && !featured.children.length) {
+      ESP.tournaments.forEach(function (t) {
+        if (t.kind !== "tpc" || t.region !== featuredRegion || "TFTSet" + t.set !== LIVE_SET_ID) return;
+        t.events.forEach(function (e) { if ((e.slug || e.sheet) && evStatus(e) === "live") featured.appendChild(circuitBoard(t, e, true)); });
+      });
+    }
     var shown = items.filter(function (x) {
       if (records && (x.p !== 3 || (season.value && season.value !== String(x.set)))) return false;
       if (espRegion && x.r !== espRegion) return false;
@@ -759,7 +774,7 @@
   }
   // 같은 세트·지역에서 기기로 확인한 마지막 두 순위표만 비교한다.
   function espSnapshots(key, rows) {
-    var id = "tft-guide-pp-" + key, snap = { at: ESP.updated, rows: rows };
+    var id = "tft-guide-live-pp-" + key, snap = { at: ESP.updated, rows: rows };
     try {
       var pair = JSON.parse(localStorage.getItem(id) || "[]");
       if (pair[0] && JSON.stringify(pair[0].rows) === JSON.stringify(rows)) return pair;
@@ -807,10 +822,21 @@
   }
   function espPoints(region) {
     var box = document.getElementById("esp-pts"); box.innerHTML = "";
-    var keys = Object.keys(ESP.propoints).filter(function (k) { return k.split("|")[1] === region; }).sort();
-    var rows = keys.length ? ESP.propoints[keys[keys.length - 1]] : [];
-    if (!rows.length) { box.appendChild(el("p", "empty", "아직 기록이 없어요")); return; }
-    var key = keys[keys.length - 1], pair = espSnapshots(key, rows);
+    var season = LIVE_SET_ID.replace("TFTSet", ""), key = "S" + season + "|" + region;
+    var rows = ESP.propoints[key] || [];
+    if (!rows.length) {
+      var note = el("div", "tpc-wait");
+      note.appendChild(el("b", "", "시즌 " + season + " · " + region + " 프로 포인트 집계 대기"));
+      note.appendChild(el("p", "", "컵 종료 후 시즌 포인트가 확인되면 표시해요. 경기 점수와 시즌 포인트는 따로 집계돼요."));
+      box.appendChild(note);
+      ESP.tournaments.forEach(function (t) {
+        if (t.kind !== "tpc" || t.region !== region || t.set !== +season) return;
+        var e = t.events.filter(function (x) { return (x.slug || x.sheet) && evStatus(x) !== "up"; }).pop();
+        if (e) box.appendChild(circuitBoard(t, e, true));
+      });
+      return;
+    }
+    var pair = espSnapshots(key, rows);
     var cuts = el("div", "esp-cuts");
     [1, 16, 28, 32].forEach(function (rank) {
       var r = rows.find(function (x) { return x.rank === rank; });
@@ -852,33 +878,222 @@
   }
   setInterval(function () { apacLiveIfDue(false); }, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - apacAt > 30000) apacLiveIfDue(true); });
+  // APAC 공식 순위표. 목록·상세·포인트에서 같은 이벤트 객체를 구독한다.
+  function circuitMatch(ev) {
+    if (!ev || ev.region !== "APAC" || ev.cat !== "circuit") return;
+    var t = ESP.tournaments.find(function (x) { return x.kind === "tpc" && x.region === "APAC" && x.set === ev.set; });
+    var e = t && t.events.find(function (x) { return x.slug && x.start === ev.start; });
+    if (e) return { t: t, e: e };
+  }
+  function circuitTitle(t, e) {
+    if (e.title) return e.title;
+    var ev = ESP.events_all.find(function (x) { return x.cat === "circuit" && x.set === t.set && x.region === t.region && x.start === e.start; });
+    return ev ? ev.name.replace(/^(TPC )|\s*\(프로 서킷.*$/g, "") : evName(t, e.ev);
+  }
+  function circuitTime(at) {
+    if (!at || !isFinite(Date.parse(at))) return "시간 미확인";
+    var s = new Date(Date.parse(at) + 32400000).toISOString();
+    return s.slice(5, 10).replace("-", "/") + " " + s.slice(11, 16);
+  }
+  function circuitBoard(t, e, compact) {
+    var root = el("section", "tpc-board"), group = "전체", stage = -1, expanded = !compact, games = false;
+    var url = "https://set" + t.set + ".apactft.com/" + e.slug + "/standings/";
+    root._event = e;
+    function draw() {
+      var sc = root.querySelector(".tpc-scroll"), left = sc ? sc.scrollLeft : 0, top = sc ? sc.scrollTop : 0;
+      var last = e.stages.length - 1, ix = stage < 0 ? last : Math.min(stage, last);
+      var s = e.stages[ix], rows = s ? s.table : [], final = s && s.final;
+      var next = e.stages[ix + 1], rounds = Math.max.apply(null, [0].concat(rows.map(function (r) { return (r.p || []).length; })));
+      var eliminated = rows.filter(function (r) { return r.out; }).length;
+      // CompeteTFT Day 1/2: only apply a cut after every lobby in that round has reported.
+      var cut = 0;
+      if (e.sheet && !final) {
+        [[6, 32], [9, 24], [11, 16], [13, 8]].forEach(function (rule) {
+          if (rows.filter(function (r) { return (r.p || [])[rule[0] - 1]; }).length === rule[1]) cut = rule[0];
+        });
+      }
+      function state(r) {
+        if (r.winner || (final && e.champion === r.n)) return "우승";
+        if (r.out) return "탈락";
+        if (final) return e.champion ? "종료" : "결승";
+        if (next && next.table.length === 8) return next.table.some(function (x) { return x.n === r.n; }) ? "결승 진출" : "탈락";
+        if (cut && (r.g <= 6 && r.rank > 24 || cut >= 9 && r.g <= 9 && r.rank > 16 || cut >= 11 && r.rank > 12 || cut === 13 && r.rank > 8)) return "탈락";
+        if (cut === 13) return "결승 진출";
+        if (cut === 11 && r.rank <= 4) return "직행";
+        if (cut === 6 && rounds === 6) return "2일차 진출";
+        if (r.adv === "direct_advance") return "직행";
+        if (r.adv === "advanced" || r.adv === "advance") return "진출";
+        if (rounds === 6 && rows.length === 32 && eliminated === 8 && rows.every(function (x) { return x.g === 6; })) return "2일차 진출";
+        return "경기 중";
+      }
+      function add(parent, tag, cls, text) { return parent.appendChild(el(tag, cls, text)); }
+      function button(parent, label, active, click) {
+        var b = add(parent, "button", active ? "on" : "", label); b.type = "button";
+        if (active != null) b.setAttribute("aria-pressed", String(active));
+        b.onclick = click; return b;
+      }
+      root.replaceChildren();
+      var head = add(root, "div", "tpc-head"), info = add(head, "div");
+      add(info, "small", "", t.region + "  /  프로 서킷  ·  S" + t.set);
+      add(info, "strong", "", circuitTitle(t, e));
+      if (evStatus(e) === "live") {
+        var refresh = button(head, e.busy ? "확인 중…" : "↻ 새로고침", null, function () { refreshApac(t, e); });
+        refresh.disabled = !!e.busy;
+      }
+      var stamp = add(root, "div", "tpc-stamp", (e.failed ? "조회 실패 · 저장된 결과 " : "") + circuitTime(e.checked || ESP.updated) + " KST 기준");
+      stamp.setAttribute("role", "status");
+      if (e.polled) add(stamp, "span", "", " · " + circuitTime(e.polled).slice(-5) + " 확인");
+      if (last > 0) {
+        var tabs = add(root, "div", "tpc-controls");
+        e.stages.forEach(function (st, i) {
+          button(tabs, st.name, ix === i, function () { stage = i; group = "전체"; draw(); });
+        });
+      }
+      if (rows.length) {
+        var kr = rows.filter(function (r) { return r.r === "kr"; });
+        var outs = rows.filter(function (r) { return state(r) === "탈락"; });
+        var advanced = rows.filter(function (r) { return /진출|직행/.test(state(r)); });
+        var summary = add(root, "div", "tpc-summary");
+        [[s.name, rounds + "경기"], [final ? "결승" : advanced.length ? "진출" : "생존", (advanced.length || rows.length - outs.length) + "명"],
+          [final ? "우승" : "탈락", final ? e.champion || "미정" : outs.length + "명"]].forEach(function (v) {
+          var cell = add(summary, "div"); add(cell, "small", "", v[0]); add(cell, "b", "", v[1]);
+        });
+        var filters = add(root, "div", "tpc-controls");
+        var groups = { "전체": rows };
+        if (t.region === "APAC") groups["한국"] = kr;
+        if (advanced.length) groups["진출"] = advanced;
+        if (outs.length) groups["탈락"] = outs;
+        if (!groups[group]) group = "전체";
+        Object.keys(groups).forEach(function (k) {
+          button(filters, k + " " + groups[k].length, group === k, function () { group = k; expanded = true; draw(); });
+        });
+        var bar = add(root, "div", "tpc-mode");
+        button(bar, "종합 순위", !games, function () { games = false; draw(); });
+        button(bar, "경기별 등수", games, function () { games = true; draw(); });
+        var wrap = add(root, "div", "tpc-scroll"), table = add(wrap, "table", "tpc-table" + (games ? " games" : ""));
+        table.setAttribute("aria-label", circuitTitle(t, e) + " " + s.name + " 순위");
+        var tr = add(add(table, "thead"), "tr");
+        var labels = ["순위", "선수", "점수"];
+        if (games) {
+          for (var g = 1; g <= rounds; g++) labels.push("G" + g);
+          labels.push("평균", "1위", "순방");
+        } else labels.push("평균", "상태");
+        labels.forEach(function (label) { add(tr, "th", "", label).scope = "col"; });
+        var body = add(table, "tbody"), list = groups[group];
+        (expanded ? list : list.slice(0, 5)).forEach(function (r) {
+          var status = state(r), rank = r.rank || rows.indexOf(r) + 1;
+          var row = add(body, "tr", (r.r === "kr" ? "kr " : "") + (rank < 4 ? "medal " : "") + (status === "탈락" ? "lost" : ""));
+          add(row, "td", "", rank);
+          var name = add(row, "td"); if (r.r) add(name, "span", "tpc-flag", flagEmoji(r.r)); add(name, "b", "", r.n);
+          add(row, "td", "", r.pts);
+          var pl = (r.p || []).filter(Boolean);
+          if (games) for (var i = 0; i < rounds; i++) {
+            var v = (r.p || [])[i]; add(add(row, "td"), "span", "tpc-place p" + (v || 0), v || "–");
+          }
+          add(row, "td", "", pl.length ? (pl.reduce(function (a, b) { return a + b; }, 0) / pl.length).toFixed(2) : "–");
+          if (games) { add(row, "td", "", r.w); add(row, "td", "", r.t4); }
+          else add(add(row, "td"), "span", "tpc-tag " + (status === "탈락" ? "out" : /진출|직행|우승/.test(status) ? "in" : ""), status);
+        });
+        if (!list.length) add(root, "p", "esp-meta", "이 단계에 한국 선수가 없어요.");
+        if (compact && list.length > 5) button(root, expanded ? "상위 5명만 보기" : list.length + "명 전체 순위 보기  ↓", null, function () { expanded = !expanded; draw(); }).className = "tpc-more";
+        if (games) wrap.scrollLeft = left;
+        wrap.scrollTop = top;
+      } else add(root, "p", "esp-meta", "공식 경기 결과를 기다리고 있어요.");
+      var foot = add(root, "div", "tpc-foot");
+      add(foot, "span", "", games ? "1등 8점 · 8등 1점" : evStatus(e) === "live" ? (APP || e.sheet ? "1분마다 확인" : "웹 중계 · 1분마다 확인") : fmtRange(e.start, e.end));
+      var link = add(foot, "a", "", "공식 순위 ↗"); link.href = e.sheet ? "https://docs.google.com/spreadsheets/d/e/" + e.sheet + "/pubhtml#gid=" + e.tabs[Math.max(ix, 0)] : url + Math.max(ix, 0); link.target = "_blank"; link.rel = "noopener";
+    }
+    root._draw = draw; draw(); return root;
+  }
+  function readApacPage(html, lb, tpc) {
+    var stream = "", re = /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g, match;
+    while ((match = re.exec(html))) stream += JSON.parse(match[1]);
+    var text = stream || html;
+    var start = /"rows"\s*:\s*(\[\{"player_id".*?\}\])/.exec(text);
+    if (!start) throw Error("공식 표 없음");
+    var objects = JSON.parse(start[1]), rounds = [];
+    objects.forEach(function (o) {
+      Object.keys(o.round_points || {}).forEach(function (k) { if (o.round_points[k] && rounds.indexOf(+k) < 0) rounds.push(+k); });
+    });
+    rounds.sort(function (a, b) { return a - b; });
+    if (!rounds.length) return null;
+    var rows = objects.sort(function (a, b) { return a.rank - b.rank; }).map(function (o) {
+      var pl = rounds.map(function (k) { var v = (o.round_points || {})[k]; return v ? 9 - v : 0; });
+      return { rank: o.rank, n: o.player_name, r: (o.player_region || "").toLowerCase(), pts: o.segment_points, g: pl.filter(Boolean).length,
+        w: o.first_place_count, t4: o.top4_count, out: o.is_eliminated || o.tier === "eliminated", p: pl, adv: o.tier === "normal" ? "" : o.tier,
+        winner: text.indexOf('"checkmateWinnerId":"' + o.player_id + '"') >= 0 };
+    });
+    if (tpc && lb) rows = rows.filter(function (r) { return r.g; });
+    var final = rows.length === 8 && lb > 0;
+    return { name: final ? "결승" : tpc ? "스위스" : (lb + 1) + "부", final: final, table: rows };
+  }
+  function circuitKey(t, e) { return t.set + "/" + (e.sheet ? t.region + "/" + e.ct : e.slug); }
+  async function refreshApac(t, e) {
+    if (e.busy) return;
+    var tpc = t.kind === "tpc", key = circuitKey(t, e);
+    if (!APP && !tpc) return;
+    function update() {
+      document.querySelectorAll(".tpc-board").forEach(function (node) { if (node._event === e) node._draw(); });
+    }
+    var controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, 25000);
+    async function load(url) {
+      var res = await fetch(APP ? "/proxy?u=" + encodeURIComponent(url) : url, { cache: "no-store", signal: controller.signal });
+      if (!res.ok) throw Error("HTTP " + res.status);
+      return res.text();
+    }
+    e.busy = true; update();
+    try {
+      var stages = [], checked;
+      if (e.sheet) {
+        var csv = await Promise.all(e.tabs.map(function (gid) {
+          return load("https://docs.google.com/spreadsheets/d/e/" + e.sheet + "/pub?output=csv&gid=" + gid);
+        }));
+        csv.forEach(function (data, index) {
+          var table = sheetTable(data).filter(function (r) { return r.g; });
+          if (!table.length) return;
+          table.forEach(function (r, i) {
+            r.rank = i + 1;
+            while (r.p.length && !r.p[r.p.length - 1]) r.p.pop();
+            if (index && r.p[r.p.length - 1] === 1 && r.pts - 8 >= 20) r.winner = true;
+          });
+          stages.push({ name: index ? "결승" : "스위스", final: !!index, table: table });
+        });
+        checked = new Date().toISOString();
+      } else if (APP) {
+        var base = "https://set" + t.set + ".apactft.com/" + e.slug + "/standings/";
+        var page = await load(base + "0"), n = 1;
+        page.replace(/standings(?:\/|\?lb=)(\d{1,2})\b/g, function (_, k) { n = Math.max(n, +k + 1); return _; });
+        for (var i = 0; i < Math.min(n, 5); i++) {
+          var segment = readApacPage(i ? await load(base + i) : page, i, tpc);
+          if (segment) stages.push(segment);
+        }
+        checked = new Date().toISOString();
+      } else {
+        var feed = JSON.parse(await load("https://raw.githubusercontent.com/Synow1/lolche-public/main/apac-live.json?v=" + Math.floor(Date.now() / 60000)))[key];
+        if (!feed) throw Error("공식 표 대기");
+        stages = feed.stages; checked = feed.updated;
+      }
+      if (!stages.length || stages.length < e.stages.length) throw Error("결과 누락");
+      stages.forEach(function (s, i) {
+        if (tpc && s.table.length !== (i ? 8 : 32)) throw Error("집계 중");
+        if (e.stages[i] && s.table.reduce(function (a, r) { return a + r.g; }, 0) < e.stages[i].table.reduce(function (a, r) { return a + r.g; }, 0)) throw Error("이전 데이터");
+      });
+      if (APP || !e.checked || Date.parse(checked) >= Date.parse(e.checked)) {
+        e.stages = stages; e.checked = checked;
+        var winner = stages[stages.length - 1].table.find(function (r) { return r.winner; });
+        if (winner) e.champion = winner.n;
+        if (tpc) try { localStorage.setItem("tft-apac-" + key, JSON.stringify({ stages: stages, checked: checked, champion: e.champion })); } catch (ignore) {}
+      }
+      e.polled = new Date().toISOString(); e.failed = false;
+      if (!tpc) espList();
+    } catch (err) { e.failed = true; }
+    finally { clearTimeout(timer); e.busy = false; update(); }
+  }
   function apacLive() {
-    if (!APP) return;  // set<N>.apactft.com은 CORS 미허용이라 안드로이드 앱 프록시 전용
     ESP.tournaments.forEach(function (t) {
-      if (t.region !== "APAC") return;
+      if ("TFTSet" + t.set !== LIVE_SET_ID) return;
       t.events.forEach(function (e) {
-        if (!e.slug || evStatus(e) !== "live") return;
-        var host = "https://set" + t.set + ".apactft.com/" + e.slug + "/standings?lb=";
-        var stages = [];
-        (function load(lb) {
-          viaAppText(host + lb).then(function (h) {
-            h = h.replace(/\\"/g, '"');
-            var objs = (h.match(/\{"player_id":"[^"]+","rank":\d+.*?"is_eliminated":(?:true|false)\}/g) || []).map(function (x) { return JSON.parse(x); });
-            // 게임 번호가 대회 전체로 이어져서(결승 첫 게임 = 15) 이 단계에서 나온 번호만 쓴다
-            var rounds = [];
-            objs.forEach(function (o) { Object.keys(o.round_points || {}).forEach(function (k) { if (o.round_points[k] && rounds.indexOf(+k) < 0) rounds.push(+k); }); });
-            rounds.sort(function (a, b) { return a - b; });
-            var rows = objs.sort(function (a, b) { return a.rank - b.rank; })
-              .map(function (o) {
-                var rp = o.round_points || {}, pl = rounds.map(function (k) { return rp[k] ? 9 - rp[k] : 0; });  // 1등 8점 … 8등 1점
-                return { n: o.player_name, r: (o.player_region || "").toLowerCase(), pts: o.segment_points || 0, g: Object.keys(rp).length, w: o.first_place_count || 0, t4: o.top4_count || 0, out: !!o.is_eliminated, p: pl, adv: o.tier === "direct_advance" ? o.tier : undefined };
-              });
-            var n = (h.match(/standings\?lb=(\d+)/g) || []).filter(function (v, i, a) { return a.indexOf(v) === i; }).length || 1;
-            if (rows.length && rows.some(function (r) { return r.g; })) stages.push({ name: lb === n - 1 && rows.length === 8 ? "결승" : (/trials/.test(e.slug) ? (lb + 3) + "일차" : n > 1 ? (lb + 1) + "부" : "순위"), final: lb === n - 1 && rows.length === 8, table: rows });
-            if (lb + 1 < n) load(lb + 1);
-            else if (stages.length) { e.stages = stages; e.live = true; e.liveAt = new Date(); espList(); }
-          }).catch(function () {});
-        })(0);
+        if ((e.sheet || t.region === "APAC" && e.slug) && evStatus(e) === "live") refreshApac(t, e);
       });
     });
   }
@@ -1380,6 +1595,18 @@
     // 홈·대회·기록에는 S급 글로벌 메이저 + A급 라이엇 공식 프로 서킷·지역 결승을 표시한다.
     data.events_all = (data.events_all || []).filter(function (ev) { return ev.tier === "S" || ev.tier === "A"; });
     ESP = data; FLAG_N = null;
+    ESP.tournaments.forEach(function (t) {
+      if (t.kind !== "tpc" || "TFTSet" + t.set !== LIVE_SET_ID) return;
+      t.events.forEach(function (e) {
+        if (!e.slug && !e.sheet) return;
+        try {
+          var saved = JSON.parse(localStorage.getItem("tft-apac-" + circuitKey(t, e)));
+          if (saved && Date.parse(saved.checked) > Date.parse(e.checked || ESP.updated) && saved.stages.length >= e.stages.length && !e.champion) {
+            e.stages = saved.stages; e.checked = saved.checked; e.champion = saved.champion;
+          }
+        } catch (ignore) {}
+      });
+    });
     var help = document.getElementById("esp-help"), guide = document.getElementById("esp-guide-panel");
     help.onclick = function () {
       guide.hidden = !guide.hidden;
@@ -1395,12 +1622,12 @@
     document.querySelectorAll("#esp-ptreg button").forEach(function (b) {
       b.addEventListener("click", function () { document.querySelectorAll("#esp-ptreg button").forEach(function (x) { x.classList.toggle("on", x === b); }); espPoints(b.dataset.r); });
     });
-    espNews(); lvDraw(); espCrown(); espPoints("APAC"); espWorlds(); apacAt = Date.now(); apacLive(); lvLoad();
+    espNews(); lvDraw(); espCrown(); espPoints("APAC"); espWorlds(); apacLiveIfDue(false); lvLoad();
     if (typeof homeRenderEsports === "function") homeRenderEsports();
     var saved = null; try { saved = localStorage.getItem("tft-guide-espview"); } catch (e) {}
     espView(["events", "points", "records"].indexOf(saved) >= 0 ? saved : "events");
     document.querySelectorAll("#esp-view button").forEach(function (b) { b.addEventListener("click", function () { espView(b.dataset.v, true); }); });
-    document.getElementById("esp-upd").textContent = updAt(data.updated);
+    document.getElementById("esp-upd").textContent = LIVE_SET_ID.replace("TFTSet", "S") + " · " + updAt(data.updated);
   }
 
   /* ---- 눌러서 보기: 챔피언·아이템·시너지·증강 아이콘을 누르면 아래에서 설명이 올라온다 ---- */

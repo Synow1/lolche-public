@@ -2,7 +2,7 @@
 # 디스코드 워크플로 깨우기 (클로드 예약 작업용, 2026-12-12)
 # GitHub Actions cron은 지연·누락이 잦아 워크플로의 schedule을 없앴고, 이 스크립트가 제시간에 깨운다.
 #   bash scripts/discord_trigger.sh report  # 친구 티어 현황 (discord-report.yml, mode=auto: 24시간 집계·일요일 주간 포함)
-#   bash scripts/discord_trigger.sh patch   # 본섭 패치·PBE 변경이 있을 때만 (discord-patch.yml)
+#   bash scripts/discord_trigger.sh patch   # 본섭 정규·추가 패치 변경이 있을 때만 (discord-patch.yml)
 # 1순위 gh workflow run, 안 되면 data/discord/.trigger_<종류> 파일을 커밋·푸시해서 push 트리거로 깨운다.
 # 웹후크 URL은 GitHub Actions Secrets(DISCORD_WEBHOOK_URL)에만 있다. 여기서는 다루지 않는다.
 set -u

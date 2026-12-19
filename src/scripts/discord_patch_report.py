@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""TFT 본섭 패치 노트(정규·B/C) & PBE 변경 감지 디스코드 자동 리포트.
-
-두 가지 소스를 추적해 변경이 감지되면 요약 PNG 한 장과 상세 PDF를 메시지 하나로 보낸다.
-1. 본섭 패치 (정규 · B/C 추가 패치): 롤체지지 공개 패치노트 API (tft.dakgg.io/api/v1/patch-notes)
-2. PBE 변경 감지 (다음 패치 예고): MetaTFT 한국어 PBE 원문 (TFTSet{N}_pbe_ko_kr.json) 빌드별 증분 diff
+"""TFT 본섭 패치 노트(정규·B/C) 디스코드 자동 리포트.
 
 사용법:
     # 자동 감지 (GitHub Actions 주기 실행용)
@@ -16,7 +12,7 @@
     python3 scripts/discord_patch_report.py --mode live --live-id 588 --dry-run --no-save --out-dir /tmp/patch_preview
     python3 scripts/discord_patch_report.py --mode pbe-demo --dry-run --no-save --out-dir /tmp/patch_preview
 
-    # 최초 기준선(현재 본섭·현재 PBE 스냅샷)만 저장 (과거 패치 중복 발송 방지)
+    # 최초 기준선(현재 본섭)만 저장 (과거 패치 중복 발송 방지)
     python3 scripts/discord_patch_report.py --init-baseline
 """
 
@@ -41,7 +37,6 @@ import tft_detail as D  # noqa: E402
 
 DATA_DIR = ROOT / "data" / "discord"
 STATE_FILE = DATA_DIR / "patch_state.json"
-PBE_SNAP_FILE = DATA_DIR / "pbe_snapshot.json"
 ICONS_INDEX_FILE = ROOT / "site" / "icons" / "index.json"
 S19_FILE = ROOT / "site" / "s19.json"
 
@@ -360,7 +355,8 @@ def normalize_arrow_line(line):
 
 def fetch_live_patch_list():
     d = get_json(f"{DAK}patch-notes?hl=ko")
-    return d.get("patchNotes") or []
+    return [entry for entry in d.get("patchNotes") or []
+            if re.fullmatch(r"\d+\.\d+[a-z]?", str(entry.get("patchVersion", "")), re.I)]
 
 
 def fetch_live_patch_detail(patch_id):
@@ -1403,28 +1399,17 @@ def save_state(st):
     STATE_FILE.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 
-def load_pbe_snap():
-    if PBE_SNAP_FILE.exists():
-        return json.loads(PBE_SNAP_FILE.read_text("utf-8"))
-    return None
-
-
-def save_pbe_snap(snap):
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    PBE_SNAP_FILE.write_text(json.dumps(snap, ensure_ascii=False, separators=(",", ":")), "utf-8")
-
-
 def main():
-    ap = argparse.ArgumentParser(description="TFT 본섭 패치 노트 & PBE 변경 감지 디스코드 리포트")
-    ap.add_argument("--mode", choices=["auto", "live", "pbe", "pbe-demo"], default="auto",
-                    help="auto(본섭+PBE 자동감지) / live(본섭 강제) / pbe(PBE 감지) / pbe-demo(MetaTFT live↔PBE 시안)")
+    ap = argparse.ArgumentParser(description="TFT 본섭 패치 노트 디스코드 리포트")
+    ap.add_argument("--mode", choices=["auto", "live", "pbe-demo"], default="auto",
+                    help="auto(본섭 자동감지) / live(본섭 강제) / pbe-demo(로컬 시안 전용)")
     ap.add_argument("--live-id", type=int, default=None, help="특정 롤체지지 패치노트 ID 강제 지정 (예: 588)")
     ap.add_argument("--check-only", action="store_true",
                     help="변경 여부만 검사 (변경 있음: exit 0, 변경 없음: exit 10)")
     ap.add_argument("--init-baseline", action="store_true",
-                    help="현재 최신 본섭 패치 ID와 PBE 스냅샷을 기준선으로만 저장 (전송 안 함)")
+                    help="현재 최신 본섭 패치 ID를 기준선으로만 저장 (전송 안 함)")
     ap.add_argument("--dry-run", action="store_true", help="디스코드 전송 없이 PNG와 PDF만 렌더링")
-    ap.add_argument("--no-save", action="store_true", help="patch_state.json / pbe_snapshot.json 저장 생략")
+    ap.add_argument("--no-save", action="store_true", help="patch_state.json 저장 생략")
     ap.add_argument("--out-dir", default="/tmp/discord-patch", help="PNG 출력 디렉토리")
     args = ap.parse_args()
 
@@ -1443,14 +1428,6 @@ def main():
             state["last_live_hash"] = sha256_obj(det.get("content") or {})
             state["last_live_sections"] = list((det.get("content") or {}).keys())
             print(f"본섭 기준선 저장: id={top['id']} ({top.get('patchVersion')})")
-        sn, lk = fetch_latest_pbe_lookup()
-        if lk:
-            snap = extract_pbe_snapshot(lk, sn)
-            save_pbe_snap(snap)
-            state["last_pbe_set"] = sn
-            state["last_pbe_release"] = snap["release"]
-            state["last_pbe_hash"] = sha256_obj({k: snap[k] for k in ("units", "traits", "items", "augments")})
-            print(f"PBE 기준선 저장: set{sn} {snap['release']}")
         state["updated_kst"] = now_kst().isoformat(timespec="seconds")
         save_state(state)
         return
@@ -1470,121 +1447,74 @@ def main():
     jobs = []  # list of (prefix, payload, on_success_updater)
     silent_updates = False
 
-    # 1) 본섭 패치 확인
-    if args.mode in ("auto", "live"):
-        try:
-            plist = fetch_live_patch_list()
-        except Exception as e:
-            print(f"[경고] 롤체지지 패치 목록 조회 실패: {e}", file=sys.stderr)
-            plist = []
+    try:
+        plist = fetch_live_patch_list()
+    except Exception as e:
+        print(f"[경고] 롤체지지 패치 목록 조회 실패: {e}", file=sys.stderr)
+        plist = []
 
-        if plist:
-            target = None
-            if args.live_id is not None:
-                target = next((x for x in plist if x.get("id") == args.live_id), {"id": args.live_id, "patchVersion": ""})
+    if plist:
+        target = None
+        if args.live_id is not None:
+            target = next((x for x in plist if x.get("id") == args.live_id), None)
+            if target is None:
+                ap.error("본섭 패치 목록에 없는 ID입니다.")
+        else:
+            target = plist[0]
+
+        tid = target["id"]
+        last_id = state.get("last_live_id")
+        force = args.mode == "live"
+
+        if force or last_id is None or tid > last_id:
+            det = fetch_live_patch_detail(tid)
+            content = det.get("content") or {}
+            chash = sha256_obj(content)
+            if last_id is None and not force:
+                # 최초 실행: 기준선만 기록
+                state["last_live_id"] = tid
+                state["last_live_version"] = target.get("patchVersion") or ""
+                state["last_live_hash"] = chash
+                state["last_live_sections"] = list(content.keys())
+                silent_updates = True
+                print(f"본섭 최초 기준선 설정: id={tid} ({target.get('patchVersion')})")
             else:
-                target = plist[0]
-
-            tid = target["id"]
-            last_id = state.get("last_live_id")
-            force = args.mode == "live"
-
-            if force or last_id is None or tid > last_id:
-                det = fetch_live_patch_detail(tid)
-                content = det.get("content") or {}
-                chash = sha256_obj(content)
-                if last_id is None and not force:
-                    # 최초 실행: 기준선만 기록
+                payload = build_live_patch_payload(target, det, reg)
+                if payload["sections"]:
+                    def _upd_live(tid=tid, ver=target.get("patchVersion") or "", chash=chash, keys=list(content.keys())):
+                        state["last_live_id"] = tid
+                        state["last_live_version"] = ver
+                        state["last_live_hash"] = chash
+                        state["last_live_sections"] = keys
+                    jobs.append((f"live_{tid}", payload, _upd_live))
+                else:
                     state["last_live_id"] = tid
                     state["last_live_version"] = target.get("patchVersion") or ""
                     state["last_live_hash"] = chash
                     state["last_live_sections"] = list(content.keys())
                     silent_updates = True
-                    print(f"본섭 최초 기준선 설정: id={tid} ({target.get('patchVersion')})")
-                else:
-                    payload = build_live_patch_payload(target, det, reg)
+        elif tid == last_id:
+            # 같은 패치 ID에 추가 패치 섹션이 덧붙여졌는지 확인
+            det = fetch_live_patch_detail(tid)
+            content = det.get("content") or {}
+            chash = sha256_obj(content)
+            if state.get("last_live_hash") and chash != state["last_live_hash"]:
+                prev_secs = set(state.get("last_live_sections") or [])
+                new_secs = [k for k in content.keys() if k not in prev_secs]
+                if new_secs:
+                    payload = build_live_patch_payload(target, det, reg, only_sections=set(new_secs))
                     if payload["sections"]:
-                        def _upd_live(tid=tid, ver=target.get("patchVersion") or "", chash=chash, keys=list(content.keys())):
-                            state["last_live_id"] = tid
-                            state["last_live_version"] = ver
+                        def _upd_live_append(chash=chash, keys=list(content.keys())):
                             state["last_live_hash"] = chash
                             state["last_live_sections"] = keys
-                        jobs.append((f"live_{tid}", payload, _upd_live))
+                        jobs.append((f"live_{tid}_upd", payload, _upd_live_append))
                     else:
-                        state["last_live_id"] = tid
-                        state["last_live_version"] = target.get("patchVersion") or ""
                         state["last_live_hash"] = chash
                         state["last_live_sections"] = list(content.keys())
                         silent_updates = True
-            elif tid == last_id:
-                # 같은 패치 ID에 추가 패치 섹션이 덧붙여졌는지 확인
-                det = fetch_live_patch_detail(tid)
-                content = det.get("content") or {}
-                chash = sha256_obj(content)
-                if state.get("last_live_hash") and chash != state["last_live_hash"]:
-                    prev_secs = set(state.get("last_live_sections") or [])
-                    new_secs = [k for k in content.keys() if k not in prev_secs]
-                    if new_secs:
-                        payload = build_live_patch_payload(target, det, reg, only_sections=set(new_secs))
-                        if payload["sections"]:
-                            def _upd_live_append(chash=chash, keys=list(content.keys())):
-                                state["last_live_hash"] = chash
-                                state["last_live_sections"] = keys
-                            jobs.append((f"live_{tid}_upd", payload, _upd_live_append))
-                        else:
-                            state["last_live_hash"] = chash
-                            state["last_live_sections"] = list(content.keys())
-                            silent_updates = True
-                    else:
-                        state["last_live_hash"] = chash
-                        silent_updates = True
-
-    # 2) PBE 변경 감지 확인
-    if args.mode in ("auto", "pbe"):
-        sn, pbe_lk = fetch_latest_pbe_lookup()
-        if pbe_lk:
-            new_snap = extract_pbe_snapshot(pbe_lk, sn)
-            new_rel = new_snap["release"]
-            new_hash = sha256_obj({k: new_snap[k] for k in ("units", "traits", "items", "augments")})
-            old_snap = load_pbe_snap()
-
-            if old_snap is None:
-                if not args.no_save and not args.check_only:
-                    save_pbe_snap(new_snap)
-                state["last_pbe_set"] = sn
-                state["last_pbe_release"] = new_rel
-                state["last_pbe_hash"] = new_hash
-                silent_updates = True
-                print(f"PBE 최초 기준선 설정: set{sn} {new_rel}")
-            elif new_rel != state.get("last_pbe_release") or new_hash != state.get("last_pbe_hash"):
-                # 세트가 바뀌었으면 새 세트 PBE 시작 — 전부 diff하면 너무 길어지므로 기준선 갱신
-                if old_snap.get("set") != sn:
-                    if not args.no_save and not args.check_only:
-                        save_pbe_snap(new_snap)
-                    state["last_pbe_set"] = sn
-                    state["last_pbe_release"] = new_rel
-                    state["last_pbe_hash"] = new_hash
-                    silent_updates = True
-                    print(f"새 세트 PBE 감지 (set{sn} {new_rel}) -> 기준선 전환")
                 else:
-                    sections = diff_pbe_snapshots(old_snap, new_snap, reg)
-                    if sections:
-                        payload = build_pbe_payload(new_rel, sections)
-                        def _upd_pbe(snap=new_snap, sn=sn, rel=new_rel, nh=new_hash):
-                            if not args.no_save:
-                                save_pbe_snap(snap)
-                            state["last_pbe_set"] = sn
-                            state["last_pbe_release"] = rel
-                            state["last_pbe_hash"] = nh
-                        jobs.append((f"pbe_{parse_pbe_release_label(new_rel)[1] or 'new'}", payload, _upd_pbe))
-                    else:
-                        print(f"PBE 빌드 변경({new_rel}) 감지됐으나 게임플레이 수치 변화 없음 -> 알림 생략")
-                        if not args.no_save and not args.check_only:
-                            save_pbe_snap(new_snap)
-                        state["last_pbe_set"] = sn
-                        state["last_pbe_release"] = new_rel
-                        state["last_pbe_hash"] = new_hash
-                        silent_updates = True
+                    state["last_live_hash"] = chash
+                    silent_updates = True
 
     if args.check_only:
         if jobs:
@@ -1593,14 +1523,14 @@ def main():
         if silent_updates and not args.no_save:
             state["updated_kst"] = now_kst().isoformat(timespec="seconds")
             save_state(state)
-        print("새로운 본섭 패치 또는 PBE 게임플레이 변경 없음")
+        print("새로운 본섭 패치 없음")
         sys.exit(10)
 
     if not jobs:
         if silent_updates and not args.no_save:
             state["updated_kst"] = now_kst().isoformat(timespec="seconds")
             save_state(state)
-        print("전송할 새 패치·PBE 변경 없음")
+        print("전송할 새 본섭 패치 없음")
         return
 
     webhook_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
@@ -1610,6 +1540,8 @@ def main():
 
     all_files = []
     for prefix, payload, updater in jobs:
+        if payload.get("kind") != "live":
+            raise ValueError("디스코드 전송은 본섭 패치만 허용합니다.")
         files = render_patch_cards(payload, out_dir, prefix)
         print(f"렌더링 완료 ({payload['title']}): 파일 {len(files)}개")
         if not args.dry_run and files:

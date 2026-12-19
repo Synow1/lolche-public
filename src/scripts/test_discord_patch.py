@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import discord_patch_report as report
 from discord_patch_report import infer_line_dir, paginate_payload, parse_live_patch_content, patch_brief, post_discord_report
 
 
@@ -11,6 +12,27 @@ def item(name, direction):
 
 
 class PatchCardTests(unittest.TestCase):
+    def test_only_live_versions_are_selected(self):
+        versions = ["19.3 PBE", "19.3", "19.2c", "19.2b", "19.2"]
+        with patch.object(report, "get_json", return_value={"patchNotes": [
+                {"patchVersion": version} for version in versions]}):
+            self.assertEqual([row["patchVersion"] for row in report.fetch_live_patch_list()], versions[1:])
+
+    def test_automatic_check_ignores_pbe_and_detects_live(self):
+        with patch.object(report, "fetch_latest_pbe_lookup") as pbe, \
+             patch.object(report, "load_icon_registry", return_value={}), \
+             patch.object(report, "load_state", return_value={"last_live_id": 592}), \
+             patch.object(report, "fetch_live_patch_list") as notes, \
+             patch.object(report, "fetch_live_patch_detail", return_value={"content": {}}), \
+             patch.object(report, "build_live_patch_payload", return_value={"title":"live", "sections":[{}]}), \
+             patch("sys.argv", ["report", "--mode", "auto", "--check-only", "--no-save"]):
+            for tid, version, code in [(592, "19.2b", 10), (593, "19.2c", 0), (594, "19.3", 0)]:
+                notes.return_value = [{"id": tid, "patchVersion": version}]
+                with self.assertRaises(SystemExit) as result:
+                    report.main()
+                self.assertEqual(result.exception.code, code)
+            pbe.assert_not_called()
+
     def test_live_192_headline_has_matching_nerf_rows(self):
         changes = {
             "애쉬": ["적중 시 효과 계수: 60% → 45%"],

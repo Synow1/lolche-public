@@ -912,7 +912,9 @@ function fresh(file, key, hours) {
     // 대회 카드도 시트 표 (2026-11-15 사용자: "다른 대회들도 그렇게")
     await pg.evaluate(() => { const h = document.querySelector('#esp-list .esp-card .esp-head'); if (h) h.click(); }); await pg.waitForTimeout(600);
     // 대회를 누르면 전체 화면으로 (2026-11-15 사용자: "다른 화면으로 이동해서 크게 보는 식")
-    { const ev = await pg.evaluate(() => { const c = document.querySelector('.fs-view'); return c ? { sht: c.querySelectorAll('.sht').length, pv: c.querySelectorAll('.sht .pv').length, sw: document.documentElement.scrollWidth, vw: c.scrollWidth } : null; });
+    { const ev = await pg.evaluate(() => { const c = document.querySelector('.fs-view');
+        c?.querySelector('.tpc-mode button:last-child')?.click();
+        return c ? { sht: c.querySelectorAll('.sht, .tpc-table.games').length, pv: c.querySelectorAll('.sht .pv, .tpc-place').length, sw: document.documentElement.scrollWidth, vw: c.scrollWidth } : null; });
       if (!ev) fail('이스포츠: 대회를 눌러도 전체 화면으로 안 열림');
       else if (!ev.sht || ev.pv < 8) fail('이스포츠: 대회 화면에 시트 표(게임별 칸)가 없음');
       else if (ev.sw > 360 || ev.vw > 360) fail(`이스포츠: 대회 화면이 화면보다 넓어짐 ${Math.max(ev.sw, ev.vw)}px`);
@@ -935,7 +937,9 @@ function fresh(file, key, hours) {
           const cs = [...v.querySelectorAll('.mt-chips')];
           const evb = cs.length ? [...cs[0].querySelectorAll('button')].find(b => b.textContent.trim().startsWith(x.ev)) : null; if (evb) { evb.click(); await new Promise(r => setTimeout(r, 300)); }
           const cs2 = [...v.querySelectorAll('.mt-chips')]; const stb = cs2.length > 1 ? [...cs2[cs2.length - 1].querySelectorAll('button')].find(b => b.textContent.trim() === x.st) : null; if (stb) { stb.click(); await new Promise(r => setTimeout(r, 300)); }
-          const res = { warn: !!v.querySelector('.esp-cm.warn'), end: v.querySelectorAll('.gend').length };
+          v.querySelector('.tpc-controls button')?.click();
+          v.querySelector('.tpc-mode button:first-child')?.click();
+          const res = { warn: !!v.querySelector('.esp-cm.warn'), end: v.querySelectorAll('.gend, .tpc-tag.out').length };
           v.querySelector('.dc-back').click(); await new Promise(r => setTimeout(r, 300));
           return res;
         }, x);
@@ -1048,7 +1052,19 @@ function fresh(file, key, hours) {
       if (evCheck.stillOpen) fail('이스포츠(v3.18.10): 이벤트 상세에서 뒤로가 안 닫힘');
     }
     await pg.evaluate(() => document.querySelector('#esp-view [data-v=points]').click()); await pg.waitForTimeout(400);
-    if (await pg.evaluate(() => document.querySelectorAll('#esp-pts tr').length) < 5) fail('이스포츠: 포인트 보기에 표가 없음');
+    if (!await pg.evaluate(() => document.querySelector('#esp-pts .tpc-wait') || document.querySelectorAll('#esp-pts tr').length >= 5 ? true : false)) fail('이스포츠: 시즌 포인트 또는 집계 대기 안내 없음');
+    const circuitError = await pg.evaluate(() => {
+      const b = document.querySelector('#esp-pts .tpc-board');
+      if (!b || !b.querySelector('tbody')) return '';
+      const filter = Array.from(b.querySelectorAll('.tpc-controls button')).find(x => /^한국 /.test(x.textContent));
+      if (!filter) return '한국 필터 없음';
+      filter.click();
+      if (b.querySelectorAll('tbody tr.kr').length !== Number(filter.textContent.split(' ')[1])) return '한국 필터 인원 불일치';
+      b.querySelector('.tpc-mode button:last-child').click();
+      if (b.querySelector('tbody tr') && !b.querySelector('.tpc-place')) return '경기별 등수 없음';
+      return document.documentElement.scrollWidth > innerWidth ? '순위표 화면 넘침' : '';
+    });
+    if (circuitError) fail('이스포츠 프로 서킷 ' + circuitError);
     await pg.evaluate(() => { localStorage.removeItem('tft-guide-espview'); });
     // 월즈 진행 방식 (2026-11-14 사용자: "1일차는 하위 8명 탈락, 몇 판 해야 되는지 … 그게 보여야지"): 공식 시트로 단계 막대·규칙·탈락 표시
     {

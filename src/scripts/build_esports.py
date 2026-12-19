@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import apac_standings
 import tft_data as T  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -132,21 +133,7 @@ def table(games, final=False):
 # ---------- APAC 공식 사이트 ----------
 
 def apac_page(slug, lb):
-    return get(APAC + f"{slug}/standings?lb={lb}&_rsc=1", {**UA, "RSC": "1"})
-
-
-def apac_rows(slug, lb, t=None):
-    t = t or apac_page(slug, lb)
-    objs = [json.loads(m) for m in re.findall(r'(\{"player_id":"[^"]+","rank":\d+.*?"is_eliminated":(?:true|false)\})', t)]
-    out = []
-    # 게임 번호가 대회 전체로 이어진다 (결승 첫 게임 = 15). 이 단계에 나온 번호만 쓴다
-    rounds = sorted({int(k) for o in objs for k, v in (o.get("round_points") or {}).items() if v})
-    for o in sorted(objs, key=lambda o: o["rank"]):
-        rp = o.get("round_points") or {}
-        places = [9 - rp[str(i)] if rp.get(str(i)) else 0 for i in rounds]  # 1등 8점 … 8등 1점
-        out.append(row(o["player_name"], (o.get("player_region") or "").lower(), o.get("segment_points", 0), len(rp),
-                       o.get("first_place_count", 0), o.get("top4_count", 0), bool(o.get("is_eliminated")), places, o.get("tier")))
-    return out
+    return get(APAC + f"{slug}/standings/{lb}", UA)
 
 
 def apac_overview(slug):
@@ -157,6 +144,7 @@ def apac_overview(slug):
     if m:
         d1, m1, y1, d2, m2, y2 = map(int, m.groups())
         start, end = f"{y1}-{m1:02d}-{d1:02d}", f"{y2}-{m2:02d}-{d2:02d}"
+    t = apac_standings.payload(t)
     kids = re.findall(r'"children":"([^"]{1,60})"', t)
     players = []
     if "Players" in kids:
@@ -170,19 +158,32 @@ def apac_overview(slug):
 
 def apac():
     events = defaultdict(list)
+    previous = {e["slug"]: e for t in (json.loads(OUT.read_text())["tournaments"] if OUT.exists() else [])
+                if t["set"] == APAC_SET and t.get("source") == "apactft"
+                for e in t["events"] if e.get("slug")}
     for slug, kind, label in APAC_EVENTS:
+        prior = previous.get(slug)
         try:
             start, end, players = apac_overview(slug)
-            first = apac_page(slug, 0)
-            n = len(set(re.findall(r"standings\?lb=(\d+)", first))) or 1  # 리더보드 개수 (없는 번호는 1번을 다시 준다)
             stages = []
-            for lb in range(n):
-                rows = apac_rows(slug, lb, first if lb == 0 else None)
-                if rows and any(r["g"] for r in rows):  # 아직 한 게임도 없는 단계(다음 날 결승 자리)는 뺀다
-                    stages.append({"name": "", "table": rows})
-                time.sleep(0.3)
+            if kind == "tpc":
+                if start and start <= datetime.now(timezone(timedelta(hours=9))).date().isoformat():
+                    stages = apac_standings.collect(APAC_SET, slug)
+            else:
+                first = apac_page(slug, 0)
+                for lb in range(apac_standings.boards(first)):
+                    rows = apac_standings.parse(first if not lb else apac_page(slug, lb))
+                    if rows and any(r["g"] for r in rows):
+                        stages.append({"name": "", "table": rows})
+            if prior and (not start or len(stages) < len(prior["stages"]) or
+                          any(sum(r["g"] for r in s["table"]) < sum(r["g"] for r in old["table"])
+                              for s, old in zip(stages, prior["stages"]))):
+                events[kind].append(prior)
+                continue
         except Exception as e:
             print("APAC 실패", slug, e)
+            if prior:
+                events[kind].append(prior)
             continue
         final = bool(stages) and len(stages[-1]["table"]) == 8 and kind != "trials"
         for i, s in enumerate(stages):
@@ -190,6 +191,8 @@ def apac():
             s["final"] = final and i == len(stages) - 1
         done = bool(end) and end < datetime.now(timezone.utc).strftime("%Y-%m-%d")
         champ = stages[-1]["table"][0]["n"] if final and done and stages[-1]["table"][0]["g"] else None
+        if final:
+            champ = next((r["n"] for r in stages[-1]["table"] if r.get("winner")), champ)
         events[kind].append({"ev": label, "slug": slug, "start": start, "end": end, "stages": stages, "champion": champ,
                              "players": players if not stages else []})
         print("APAC", slug, [(s["name"], len(s["table"])) for s in stages], "우승", champ)
@@ -260,6 +263,71 @@ def event_of(stage):
     return f"TPC {m.group(1)}" if m else parts[0]
 
 
+def circuit_tables(event):
+    """CompeteTFT가 연결한 공식 시트. 경기 칸은 등수가 아니라 8~1점이다."""
+    import csv
+    import io
+    stages = []
+    for index, gid in enumerate(event["tabs"]):
+        url = f"https://docs.google.com/spreadsheets/d/e/{event['sheet']}/pub?output=csv&gid={gid}"
+        reader = csv.reader(io.StringIO(get(url, UA)))
+        header = next(r for r in reader if "Name" in r and "Points" in r)
+        cols = [i for i, name in enumerate(header) if re.fullmatch(r"(?:Game|Round) [0-9]+", name)]
+        rows = []
+        for values in reader:
+            if len(values) < len(header) or not values[header.index("Name")].strip():
+                continue
+            places = [9 - int(values[k]) if re.fullmatch(r"[1-8]", values[k]) else 0 for k in cols]
+            while places and not places[-1]:
+                places.pop()
+            if not places:
+                continue
+            r = row(values[header.index("Name")].strip(), "", int(values[header.index("Points")]),
+                    sum(bool(v) for v in places), places.count(1), sum(1 <= v <= 4 for v in places))
+            if sum(9 - v for v in places if v) != r["pts"]:
+                raise ValueError("경기 결과와 누적 점수 불일치")
+            r.update(rank=int(values[0]), p=places)
+            if index and places[-1] == 1 and sum(9-v for v in places[:-1] if v) >= 20:
+                r["winner"] = True
+            rows.append(r)
+        if not rows and index:
+            continue
+        if len(rows) != (8 if index else 32):
+            raise ValueError("공식 프로 서킷 순위표 일부 누락")
+        stages.append({"name": "결승" if index else "스위스", "final": bool(index), "table": rows})
+    return stages
+
+
+def merge_circuit_sheets(tours):
+    today = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+    prior = json.loads(OUT.read_text())["tournaments"] if OUT.exists() else []
+    for config in json.loads((RAW / "circuit_sheets.json").read_text()):
+        region, season = config["region"], config["set"]
+        name = f"TPC {region} S{season}"
+        old = next((e for t in prior if t["name"] == name for e in t["events"] if e.get("sheet") == config["sheet"]), None)
+        event = dict(config, stages=[], champion=None)
+        if old and old.get("champion") and config["end"] < today:
+            event = old
+        elif today >= config["start"]:
+            try:
+                event["stages"] = circuit_tables(config)
+                event["champion"] = next((r["n"] for st in event["stages"] for r in st["table"] if r.get("winner")), None)
+                event["checked"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
+                if old and sum(r["g"] for st in old["stages"] for r in st["table"]) > sum(r["g"] for st in event["stages"] for r in st["table"]):
+                    event = old
+            except Exception as exc:
+                print("공식 시트 확인 실패", name, exc)
+                if not old:
+                    continue
+                event = old
+        tour = next((t for t in tours if t["name"] == name), None)
+        if not tour:
+            tour = dict(name=name, region=region, set=season, kind="tpc", events=[], source="competetft")
+            tours.append(tour)
+        tour["events"] = sorted([e for e in tour["events"] if e["ev"] != event["ev"]] + [event], key=lambda e: e["start"])
+        tour.update(start=tour["events"][0]["start"], end=tour["events"][-1]["end"])
+
+
 def metatft(skip_apac_sets=()):
     tours = json.loads(get(API + "esports/tournaments"))["data"]
     out = []
@@ -279,9 +347,14 @@ def metatft(skip_apac_sets=()):
         time.sleep(0.4)
         by = defaultdict(lambda: defaultdict(list))  # 이벤트 -> 단계 -> 게임
         for m in matches:
+            if not ((m.get("data") or {}).get("info") or {}).get("participants"):
+                print("MetaTFT 경기 파일 누락", name, m.get("match_id"))
+                continue
             disp = display_names(m)
             g = [(disp[p["puuid"]], p["placement"]) for p in m["data"]["info"]["participants"]]
             by[event_of(m["stage_name"])][m["stage_name"]].append((m["data"]["info"].get("gameCreation", 0), g))
+        if not by:
+            continue
         dates = {s["name"]: (s["date_start"], s["date_end"]) for s in t["stages"]}
         events = []
         for ev, stages in by.items():
@@ -1798,6 +1871,7 @@ def main():
     tours += apac_archives(live_apac_sets)
     skip_apac_sets = {t["set"] for t in tours if t.get("region") == "APAC" and any(e.get("stages") for e in t.get("events", []))}
     tours += metatft(skip_apac_sets=skip_apac_sets)
+    merge_circuit_sheets(tours)
     lq_fetch_missing(tours)
     apply_liquipedia(tours)
     lq_events_fill(tours)
@@ -1820,6 +1894,7 @@ def main():
             points[k].append({"n": name, "rank": i, "pts": None})
     for k in points:
         points[k].sort(key=lambda r: r["rank"])
+    apac_standings.filter_points(points, tours, APAC_SET)
     roster = crown_roster()
     fl = flags(tours, [n for p in (roster or {}).get("players", []) for n in [p["n"]] + p.get("al", [])])
     if roster:

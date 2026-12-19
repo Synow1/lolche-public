@@ -1,0 +1,37 @@
+name: APAC official standings
+on:
+  schedule:
+    # APAC match weekends, plus a daily check outside the usual match window.
+    - cron: '2-59/5 0-16 * * 0,5,6'
+    - cron: '17 14 * * 1-4'
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/apac-live.yml", "src/scripts/apac_standings.py"]
+permissions:
+  contents: write
+concurrency:
+  group: apac-standings
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /docs/esports.json
+            /apac-live.json
+            /src/scripts/apac_standings.py
+      - name: Publish changed APAC results
+        run: |
+          python3 src/scripts/apac_standings.py
+          test -f apac-live.json || exit 0
+          git add apac-live.json
+          git diff --cached --quiet && exit 0
+          git config user.name "lolche-results"
+          git config user.email "noreply@github.com"
+          git commit -m "APAC 프로 서킷 공식 경기 결과 갱신"
+          git pull --rebase origin main
+          git push origin HEAD:main
