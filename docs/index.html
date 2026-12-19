@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612181456">
+<meta name="lolche-web" content="202612190022">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -2736,16 +2736,15 @@ body.overlay #mt-detail .dk-toprow .dk-xm b { font-size: var(--fs-s); }
 
 .ev-places .pv.pl1, .ev-places .pv.pl2 { color: #111827; }
 
-/* 가로 게임 창: 위쪽 덱 메뉴는 유지하고 목록과 상세의 하단 동작을 구분한다. */
-body.overlay #meta .ol-tools, body.overlay .ol-jumps {
+/* 가로 게임 창: 목록과 상세에서 같은 하단 메뉴를 사용한다. */
+body.overlay #meta .ol-tools {
   display: flex; align-items: stretch; gap: 4px; margin: 0 0 5px;
 }
-body.overlay .ol-tools button, body.overlay .ol-jumps button {
+body.overlay .ol-tools button {
   font: inherit; font-size: 13px; font-weight: 700; min-height: 36px; border: 0;
   padding: 0 10px; color: var(--ink); background: var(--raise); border-radius: 9px; white-space: nowrap;
 }
-body.overlay .ol-tools button.on, body.overlay .ol-tools [aria-expanded="true"],
-body.overlay .ol-jumps button:active { color: var(--on-ink); background: var(--on-bg); }
+body.overlay .ol-tools button.on, body.overlay .ol-tools [aria-expanded="true"] { color: var(--on-ink); background: var(--on-bg); }
 body.overlay .ol-tools #mt-q {
   flex: 1; width: 0; min-width: 0; padding: 0 8px; border-radius: 9px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 13px;
@@ -2764,32 +2763,19 @@ body.overlay #mt-detail .dk-hero { padding: 7px 10px; }
 body.overlay #mt-detail .dk-hero h3 { font-size: 16px; }
 body.overlay #mt-detail .dk-kpi > div { padding: 5px 2px; }
 body.overlay #mt-detail .dk-kpi b { font-size: 16px; }
-body.overlay .ol-jumps button { flex: 1; padding: 0 3px; }
-body.overlay .ol-jumps button:first-child { color: var(--accent); }
-@supports selector(body:has(#meta)) {
-  body.overlay:has(#meta:not([hidden]) #mt-detail:not([hidden])) .bnav { display: none; }
-  body.overlay #mt-detail .ol-jumps {
-    position: fixed; z-index: 8; bottom: 0; left: 0; right: 0; margin: 0;
-    padding: 4px 8px 5px 36px; background: var(--bg); border-top: 1px solid var(--line);
-  }
-}
 @media (max-width: 360px) {
   body.overlay .ol-tools button { padding: 0 7px; font-size: 12px; }
-  body.overlay .ol-jumps button { font-size: 12px; }
   body.overlay #mt-rows .mt-name :is(.gd-badge, .stc) { display: none; }
 }
 
-/* 레벨별 교체 구성과 콜라보 검색 */
-.lv-stage, .lv-field { min-width: 0; }
-.lv-picks, .co-filters { display: flex; gap: 5px; overflow: auto; scrollbar-width: thin; padding: 2px 0; }
-.lv-pick, .co-chip, .co-info button, .counter-link {
+/* 콜라보 검색 */
+.co-filters { display: flex; gap: 5px; overflow: auto; scrollbar-width: thin; padding: 2px 0; }
+.co-chip, .co-info button, .counter-link {
   background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 9px;
   font: inherit; font-size: 13px; padding: 6px 9px; cursor: pointer;
 }
-.lv-pick { flex: none; text-align: left; min-height: 40px; }
-.lv-pick b, .lv-pick small { display: block; line-height: 1.35; }
-.lv-pick small, .co-card small, .ol-title small { color: var(--muted); font-size: 11px; }
-.lv-pick[aria-pressed=true], .co-chip[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--raise); }
+.co-card small, .ol-title small { color: var(--muted); font-size: 11px; }
+.co-chip[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--raise); }
 .co-chip { display: flex; align-items: center; flex: none; gap: 5px; padding: 4px 7px; }
 .co-chip img { width: 27px; height: 27px; border-radius: 6px; }
 .co-info, .co-card summary, .counter-link, .ol-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -2805,24 +2791,19 @@ body.overlay .ol-jumps button:first-child { color: var(--accent); }
 .counter-link { width: 100%; margin-top: 4px; min-height: 38px; }
 .ol-title { margin: 0 2px 4px; font-size: 14px; }
 .ol-title small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ol-title b { flex: none; }
+.ol-title b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.overlay #mt-detail .ol-title .back { flex: none; margin: 0; padding: 4px 6px; min-height: 30px; }
+body.overlay #mt-detail .ol-title .codebtn { min-height: 30px; }
 body.overlay .ol-quick .lvtabs button { font-size: 13px; min-width: 36px; padding: 3px 1px; min-height: 34px; }
 body.overlay .ol-quick .lvtabs small { font-size: 10px; }
 body.overlay .ol-quick .hexboard { max-width: clamp(185px, calc((100vh - 180px)*1.88), 400px); margin: 4px auto; }
-body.overlay .ol-quick .lv-stage.has-picks { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0,1fr); gap: 5px; align-items: center; }
-body.overlay .ol-quick .lv-picks { flex-direction: column; max-height: clamp(106px, calc(100vh - 176px), 230px); gap: 3px; overscroll-behavior: contain; }
-body.overlay .ol-quick .lv-pick { padding: 4px 5px; font-size: 12px; min-height: 36px; }
-body.overlay .ol-quick .lv-pick small { font-size: 10px; }
 body.overlay .ol-quick .lvbar { margin-top: 8px; }
-body.overlay .ol-jumps { overflow-x: auto; scrollbar-width: none; }
-body.overlay .ol-jumps button { min-width: 39px; }
 body.overlay .ol-tools button { padding-inline: 7px; }
 @media (max-width: 370px) {
   body.overlay .ol-tools button { font-size: 12px; padding-inline: 5px; }
 }
 .hexboard .hxwrap .its img { height: auto; align-self: center; }
 body.overlay .ol-quick .hxwrap .hxn { display: none; }
-body.overlay .ol-quick .lv-pick b { overflow-wrap: anywhere; }
 /* ===== PC 웹 · 데스크톱 반응형 (1024px 이상) ===== */
 .pc-side-extra { display: none; }
 .s19-hgrid { display: contents; }
@@ -6464,32 +6445,6 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     list.prepend(bar);
   }
 
-  function overlayShortcuts(box, back, board, items, stars, unlock, counter) {
-    var bar = el("div", "ol-jumps");
-    var menu = document.querySelector("#meta > .deck-seg");
-    function jump(label, target) {
-      if (!target) return;
-      var btn = el("button", null, label);
-      btn.type = "button";
-      btn.addEventListener("click", function () {
-        var y = target.getBoundingClientRect().top + window.scrollY - menu.offsetHeight - 6;
-        window.scrollTo(0, Math.max(0, y));
-      });
-      bar.appendChild(btn);
-    }
-    var list = el("button", null, "‹ 목록");
-    list.type = "button";
-    list.addEventListener("click", function () { back.click(); });
-    bar.appendChild(list);
-    jump("요약", box.querySelector(".dk-toprow"));
-    jump("배치", board);
-    jump("아이템", items);
-    jump("상성", counter);
-    jump("3성", stars);
-    jump("해금", unlock);
-    box.appendChild(bar);
-  }
-
   // 콜라보는 선택한 챔피언을 모두 포함하는 묶음만 남긴다.
   var coChosen = [];
   function collabList(box, query) {
@@ -6697,10 +6652,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     var finalKey = names(v.board), cur = keys.filter(function (k) { return names(lvs[k]) === finalKey; }).pop();
     if (cur == null) cur = d && keys.indexOf(d.level) >= 0 ? d.level : keys[keys.length - 1];
     var tabs = el("div", "lvtabs"), bar = el("div", "lvbar"), slot = el("div");
-    var variants = (d && d.variants) || {};
-    var picks = el("div", "lv-picks"), stage = el("div", "lv-stage");
     var copySlot = el("div", "lv-code");
-    slot.className = "lv-field";
     function paint(b) {
       bar.innerHTML = "";
       bar.appendChild(synRow(synOf(b), false, 0, true));
@@ -6716,37 +6668,6 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       cur = k;
       [].forEach.call(tabs.children, function (b) { b.classList.toggle("on", +b.dataset.lv === k); });
       var base = names(lvs[k]) === finalKey ? v.board : lvs[k];
-      var baseNames = base.filter(function (u) { return !u.plant; }).map(function (u) { return u.u; });
-      picks.innerHTML = "";
-      function pick(b, title, stat) {
-        var btn = el("button", "lv-pick");
-        btn.type = "button";
-        btn.appendChild(el("b", null, title));
-        if (stat) btn.appendChild(el("small", null, stat));
-        btn.dataset.board = names(b);
-        btn.setAttribute("aria-pressed", String(!picks.children.length));
-        btn.addEventListener("click", function () {
-          [].forEach.call(picks.children, function (x) { x.setAttribute("aria-pressed", String(btn === x)); });
-          paint(b);
-        });
-        picks.appendChild(btn);
-      }
-      pick(base, "기본 배치", v.guide ? "공략" : "추천");
-      (variants[k] || []).forEach(function (row) {
-        var add = [], b = row[0].map(function (cell) {
-          var old = base.find(function (u) { return u.u === cell[0]; });
-          if (!old) add.push(cell[0]);
-          return Object.assign({}, old || { u: cell[0], i: [] }, { pos: cell.slice(1) });
-        });
-        if (names(b) === names(base)) return;
-        var label = add.join(" · ") || "다른 구성";
-        var removed = baseNames.filter(function (n) { return !b.some(function (u) { return u.u === n; }); });
-        pick(b, removed.length === 1 && add.length === 1 ? removed[0] + " → " + label : "+ " + label, row[1].toFixed(2) + "등 · " + row[2].toLocaleString() + "판");
-        picks.lastChild.title = removed.join(" · ") + " → " + label;
-      });
-      picks.hidden = picks.children.length < 2;
-      stage.classList.toggle("has-picks", !picks.hidden);
-      picks.scrollTop = 0; picks.scrollLeft = 0;
       paint(base);
     }
     keys.forEach(function (k) {
@@ -6755,7 +6676,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       b.addEventListener("click", function () { show(k); });
       tabs.appendChild(b);
     });
-    wrap.appendChild(tabs); wrap.appendChild(bar); stage.appendChild(picks); stage.appendChild(slot); wrap.appendChild(stage);
+    wrap.appendChild(tabs); wrap.appendChild(bar); wrap.appendChild(slot);
     show(cur);
     return wrap;
   }
@@ -7265,6 +7186,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
     if (OVERLAY) {
       var quick = el("div", "ol-quick");
       var hd = el("div", "ol-title");
+      hd.appendChild(back);
       hd.appendChild(el("b", null, v.name));
       var copy = levelPanel.querySelector(".lv-code");
       if (copy) hd.appendChild(copy);
@@ -7272,7 +7194,6 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       quick.appendChild(hd);
       quick.appendChild(levelPanel);
       box.prepend(quick);
-      overlayShortcuts(box, back, quick, sb || si, sgBox, smBox, co);
     }
     document.getElementById("mt-list-view").hidden = !wide;
     box.hidden = false;
@@ -7720,8 +7641,7 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
       if (!L) return;
       try { localStorage.setItem(META_LIVE, JSON.stringify(L)); } catch (e) {}
       var detOpen = !isWide() && mtCurId && !document.getElementById("mt-detail").hidden;
-      // 도중에 통계를 받아도 게임에서 보고 있던 레벨과 선택지를 유지한다.
-      var chosen = detOpen && document.querySelector("#mt-detail .lv-pick[aria-pressed=true]");
+      // 도중에 통계를 받아도 게임에서 보고 있던 레벨을 유지한다.
       var level = detOpen && document.querySelector("#mt-detail .lvtabs .on");
       metaApply(L); metaUpdLabel(); metaList();
       if (detOpen) {
@@ -7730,9 +7650,6 @@ body.overlay #lab .lab-select::after { content:"▾"; margin-left:6px; color:var
           if (level) {
             var tab = document.querySelector('#mt-detail .lvtabs [data-lv="' + level.dataset.lv + '"]');
             if (tab) tab.click();
-            if (tab && chosen) document.querySelectorAll("#mt-detail .lv-pick").forEach(function (btn) {
-              if (btn.dataset.board === chosen.dataset.board) btn.click();
-            });
           }
         }
         else { document.getElementById("mt-detail").hidden = true; document.getElementById("mt-list-view").hidden = false; mtCurId = null; }

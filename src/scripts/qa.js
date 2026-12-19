@@ -1740,29 +1740,26 @@ function fresh(file, key, hours) {
     }
     await pg.setViewportSize({ width: 320, height: 348 });
     await pg.locator('#mt-rows .mt-row').first().click({ timeout: 3000 });
-    const boardTest = await pg.evaluate(() => {
-      const field = document.querySelector('.ol-quick .hexboard');
-      const names = () => [...document.querySelectorAll('.ol-quick .hxwrap[data-unit]')].map(x => x.dataset.unit).sort().join();
-      const start = names(), alt = document.querySelector('.ol-quick .lv-pick:nth-child(2)');
-      if (!field || field.getBoundingClientRect().bottom > document.querySelector('.ol-jumps').getBoundingClientRect().top) return '첫 화면 배치 잘림';
-      if (alt) {
-        alt.click();
-        if (start === names()) return '교체 선택으로 배치가 바뀌지 않음';
-        document.querySelector('.ol-quick .lv-pick').click();
-        if (start !== names()) return '기본 배치 복구 실패';
-      }
-      return '';
-    });
-    if (boardTest) fail('[게임 위 창] ' + boardTest);
-    if (!await pg.locator('#mt-detail .hexboard').first().isVisible()) fail('[게임 위 창] 덱 상세 배치도 누락');
+    const quick = pg.locator('#mt-detail .ol-quick');
+    if (await quick.locator('.hexboard').count() !== 1 || await pg.locator('#mt-detail .lv-pick, .ol-jumps').count())
+      fail('[게임 위 창] 기본 배치 이외의 선택지 또는 하단 바로가기 표시');
+    const level = quick.locator('.lvtabs button:not(.on)').first();
+    if (await level.count()) await level.tap();
+    const state = () => quick.evaluate(q => [q.querySelector('.ol-title b').textContent,
+      q.querySelector('.lvtabs .on')?.dataset.lv, q.querySelector('.codebtn')?.title].join('|'));
+    const beforeStats = await state();
+    await pg.locator('.bnav [data-nav=stats]').tap({timeout:4000});
+    await pg.locator('.bnav [data-nav=stats].on').waitFor({timeout:4000});
+    await pg.locator('.bnav [data-nav=decks]').tap({timeout:4000});
+    await quick.waitFor({timeout:4000});
+    if (await state() !== beforeStats) fail('[게임 위 창] 통계에서 돌아온 뒤 덱·레벨·팀 코드가 달라짐');
     // 가로 844×390dp에서 위 조작 바와 여백을 뺀 세 가지 창 크기.
     for (const width of [320, 388, 506]) {
       await pg.setViewportSize({ width, height: 348 });
-      await pg.locator('.ol-jumps button').filter({ hasText: /^배치$/ }).click({ timeout: 3000 });
       const fits = await pg.evaluate(() => {
         const board = document.querySelector('#mt-detail .hexboard').getBoundingClientRect();
         return board.top >= document.querySelector('#meta > .deck-seg').getBoundingClientRect().bottom &&
-          board.bottom <= document.querySelector('.ol-jumps').getBoundingClientRect().top &&
+          board.bottom <= document.querySelector('.bnav').getBoundingClientRect().top &&
           document.documentElement.scrollWidth <= innerWidth;
       });
       if (!fits) fail('[게임 위 창] ' + width + 'px 배치가 메뉴에 가려지거나 화면 밖으로 나감');

@@ -334,32 +334,6 @@
     list.prepend(bar);
   }
 
-  function overlayShortcuts(box, back, board, items, stars, unlock, counter) {
-    var bar = el("div", "ol-jumps");
-    var menu = document.querySelector("#meta > .deck-seg");
-    function jump(label, target) {
-      if (!target) return;
-      var btn = el("button", null, label);
-      btn.type = "button";
-      btn.addEventListener("click", function () {
-        var y = target.getBoundingClientRect().top + window.scrollY - menu.offsetHeight - 6;
-        window.scrollTo(0, Math.max(0, y));
-      });
-      bar.appendChild(btn);
-    }
-    var list = el("button", null, "‹ 목록");
-    list.type = "button";
-    list.addEventListener("click", function () { back.click(); });
-    bar.appendChild(list);
-    jump("요약", box.querySelector(".dk-toprow"));
-    jump("배치", board);
-    jump("아이템", items);
-    jump("상성", counter);
-    jump("3성", stars);
-    jump("해금", unlock);
-    box.appendChild(bar);
-  }
-
   // 콜라보는 선택한 챔피언을 모두 포함하는 묶음만 남긴다.
   var coChosen = [];
   function collabList(box, query) {
@@ -567,10 +541,7 @@
     var finalKey = names(v.board), cur = keys.filter(function (k) { return names(lvs[k]) === finalKey; }).pop();
     if (cur == null) cur = d && keys.indexOf(d.level) >= 0 ? d.level : keys[keys.length - 1];
     var tabs = el("div", "lvtabs"), bar = el("div", "lvbar"), slot = el("div");
-    var variants = (d && d.variants) || {};
-    var picks = el("div", "lv-picks"), stage = el("div", "lv-stage");
     var copySlot = el("div", "lv-code");
-    slot.className = "lv-field";
     function paint(b) {
       bar.innerHTML = "";
       bar.appendChild(synRow(synOf(b), false, 0, true));
@@ -586,37 +557,6 @@
       cur = k;
       [].forEach.call(tabs.children, function (b) { b.classList.toggle("on", +b.dataset.lv === k); });
       var base = names(lvs[k]) === finalKey ? v.board : lvs[k];
-      var baseNames = base.filter(function (u) { return !u.plant; }).map(function (u) { return u.u; });
-      picks.innerHTML = "";
-      function pick(b, title, stat) {
-        var btn = el("button", "lv-pick");
-        btn.type = "button";
-        btn.appendChild(el("b", null, title));
-        if (stat) btn.appendChild(el("small", null, stat));
-        btn.dataset.board = names(b);
-        btn.setAttribute("aria-pressed", String(!picks.children.length));
-        btn.addEventListener("click", function () {
-          [].forEach.call(picks.children, function (x) { x.setAttribute("aria-pressed", String(btn === x)); });
-          paint(b);
-        });
-        picks.appendChild(btn);
-      }
-      pick(base, "기본 배치", v.guide ? "공략" : "추천");
-      (variants[k] || []).forEach(function (row) {
-        var add = [], b = row[0].map(function (cell) {
-          var old = base.find(function (u) { return u.u === cell[0]; });
-          if (!old) add.push(cell[0]);
-          return Object.assign({}, old || { u: cell[0], i: [] }, { pos: cell.slice(1) });
-        });
-        if (names(b) === names(base)) return;
-        var label = add.join(" · ") || "다른 구성";
-        var removed = baseNames.filter(function (n) { return !b.some(function (u) { return u.u === n; }); });
-        pick(b, removed.length === 1 && add.length === 1 ? removed[0] + " → " + label : "+ " + label, row[1].toFixed(2) + "등 · " + row[2].toLocaleString() + "판");
-        picks.lastChild.title = removed.join(" · ") + " → " + label;
-      });
-      picks.hidden = picks.children.length < 2;
-      stage.classList.toggle("has-picks", !picks.hidden);
-      picks.scrollTop = 0; picks.scrollLeft = 0;
       paint(base);
     }
     keys.forEach(function (k) {
@@ -625,7 +565,7 @@
       b.addEventListener("click", function () { show(k); });
       tabs.appendChild(b);
     });
-    wrap.appendChild(tabs); wrap.appendChild(bar); stage.appendChild(picks); stage.appendChild(slot); wrap.appendChild(stage);
+    wrap.appendChild(tabs); wrap.appendChild(bar); wrap.appendChild(slot);
     show(cur);
     return wrap;
   }
@@ -1135,6 +1075,7 @@
     if (OVERLAY) {
       var quick = el("div", "ol-quick");
       var hd = el("div", "ol-title");
+      hd.appendChild(back);
       hd.appendChild(el("b", null, v.name));
       var copy = levelPanel.querySelector(".lv-code");
       if (copy) hd.appendChild(copy);
@@ -1142,7 +1083,6 @@
       quick.appendChild(hd);
       quick.appendChild(levelPanel);
       box.prepend(quick);
-      overlayShortcuts(box, back, quick, sb || si, sgBox, smBox, co);
     }
     document.getElementById("mt-list-view").hidden = !wide;
     box.hidden = false;
@@ -1590,8 +1530,7 @@
       if (!L) return;
       try { localStorage.setItem(META_LIVE, JSON.stringify(L)); } catch (e) {}
       var detOpen = !isWide() && mtCurId && !document.getElementById("mt-detail").hidden;
-      // 도중에 통계를 받아도 게임에서 보고 있던 레벨과 선택지를 유지한다.
-      var chosen = detOpen && document.querySelector("#mt-detail .lv-pick[aria-pressed=true]");
+      // 도중에 통계를 받아도 게임에서 보고 있던 레벨을 유지한다.
       var level = detOpen && document.querySelector("#mt-detail .lvtabs .on");
       metaApply(L); metaUpdLabel(); metaList();
       if (detOpen) {
@@ -1600,9 +1539,6 @@
           if (level) {
             var tab = document.querySelector('#mt-detail .lvtabs [data-lv="' + level.dataset.lv + '"]');
             if (tab) tab.click();
-            if (tab && chosen) document.querySelectorAll("#mt-detail .lv-pick").forEach(function (btn) {
-              if (btn.dataset.board === chosen.dataset.board) btn.click();
-            });
           }
         }
         else { document.getElementById("mt-detail").hidden = true; document.getElementById("mt-list-view").hidden = false; mtCurId = null; }

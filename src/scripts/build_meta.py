@@ -129,36 +129,6 @@ def deck_augs(ctx, cluster, board):
 DIFF = {"Easy": 1, "Medium": 2, "Hard": 3, "VeryHard": 4}
 
 
-def alternatives(detail, nm):
-    """레벨별 실제 구성 상위 3개. 동일 구성의 다른 헤드라이너 표본을 섞지 않는다."""
-    pos = detail.get("positioning", {}).get("units", {})
-    out = {}
-    for lv in range(4, 11):
-        rows = detail.get("early_options", {}).get(str(lv)) or detail.get("options", {}).get(str(lv), [])
-        seen, boards = set(), []
-        for row in sorted(rows, key=lambda r: -r["count"]):
-            units = (row.get("units_list") or row.get("unit_list") or "").split("&")
-            key = tuple(sorted(units))
-            if row["count"] < 30 or not row.get("avg") or key in seen or len(units) != lv or not all(nm.known(u) for u in units):
-                continue
-            seen.add(key)
-            taken, cells = set(), []
-            def positions(u):
-                return pos.get(u, {}).get("positions") or []
-            for u in sorted(units, key=lambda x: -next((p["count"] for p in positions(x)), 0)):
-                rc = next((cell_of(p["cell"]) for p in positions(u) if cell_of(p["cell"]) not in taken), None)
-                if rc is None:
-                    rc = next((r, c) for r in range(3, -1, -1) for c in range(7) if (r, c) not in taken)
-                taken.add(rc)
-                cells.append([nm.u(u), *rc])
-            boards.append([cells, round(row["avg"], 2), row["count"]])
-            if len(boards) == 3:
-                break
-        if boards:
-            out[str(lv)] = boards
-    return out
-
-
 def collab_rows(data, nm):
     rows = []
     for g in data.get("groups", []):
@@ -352,7 +322,7 @@ def deck(nm, cluster, v, s, d, total, codes):
         "pick": round(n / total * 100, 1), "n": n, "level": level, "diff": difficulty(d),
         "board": board, "builds": {nm.u(u): [[[nm.i(i) for i in x[0]], x[1], x[2]] for x in b] for u, b in builds.items()},
         "ranks": ranks, "timeline": timeline, "roll": [roll, round(rr[roll], 1)] if roll else None,
-        "early": early, "levels": by_level, "lvb": lvb, "variants": alternatives(d, nm), "emb": emb, "finals": finals, "code": codes_by_level[str(level)], "codes": codes_by_level,
+        "early": early, "levels": by_level, "lvb": lvb, "emb": emb, "finals": finals, "code": codes_by_level[str(level)], "codes": codes_by_level,
         "counters": [c for c in d.get("counters", []) if str(c["against"]) != str(cluster)][:4],
     }
     if star_goals:
