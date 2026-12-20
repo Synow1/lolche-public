@@ -805,6 +805,18 @@ footer { padding-block: 30px 40px; color: var(--muted); font-size: var(--fs-m); 
 .tpc-board button { font: inherit; font-size: var(--fs-xs); font-weight: 700; border: 1px solid transparent; border-radius: 999px; padding: 5px 10px; min-height: 30px; color: var(--muted); background: var(--sunk); cursor: pointer; transition: background-color .14s, color .14s, border-color .14s; }
 .tpc-board .tpc-head button { color: var(--accent); background: var(--sunk); border-color: var(--border-subtle); white-space: nowrap; }
 .tpc-board .tpc-head button:disabled { color: var(--muted); opacity: .7; }
+.tpc-schedule { margin: 8px 0; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--sunk); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+.tpc-board .tpc-schedule { margin-inline: 12px; }
+.tpc-schedule summary, .tpc-dates > div { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; padding: 9px 10px; }
+.tpc-schedule summary { cursor: pointer; list-style: none; font-weight: 700; font-size: var(--fs-xs); }
+.tpc-schedule summary::-webkit-details-marker { display: none; }
+.tpc-schedule summary b, .tpc-dates .upcoming { color: var(--accent); font-weight: 800; }
+.tpc-schedule summary span, .tpc-dates time { margin-left: auto; white-space: nowrap; }
+.tpc-schedule summary::after { content: ""; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.tpc-schedule[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.tpc-dates { border-top: 1px solid var(--line); color: var(--muted); padding-top: 4px; }
+.tpc-dates > div { padding-block: 4px; }
+.tpc-dates a { display: block; text-align: right; padding: 9px 10px; font-size: var(--fs-xs); color: var(--ink); }
 .tpc-stamp { font-size: var(--fs-xs); color: var(--muted); margin: 2px 12px 8px; }
 .tpc-summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 7px 12px; margin: 0 0 8px; background: var(--sunk); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .tpc-summary > div { display: inline-flex; align-items: baseline; gap: 5px; }

@@ -62,6 +62,7 @@
     if (t.kind === "tpc" && (e.sheet || t.region === "APAC" && e.slug) && "TFTSet" + t.set === LIVE_SET_ID && evStatus(e) !== "up") {
       box.appendChild(circuitBoard(t, e, false)); return;
     }
+    if (t.kind === "tpc" && evStatus(e) === "up") box.appendChild(circuitSchedule(t, e));
     if (!e.stages.length) {
       if (e.players && e.players.length) {
         var kr = e.players.filter(function (p) { return (flagOf(p[1]) || p[0]) === "kr"; }).length;
@@ -411,6 +412,7 @@
     fsOpen(ev.name, subParts.join(" · "), function (b) {
       var cup = circuitMatch(ev);
       if (cup && st !== "up") b.appendChild(circuitBoard(cup.t, cup.e, false));
+      else if (cup) b.appendChild(circuitSchedule(cup.t, cup.e));
       // 상단 상태·티어·분류 배지
       var tags = el("div", "ev-tags ev-dtags");
       if (st === "live") tags.appendChild(el("span", "soon", "대회 기간"));
@@ -905,7 +907,56 @@
       return r.out || r.adv === "direct_advance" || (r.g === 13 && r.p && r.p[12]);
     });
   }
+  // CompeteTFT 시각은 수집 시 KST로 변환한다. 시작 예정 시각만으로 경기 상태를 바꾸지 않는다.
+  function circuitSchedule(t, e) {
+    var box = el("details", "tpc-schedule"), key = circuitKey(t, e);
+    function render() {
+      var days = (ESP.circuitSchedule || {})[key];
+      box.hidden = !Array.isArray(days) || days.length !== 3;
+      if (box.hidden) return;
+      var labels = ["1일차", "2일차", "결승"], now = Date.now();
+      var next = e.champion ? -1 : days.findIndex(function (at) { return Date.parse(at) > now; });
+      var focus = next < 0 ? 2 : next;
+      function when(at) {
+        return fmtDay(at, true) + "(" + "일월화수목금토"[new Date(at.slice(0, 10) + "T00:00Z").getUTCDay()] + ") " + at.slice(11, 16);
+      }
+      var head = el("summary");
+      head.appendChild(el("b", "", (next < 0 ? "" : "다음 경기 · ") + labels[focus]));
+      head.appendChild(el("span", "", when(days[focus]) + " KST"));
+      var list = el("div", "tpc-dates");
+      days.forEach(function (at, i) {
+        var line = el("div", i === next ? "upcoming" : "");
+        line.appendChild(el("span", "", labels[i]));
+        var time = el("time", "", when(at)); time.dateTime = at;
+        line.appendChild(time); list.appendChild(line);
+      });
+      var link = el("a", "", "CompeteTFT 공식 일정 ↗");
+      link.href = "https://competetft.com/en-US/schedule"; link.target = "_blank"; link.rel = "noopener";
+      list.appendChild(link);
+      box.replaceChildren(head, list);
+    }
+    box._render = render; render();
+    return box;
+  }
+  var pendingCircuitFeed;
+  function circuitFeed() {
+    if (pendingCircuitFeed) return pendingCircuitFeed;
+    var controller = new AbortController(), timeout = setTimeout(function () { controller.abort(); }, 15000);
+    pendingCircuitFeed = fetch("https://raw.githubusercontent.com/Synow1/lolche-public/main/apac-live.json?v=" + Math.floor(Date.now() / 60000),
+      { cache: "no-store", signal: controller.signal }).then(function (res) {
+      if (!res.ok) throw Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (data.circuitSchedule) {
+        ESP.circuitSchedule = Object.assign({}, ESP.circuitSchedule, data.circuitSchedule);
+        document.querySelectorAll(".tpc-schedule").forEach(function (box) { box._render(); });
+      }
+      return data;
+    }).finally(function () { clearTimeout(timeout); pendingCircuitFeed = null; });
+    return pendingCircuitFeed;
+  }
   function circuitBoard(t, e, compact) {
+    var schedule = circuitSchedule(t, e);
     var root = el("section", "tpc-board"), group = "전체", stage = -1, expanded = !compact, games = false;
     var url = "https://set" + t.set + ".apactft.com/" + e.slug + "/standings/";
     root._event = e;
@@ -955,6 +1006,7 @@
       var stamp = add(root, "div", "tpc-stamp", (e.failed ? "조회 실패 · 저장된 결과 " : "") + circuitTime(e.checked || ESP.updated) + " KST 기준");
       stamp.setAttribute("role", "status");
       if (e.polled) add(stamp, "span", "", " · " + circuitTime(e.polled).slice(-5) + " 확인");
+      schedule._render(); root.appendChild(schedule);
       if (last > 0) {
         var tabs = add(root, "div", "tpc-controls");
         e.stages.forEach(function (st, i) {
@@ -1054,6 +1106,7 @@
       return res.text();
     }
     e.busy = true; update();
+    if (tpc && (APP || e.sheet)) circuitFeed().catch(function () {});
     try {
       var stages = [], checked;
       if (e.sheet) {
@@ -1081,7 +1134,7 @@
         }
         checked = new Date().toISOString();
       } else {
-        var feed = JSON.parse(await load("https://raw.githubusercontent.com/Synow1/lolche-public/main/apac-live.json?v=" + Math.floor(Date.now() / 60000)))[key];
+        var feed = (await circuitFeed())[key];
         if (!feed) throw Error("공식 표 대기");
         stages = feed.stages; checked = feed.updated;
       }
@@ -1102,6 +1155,8 @@
     finally { clearTimeout(timer); e.busy = false; update(); }
   }
   function apacLive() {
+    // 대회 사이에도 예정된 컵의 일정 변경을 반영한다. 순위 조회와 같은 요청을 공유한다.
+    if (ESP.circuitSchedule) circuitFeed().catch(function () {});
     ESP.tournaments.forEach(function (t) {
       if ("TFTSet" + t.set !== LIVE_SET_ID) return;
       t.events.forEach(function (e) {

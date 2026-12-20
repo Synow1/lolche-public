@@ -12,6 +12,69 @@ def payload(page):
     return ''.join(map(json.loads, chunks)) if chunks else page
 
 
+KST = timezone(timedelta(hours=9))
+SCHEDULE_URL = 'https://competetft.com/en-US/schedule'
+
+
+def circuit_schedule(page, tours):
+    """Join Riot tournament and stage IDs before converting the kickoff to Korea time."""
+    text = payload(page)
+    decoder = json.JSONDecoder()
+    cups, starts = {}, {}
+    for hit in re.finditer(r'\{"__typename":"(Tournament|CompeteEventScheduleItem)"', text):
+        obj, _ = decoder.raw_decode(text, hit.start())
+        if hit[1] == 'Tournament':
+            league = (obj.get('league') or {}).get('slug', '')
+            if league.startswith('pro_circuit_'):
+                cups[obj['id']] = obj
+        elif obj.get('sport') == 'tft' and obj.get('eventType') == 'PRO_CIRCUIT':
+            at = datetime.fromisoformat(obj['date'].replace('Z', '+00:00'))
+            if at.tzinfo:
+                k = obj['esportsTournamentId'], obj['esportsStageId']
+                starts.setdefault(k, set()).add(at.astimezone(KST).isoformat(timespec='minutes'))
+    result = {}
+    for t in tours:
+        if t['kind'] != 'tpc':
+            continue
+        region = t['region']
+        for e in t['events']:
+            if not (e.get('sheet') or region == 'APAC' and e.get('slug')):
+                continue
+            key = str(t['set']) + '/' + (region + '/' + e['ct'] if e.get('sheet') else e['slug'])
+            for cid, cup in cups.items():
+                # Home Cup can list two regions on the same schedule item.
+                if cup['league']['slug'] != 'pro_circuit_' + region.lower() or not cup['slug'].endswith('_' + str(t['set'])):
+                    continue
+                if e.get('ct') and cid != e['ct']:
+                    continue
+                stages = cup['stages']
+                if [s['name'] for s in stages] != ['Day 1', 'Day 2', 'Finals']:
+                    continue
+                times = [starts.get((cid, s['id']), set()) for s in stages]
+                if not all(len(v) == 1 for v in times):
+                    continue
+                days = [next(iter(v)) for v in times]
+                if days[0][:10] == e['start'] and days[-1][:10] == e['end'] and days[0] < days[1] < days[2]:
+                    result[key] = days
+    return result
+
+
+def update_schedule(tours, previous):
+    # A missing or partial response must never discard saved times or block standings.
+    result = dict(previous)
+    try:
+        req = urllib.request.Request(SCHEDULE_URL, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=15) as res:
+            fresh = circuit_schedule(res.read().decode(), tours)
+        if not fresh:
+            raise ValueError('프로 서킷 일정 없음')
+        result.update(fresh)
+        print('CompeteTFT 일정', len(fresh), '개')
+    except Exception as exc:
+        print('CompeteTFT 일정 유지', exc)
+    return result
+
+
 def boards(page):
     return 1 + max([0] + [int(i) for i in re.findall(r'standings(?:/|\?lb=)(\d{1,2})\b', page)])
 
@@ -103,6 +166,10 @@ def refresh(data, cache):
 if __name__ == '__main__':
     path = Path('apac-live.json')
     cache = json.loads(path.read_text()) if path.exists() else {}
-    refresh(json.loads(Path('docs/esports.json').read_text()), cache)
+    data = json.loads(Path('docs/esports.json').read_text())
+    refresh(data, cache)
+    schedule = update_schedule(data['tournaments'], cache.get('circuitSchedule', data.get('circuitSchedule', {})))
+    if schedule:
+        cache['circuitSchedule'] = schedule
     if cache:
         path.write_text(json.dumps(cache, ensure_ascii=False, separators=(',', ':')) + '\n')

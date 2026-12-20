@@ -1907,6 +1907,8 @@ def main():
     data = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "tournaments": tours, "schedule": SCHEDULE,
             "worlds": wd_list, "events_all": events_all, "news": news,
             "propoints": points, "flags": fl, "crown": roster}
+    previous = json.loads(OUT.read_text()).get('circuitSchedule', {}) if OUT.exists() else {}
+    data['circuitSchedule'] = apac_standings.update_schedule(tours, previous)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"site/esports.json: 대회 {len(tours)}개, 전체 이벤트 {len(events_all)}개, 소식 {len(news)}건, {OUT.stat().st_size // 1024}KB, 국적 {len(data['flags'])}명")
 

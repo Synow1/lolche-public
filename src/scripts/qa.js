@@ -129,6 +129,10 @@ function fresh(file, key, hours) {
   // 역대 월즈에 아직 안 끝난 월즈가 들어가면 안 됨 (2026-11-14: 진행 중 상금표의 33위가 '우승'으로 나왔었음)
   { const e = JSON.parse(fs.readFileSync(path.join(SITE, 'esports.json'), 'utf8')), t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     const catalog = JSON.parse(fs.readFileSync(path.join(SITE, '..', 'data', 'esports', 'events_catalog.json'), 'utf8'));
+    for (const [key, days] of Object.entries(e.circuitSchedule || {})) {
+      if (days.length !== 3 || days.some((at, i) => !at.endsWith('+09:00') || !Number.isFinite(Date.parse(at)) || (i && at <= days[i-1])))
+        fail('프로 서킷 ' + key + ' 한국 시간 순서 또는 형식 오류');
+    }
     const eventIds = new Set((e.events_all || []).map(x => x.id));
     if (!catalog.length || catalog.some(x => !eventIds.has(x.id)) || catalog.concat(e.events_all || []).some(x => !['S', 'A'].includes(x.tier)))
       fail('이스포츠 S/A급 공식 카탈로그 누락 또는 다른 등급 혼입');
@@ -1107,6 +1111,13 @@ function fresh(file, key, hours) {
     const circuitError = await pg.evaluate(() => {
       const b = document.querySelector('#esp-pts .tpc-board');
       if (!b || !b.querySelector('tbody')) return '';
+      const schedule = b.querySelector('.tpc-schedule');
+      if (schedule && !schedule.hidden) {
+        if (!schedule.querySelector('summary').textContent.includes('KST') || schedule.querySelectorAll('time').length !== 3) return '일차별 한국 시각 누락';
+        schedule.querySelector('summary').click();
+        if (!schedule.open || schedule.scrollWidth > schedule.clientWidth + 1) return '일정 펼치기 또는 너비 오류';
+        schedule.open = false;
+      }
       // APAC 스위스 종료 직후에는 결승 표가 비어 있고 직행 4명만 별도 표시된다.
       const saved = b._event.stages;
       const table = Array.from({length: 32}, (_, i) => {
