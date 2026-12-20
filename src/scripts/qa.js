@@ -1107,6 +1107,25 @@ function fresh(file, key, hours) {
     const circuitError = await pg.evaluate(() => {
       const b = document.querySelector('#esp-pts .tpc-board');
       if (!b || !b.querySelector('tbody')) return '';
+      // APAC 스위스 종료 직후에는 결승 표가 비어 있고 직행 4명만 별도 표시된다.
+      const saved = b._event.stages;
+      const table = Array.from({length: 32}, (_, i) => {
+        const g = i < 4 ? 11 : i < 12 ? 13 : i < 16 ? 11 : i < 24 ? 9 : 6;
+        return {rank: i + 1, n: 'P' + i, r: 'kr', pts: 90 - i, g, out: i >= 8,
+          adv: i < 4 ? 'direct_advance' : '', p: Array(g).fill(i % 8 + 1)};
+      });
+      try {
+        b._event.stages = [{name: '스위스', table}];
+        b._draw();
+        const count = () => Array.from(b.querySelectorAll('.tpc-controls button')).find(x => /^진출 /.test(x.textContent))?.textContent;
+        if (count() !== '진출 8' || b.querySelector('tbody tr:nth-child(5) .tpc-tag')?.textContent !== '결승 진출') return '결승 전 일반 진출자 누락';
+        table[11].p[12] = 0;
+        b._draw();
+        if (count() !== '진출 4') return '마지막 경기 미완료 상태에서 결승 진출 확정';
+      } finally {
+        b._event.stages = saved;
+        b._draw();
+      }
       const filter = Array.from(b.querySelectorAll('.tpc-controls button')).find(x => /^한국 /.test(x.textContent));
       if (!filter) return '한국 필터 없음';
       filter.click();

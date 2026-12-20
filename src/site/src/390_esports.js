@@ -895,6 +895,16 @@
     var s = new Date(Date.parse(at) + 32400000).toISOString();
     return s.slice(5, 10).replace("-", "/") + " " + s.slice(11, 16);
   }
+  // APAC 결승 첫 경기 전에는 결승 표가 비어 있고, 일반 진출자도 tier=normal이다.
+  // 스위스 공식 탈락 24명과 마지막 로비 전체 결과가 일치할 때만 남은 8명을 확정한다.
+  function apacSwissComplete(rows) {
+    if (rows.length !== 32 || rows.filter(function (r) { return r.out; }).length !== 24) return false;
+    var places = rows.map(function (r) { return (r.p || [])[12]; }).filter(Boolean);
+    if (places.sort().join(",") !== "1,2,3,4,5,6,7,8") return false;
+    return rows.every(function (r) {
+      return r.out || r.adv === "direct_advance" || (r.g === 13 && r.p && r.p[12]);
+    });
+  }
   function circuitBoard(t, e, compact) {
     var root = el("section", "tpc-board"), group = "전체", stage = -1, expanded = !compact, games = false;
     var url = "https://set" + t.set + ".apactft.com/" + e.slug + "/standings/";
@@ -912,16 +922,18 @@
           if (rows.filter(function (r) { return (r.p || [])[rule[0] - 1]; }).length === rule[1]) cut = rule[0];
         });
       }
+      var apacDone = !final && t.region === "APAC" && t.kind === "tpc" && apacSwissComplete(rows);
       function state(r) {
         if (r.winner || (final && e.champion === r.n)) return "우승";
         if (r.out) return "탈락";
         if (final) return e.champion ? "종료" : "결승";
-        if (next && next.table.length === 8) return next.table.some(function (x) { return x.n === r.n; }) ? "결승 진출" : "탈락";
+        if (next && next.table.length === 8 && !next.table.some(function (x) { return x.n === r.n; })) return "탈락";
+        if (r.adv === "direct_advance") return "직행";
+        if (apacDone || (next && next.table.length === 8)) return "결승 진출";
         if (cut && (r.g <= 6 && r.rank > 24 || cut >= 9 && r.g <= 9 && r.rank > 16 || cut >= 11 && r.rank > 12 || cut === 13 && r.rank > 8)) return "탈락";
         if (cut === 13) return "결승 진출";
         if (cut === 11 && r.rank <= 4) return "직행";
         if (cut === 6 && rounds === 6) return "2일차 진출";
-        if (r.adv === "direct_advance") return "직행";
         if (r.adv === "advanced" || r.adv === "advance") return "진출";
         if (rounds === 6 && rows.length === 32 && eliminated === 8 && rows.every(function (x) { return x.g === 6; })) return "2일차 진출";
         return "경기 중";
