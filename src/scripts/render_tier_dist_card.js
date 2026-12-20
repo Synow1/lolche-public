@@ -19,7 +19,7 @@ const CARD_W = 880;
 const INNER_W = CARD_W - 60; // 820px
 
 const TIER_KO = {
-  'MASTER+': '마스터+', DIAMOND: '다이아', EMERALD: '에메랄드', PLATINUM: '플래티넘',
+  'MASTER+': '마스터+', DIAMOND: '다이아', EMERALD: '에메랄드', PLATINUM: '플레티넘',
   GOLD: '골드', SILVER: '실버', BRONZE: '브론즈', IRON: '아이언',
 };
 const TIER_ICON_FILE = {
@@ -131,7 +131,7 @@ function renderHtml(payload, assets) {
       if (w < 0.4) return '';
       const col = TIER_COL[r.tier] || '#6B727E';
       const ink = TIER_INK[r.tier] || '#ECEFF4';
-      const shortName = TIER_KO[r.tier].replace('플래티넘', '플래').replace('에메랄드', '에메');
+      const shortName = TIER_KO[r.tier].replace('플레티넘', '플레').replace('에메랄드', '에메');
       const lbl = w >= 66 ? `${shortName} ${pct.toFixed(1)}%`
         : w >= 36 ? `${pct.toFixed(1)}%` : '';
       return `
@@ -281,13 +281,13 @@ function renderHtml(payload, assets) {
 
   const calloutsHtml = same
     ? `
-      플래티넘+ <b>${hl.plat_cur}%</b> <span class="muted">(${hl.plat_base}%</span> <span style="color:#E0BC5D;font-weight:600">${hl.plat_diff >= 0 ? '+' : ''}${hl.plat_diff}%p</span><span class="muted">)</span>
+      플레티넘+ <b>${hl.plat_cur}%</b> <span class="muted">(${hl.plat_base}%</span> <span style="color:#E0BC5D;font-weight:600">${hl.plat_diff >= 0 ? '+' : ''}${hl.plat_diff}%p</span><span class="muted">)</span>
       <span class="sep">·</span>
       골드+ <b>${hl.gold_cur}%</b> <span class="muted">(${hl.gold_base}%</span> <span style="color:#E0BC5D;font-weight:600">${hl.gold_diff >= 0 ? '+' : ''}${hl.gold_diff}%p</span><span class="muted">)</span>
       <span class="sep">·</span>
       브론즈 <b>${hl.bronze_cur}%</b> <span style="color:#68BFD4;font-weight:600">(${hl.bronze_delta >= 0 ? '+' : ''}${hl.bronze_delta}%p)</span>`
     : `
-      플래티넘+ <b>${hl.plat_cur}%</b> <span class="muted">(${esc(payload.base_short)} ${hl.plat_base}%)</span>
+      플레티넘+ <b>${hl.plat_cur}%</b> <span class="muted">(${esc(payload.base_short)} ${hl.plat_base}%)</span>
       <span class="sep">·</span>
       골드+ <b>${hl.gold_cur}%</b> <span class="muted">(${esc(payload.base_short)} ${hl.gold_base}%)</span>
       <span class="sep">·</span>

@@ -343,7 +343,7 @@
         });
         // 사이에 LP 기록이 없는 판: 이 사람의 등수별 평균 LP 변화로 채우고, 뒤 기록과 맞으면 '추정'으로 쓴다
         // (마스터 이상은 0LP 아래로 안 내려감: 10LP에서 5등이면 0LP로 갔다가 다음 판에서 다시 오름)
-        var byP = {}, DEF = [0, 47, 33, 20, 10, -10, -22, -35, -50];  // 등수별 LP 변화 (롤체지지 실제 2,742판, 플래+ 중앙값. guide/kb/rules.md 'LP 규칙')
+        var byP = {}, DEF = [0, 47, 33, 20, 10, -10, -22, -35, -50];  // 등수별 LP 변화 (롤체지지 실제 2,742판, 플레+ 중앙값. guide/kb/rules.md 'LP 규칙')
         // 마스터 바닥(0LP)에 걸린 판은 실제로 더 깎였을 판이라 중앙값에서 뺀다 (넣으면 하위 등수 손실이 작게 잡힌다)
         ranked.forEach(function (m) { var o = out[m.riot_match_id]; if (o.diff != null && !(o.after === 2800 && o.diff < 0)) (byP[m.placement] = byP[m.placement] || []).push(o.diff); });
         function guess(pl) { var a = (byP[pl] || []).slice().sort(function (x, y) { return x - y; }); return a.length >= 2 ? a[Math.floor(a.length / 2)] : a.length ? Math.round((a[0] + DEF[pl]) / 2) : DEF[pl]; }

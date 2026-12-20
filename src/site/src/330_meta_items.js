@@ -973,7 +973,7 @@
       rk.appendChild(kv2);
       var stLo = basisSt(d, "low") || basisSt(d, "all"), stHi = basisSt(d, "top") || basisSt(d, "dia");
       if (stLo && stHi && stLo !== stHi) {
-        var gap = stHi[0] - stLo[0], loName = basisSt(d, "low") ? "저티어" : "플래+", hiName = basisSt(d, "top") ? "마스터+" : "다이아";
+        var gap = stHi[0] - stLo[0], loName = basisSt(d, "low") ? "저티어" : "플레+", hiName = basisSt(d, "top") ? "마스터+" : "다이아";
         var gCls = gap <= -0.25 ? "good" : gap >= 0.25 ? "warn" : "flat";
         var gTxt = gap <= -0.25 ? hiName + "에서 " + Math.abs(gap).toFixed(2) + "등 더 강해요 · 숙련할수록 고점이 커지는 덱이에요"
           : gap >= 0.25 ? loName + "에서 " + gap.toFixed(2) + "등 더 강해요 · 입문은 쉽지만 상위 티어에선 템포·배치 보완이 필요해요"
@@ -1045,7 +1045,7 @@
   }
   /* ---- 아이템 티어표: site/items.json (scripts/build_items.py) ---- */
   var ITEMS = null, IT_KEY = "tft-guide-items", itGrp = "조합템";
-  var RANK_LABEL = { emer: "에메+", all: "플래+", low: "플래 미만", dia: "다이아+", top: "마스터+" };
+  var RANK_LABEL = { emer: "에메+", all: "플레+", low: "플레 미만", dia: "다이아+", top: "마스터+" };
   function itCls(v, base, lowGood) { return v == null ? "" : lowGood ? (v <= base - 0.1 ? "good" : v >= base + 0.1 ? "bad" : "") : ""; }
   function itRefreshUnit(force) {
     if (!LIVE || !DB || current !== "items" || document.hidden) return;

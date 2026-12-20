@@ -9,7 +9,7 @@
 특징:
   - 롤체지지(dak.gg) 실시간 KR 분포 + 챌린저~에메랄드2 실측 인원 + 실시간 배치 총원 조회
   - 직전 시즌(18시즌) 마감 KR 순위표(1~1,000위 LP) 및 분포와 매칭해 31개 전 구간 동급 환산 산출
-  - 좌(상위권: 챌린저~플래 4) / 우(중·하위권: 골드 1~아이언 4) 2단 에디토리얼 카드 출력
+  - 좌(상위권: 챌린저~플레 4) / 우(중·하위권: 골드 1~아이언 4) 2단 에디토리얼 카드 출력
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -33,7 +33,7 @@ TIER_SHORT_KO = {
     "MASTER": "마스터",
     "DIAMOND": "다이아",
     "EMERALD": "에메",
-    "PLATINUM": "플래",
+    "PLATINUM": "플레",
     "GOLD": "골드",
     "SILVER": "실버",
     "BRONZE": "브론즈",

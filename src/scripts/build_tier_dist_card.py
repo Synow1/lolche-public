@@ -28,12 +28,12 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 MAJOR_TIERS = ["MASTER+", "DIAMOND", "EMERALD", "PLATINUM", "GOLD", "SILVER", "BRONZE", "IRON"]
 TIER_SHORT_KO = {
     "CHALLENGER": "챌린저", "GRANDMASTER": "그마", "MASTER": "마스터",
-    "DIAMOND": "다이아", "EMERALD": "에메", "PLATINUM": "플래",
+    "DIAMOND": "다이아", "EMERALD": "에메", "PLATINUM": "플레",
     "GOLD": "골드", "SILVER": "실버", "BRONZE": "브론즈", "IRON": "아이언",
 }
 TIER_ULTRA_KO = {
     "CHALLENGER": "챌", "GRANDMASTER": "그마", "MASTER": "마스터",
-    "DIAMOND": "다", "EMERALD": "에메", "PLATINUM": "플래",
+    "DIAMOND": "다", "EMERALD": "에메", "PLATINUM": "플레",
     "GOLD": "골드", "SILVER": "실버", "BRONZE": "브론즈", "IRON": "아이언",
 }
 DIV_NUM = {"I": "1", "II": "2", "III": "3", "IV": "4"}

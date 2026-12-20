@@ -25,12 +25,12 @@ const DIV = { I: 1, II: 2, III: 3, IV: 4 };
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER'];
 const TIER_KO = {
   IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드',
-  PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아',
+  PLATINUM: '플레티넘', EMERALD: '에메랄드', DIAMOND: '다이아',
   MASTER: '마스터', GRANDMASTER: '그마', CHALLENGER: '챌린저',
 };
 const TIER_AXIS = {
   IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드',
-  PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터+',
+  PLATINUM: '플레티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터+',
 };
 const TIER_SHORT = {
   IRON: '아', BRONZE: '브', SILVER: '실', GOLD: '골',

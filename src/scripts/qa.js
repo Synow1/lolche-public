@@ -495,7 +495,7 @@ function fresh(file, key, hours) {
     else if (!/선택률/.test(kpi[3])) fail('덱 상세: 넷째 칸이 선택률이 아님');
     if (await q(() => { const k = document.querySelector('#mt-detail .dk-kpi'); return k && k.scrollWidth > k.clientWidth + 1; })) fail('덱 상세: 숫자 칸이 화면 밖으로 넘침');
     // 숫자·이름표가 두 줄로 꺾이면 안 됨 (2026-11-21 사용자 폰 스크린샷: "21.2 / %", "에메+ 평균 / 등수")
-    if (JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).pbe && await q(() => /티어별 평균|에메\+ 평균|플래\+ /.test(document.getElementById('mt-detail').innerText))) fail('덱 상세: PBE인데 티어 기준(에메+·플래+·티어별 평균)이 나옴 (PBE는 티어 구분 없음)');
+    if (JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).pbe && await q(() => /티어별 평균|에메\+ 평균|플레\+ /.test(document.getElementById('mt-detail').innerText))) fail('덱 상세: PBE인데 티어 기준(에메+·플레+·티어별 평균)이 나옴 (PBE는 티어 구분 없음)');
     { const wrap = await q(() => [...document.querySelectorAll('#mt-detail .dk-kpi > div')].filter(x => { const b = x.querySelector('b'), sp = x.querySelector('span'); const lh = (e) => parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.3; return (b && b.getBoundingClientRect().height > lh(b) * 1.5) || (sp && sp.getBoundingClientRect().height > lh(sp) * 1.5); }).map(x => x.textContent));
       if (wrap && wrap.length) fail(`[${W}] 덱 상세: 숫자 칸 글자가 두 줄로 꺾임 (${wrap.join(' / ')})`); }
     // 해금 챔피언 자물쇠 + 누르면 해금 조건 (2026-11-21 사용자: "덱에 해금 챔 있으면 자물쇠, 누르면 해금 조건도 챔 정보에")
@@ -681,9 +681,9 @@ function fresh(file, key, hours) {
         const rks = cards.map(c => (c.querySelector('.fr-rk') || {}).textContent || '');
         const vals = cards.map(c => {
           const t = (c.querySelector('.tierpill b') || {}).textContent || '';
-          const m = /^(챌린저|그랜드마스터|마스터|다이아몬드|에메랄드|플래티넘|골드|실버|브론즈|아이언)\s*(\d)?\s*(\d+)LP/.exec(t);
+          const m = /^(챌린저|그랜드마스터|마스터|다이아몬드|에메랄드|플레티넘|골드|실버|브론즈|아이언)\s*(\d)?\s*(\d+)LP/.exec(t);
           if (!m) return -1;
-          const B = { '아이언': 0, '브론즈': 400, '실버': 800, '골드': 1200, '플래티넘': 1600, '에메랄드': 2000, '다이아몬드': 2400, '마스터': 2800, '그랜드마스터': 2800, '챌린저': 2800 };
+          const B = { '아이언': 0, '브론즈': 400, '실버': 800, '골드': 1200, '플레티넘': 1600, '에메랄드': 2000, '다이아몬드': 2400, '마스터': 2800, '그랜드마스터': 2800, '챌린저': 2800 };
           const d = m[2] ? (4 - (+m[2])) * 100 : 0;
           return B[m[1]] + d + (+m[3]);
         });
@@ -1321,7 +1321,7 @@ function fresh(file, key, hours) {
     });
     if (bad.length) fail('아카데미: 카드가 가장 높은 티어 탭을 앞세우지 않음 ' + bad.slice(0, 3).join(', '));
   });
-  // 상징 탭: 플래+에만 있고 에메+엔 없는 상징이 있어도 페이지가 멈추지 않아야 (2026-12-05 '하이퍼팝 상징' null[1] 오류로 배포가 막힘)
+  // 상징 탭: 플레+에만 있고 에메+엔 없는 상징이 있어도 페이지가 멈추지 않아야 (2026-12-05 '하이퍼팝 상징' null[1] 오류로 배포가 막힘)
   task(['emb', 'meta'], async () => {
     const IT = JSON.parse(fs.readFileSync(path.join(SITE, 'items.json'), 'utf8'));
     const all = IT.tiers && IT.tiers.all && IT.tiers.all.items, emer = IT.tiers && IT.tiers.emer && IT.tiers.emer.items;

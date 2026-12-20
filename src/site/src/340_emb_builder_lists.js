@@ -1,4 +1,4 @@
-  // 기본 기준은 에메+. 에메+ 표본에 없는 상징은 플래+ 숫자로 (2026-12-05: 플래+에만 있는 상징 하나 때문에 정렬이 null[1]로 멈춰 페이지 오류)
+  // 기본 기준은 에메+. 에메+ 표본에 없는 상징은 플레+ 숫자로 (2026-12-05: 플레+에만 있는 상징 하나 때문에 정렬이 null[1]로 멈춰 페이지 오류)
   function embStat(n, g) { var t0 = ITEMS && ITEMS.tiers[g] && ITEMS.tiers[g].items[n]; if (g === "all" && ITEMS && ITEMS.tiers.emer) { var te = ITEMS.tiers.emer.items[n]; if (te) return te; } return t0 || null; }
   function embBad(n) { var a = embStat(n, "all"); return a && (a[4] === "D" || a[1] >= 4.5); }
   document.getElementById("mt-emb").addEventListener("click", function () { goTab("emb"); });
@@ -64,7 +64,7 @@
       var t = el("div"); t.appendChild(el("h3", null, n));
       var a = embStat(n, "all"), lo = embStat(n, "low"), p = el("p");
       p.appendChild(document.createTextNode(ITEMS && ITEMS.pbe ? "단 판 평균 " : "단 판 평균 에메+ ")); p.appendChild(el("b", null, a[1].toFixed(2)));
-      if (lo && !(ITEMS && ITEMS.pbe)) { p.appendChild(document.createTextNode(" · 플래 미만 ")); p.appendChild(el("b", null, lo[1].toFixed(2))); }
+      if (lo && !(ITEMS && ITEMS.pbe)) { p.appendChild(document.createTextNode(" · 플레 미만 ")); p.appendChild(el("b", null, lo[1].toFixed(2))); }
       p.appendChild(document.createTextNode(" · " + a[4] + "등급"));
       t.appendChild(p); h.appendChild(t);
       if (ic && ic.recipe && ic.recipe.length) {
@@ -419,7 +419,7 @@
 
   /* ---- 랭킹·전적 검색: 앱에서는 MetaTFT 실시간, claude.ai에서는 rank.json 스냅샷 ---- */
   var MT = "https://api.metatft.com/";
-  var TIER_KO = { IRON: "아이언", BRONZE: "브론즈", SILVER: "실버", GOLD: "골드", PLATINUM: "플래티넘", EMERALD: "에메랄드", DIAMOND: "다이아", MASTER: "마스터", GRANDMASTER: "그마", CHALLENGER: "챌린저" };
+  var TIER_KO = { IRON: "아이언", BRONZE: "브론즈", SILVER: "실버", GOLD: "골드", PLATINUM: "플레티넘", EMERALD: "에메랄드", DIAMOND: "다이아", MASTER: "마스터", GRANDMASTER: "그마", CHALLENGER: "챌린저" };
   var TIER_COLOR = { IRON: "#7b6f6a", BRONZE: "#a8724c", SILVER: "#9aa6b2", GOLD: "#d9a63a", PLATINUM: "#3fa7a0", EMERALD: "#2f9e5b", DIAMOND: "#5b8fe0", MASTER: "#b05ed3", GRANDMASTER: "#d1495b", CHALLENGER: "#e7b84a" };
   var TIER_BANDS = [[0, "IRON"], [400, "BRONZE"], [800, "SILVER"], [1200, "GOLD"], [1600, "PLATINUM"], [2000, "EMERALD"], [2400, "DIAMOND"], [2800, "MASTER"]];
   var DIV = { I: 1, II: 2, III: 3, IV: 4 };
