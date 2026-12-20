@@ -43,11 +43,23 @@ const TIER_COL = {
   PLATINUM: '#36A393', EMERALD: '#36A468', DIAMOND: '#5B86D8',
   MASTER: '#9E68CC', GRANDMASTER: '#D15454', CHALLENGER: '#DFB44C',
 };
-// 주간 꺾은선 구분 팔레트 (비네온, 균일 명도)
+// 주간 꺾은선 고유색 팔레트 (비네온, 균일 명도, 순위와 무관하게 소환사별 고정)
 const LINE_COLS = [
-  '#E0B54E', '#56A4D4', '#4ABF86', '#DC7A62', '#A18BE0',
-  '#CC80B4', '#6BBAB0', '#C49A64', '#7B9CE2', '#9DB85D', '#D16C7E',
+  '#E0B54E', '#4EA8DE', '#45C486', '#E06D58', '#A78BFA',
+  '#DB7AB8', '#4CC9C0', '#E08A3C', '#7594EC', '#A3C454',
+  '#D46A7E', '#8FB996',
 ];
+function playerColor(p, origIdx) {
+  if (p && p.color) return p.color;
+  if (origIdx >= 0) return LINE_COLS[origIdx % LINE_COLS.length];
+  const key = (p && (p.puuid || p.id || p.name)) || '';
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return LINE_COLS[(h >>> 0) % LINE_COLS.length];
+}
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -338,9 +350,9 @@ function renderWeeklyHtml(payload, assets) {
   const x0 = payload.wk_start_ms;
   const x1 = payload.now_ms;
 
-  const series = ranked.map((p, idx) => {
+  const series = ranked.map(p => {
     const pts = (p.wk_pts || []).slice();
-    return { p, col: LINE_COLS[idx % LINE_COLS.length], pts };
+    return { p, col: playerColor(p, players.indexOf(p)), pts };
   }).filter(s => s.pts.length);
 
   let chartBlock = '';

@@ -24,7 +24,7 @@
       var pts = f.s.pts;
       if (frX === "game" && frZoom) pts = pts.filter(function (p) { return p.g <= frZoom; });
       if (frX === "date" && frZoom) { var from = Date.now() - frZoom * 864e5; pts = pts.filter(function (p) { return p.t >= from; }); }
-      return { f: f, c: FR_COLORS[k % FR_COLORS.length], pts: pts };
+      return { f: f, c: frColorOf(f, k), pts: pts };
     }).filter(function (l) { return l.pts.length; });
     if (!lines.length) { box.appendChild(el("p", "sub", "LP 기록이 없어요")); return; }
     var all = [].concat.apply([], lines.map(function (l) { return l.pts; }));
@@ -136,7 +136,7 @@
     var box = document.getElementById("fr-cards"); box.innerHTML = "";
     frData.slice().sort(frCmp).forEach(function (f, idx) {
       var k = frData.indexOf(f), c = el("div", "fr-card");
-      c.style.setProperty("--fc", FR_COLORS[k % FR_COLORS.length]);
+      c.style.setProperty("--fc", frColorOf(f, k));
       var top = el("div", "fr-top");
       top.appendChild(el("span", "fr-rk" + (idx < 3 ? " r" + (idx + 1) : ""), String(idx + 1)));
       var nm = el("button", "fr-name", f.id.split("#")[0]); nm.type = "button";
@@ -277,11 +277,12 @@
     });
     p.then(function (r) {
       var seen = {}, ok = [], miss = [];
-      r.list.forEach(function (x) {
+      r.list.forEach(function (x, origIdx) {
         if (x.err) { miss.push(x.id); return; }
         var k = x.id.toLowerCase();
         if (seen[k]) return;
         seen[k] = 1;
+        x._ci = origIdx;
         x.d.ranked = x.d.ranked || {}; x.s = frSeries(x.d); ok.push(x);
       });
       frMiss = miss;

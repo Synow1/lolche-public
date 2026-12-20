@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612201123">
+<meta name="lolche-web" content="202612201132">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -11983,7 +11983,17 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
 
   /* ---- 친구: 판수별 LP 비교. 앱은 MetaTFT 실시간, claude.ai는 friends.json (scripts/build_friends.py) ---- */
   var FRIENDS = [], FR_KEY = "tft-guide-friends", FR_VIEW = "tft-guide-frview";
-  var FR_COLORS = ["#e0a21a", "#3b82f6", "#e5484d", "#2f9e5a", "#8b5cf6", "#0ea5a4"];
+  var FR_COLORS = ["#e0b54e", "#4ea8de", "#45c486", "#e06d58", "#a78bfa", "#db7ab8", "#4cc9c0", "#e08a3c", "#7594ec", "#a3c454"];
+  function frColorOf(f, fallbackIdx) {
+    if (f && f._ci != null && f._ci >= 0) return FR_COLORS[f._ci % FR_COLORS.length];
+    var key = (f && ((f.d && f.d.summoner && f.d.summoner.puuid) || f.id)) || "";
+    if (key) {
+      var h = 2166136261;
+      for (var i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return FR_COLORS[(h >>> 0) % FR_COLORS.length];
+    }
+    return FR_COLORS[(fallbackIdx || 0) % FR_COLORS.length];
+  }
   var frData = [], frX = "game", frZoom = 0;
   function frList() { try { var f = JSON.parse(localStorage.getItem(FR_KEY) || "null"); if (f && Array.isArray(f) && (WEB || f.length)) return f; } catch (e) {} return WEB ? [] : FRIENDS.slice(); }
   function frSave(f) { try { localStorage.setItem(FR_KEY, JSON.stringify(f)); } catch (e) {} }
@@ -12011,7 +12021,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       var pts = f.s.pts;
       if (frX === "game" && frZoom) pts = pts.filter(function (p) { return p.g <= frZoom; });
       if (frX === "date" && frZoom) { var from = Date.now() - frZoom * 864e5; pts = pts.filter(function (p) { return p.t >= from; }); }
-      return { f: f, c: FR_COLORS[k % FR_COLORS.length], pts: pts };
+      return { f: f, c: frColorOf(f, k), pts: pts };
     }).filter(function (l) { return l.pts.length; });
     if (!lines.length) { box.appendChild(el("p", "sub", "LP 기록이 없어요")); return; }
     var all = [].concat.apply([], lines.map(function (l) { return l.pts; }));
@@ -12123,7 +12133,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var box = document.getElementById("fr-cards"); box.innerHTML = "";
     frData.slice().sort(frCmp).forEach(function (f, idx) {
       var k = frData.indexOf(f), c = el("div", "fr-card");
-      c.style.setProperty("--fc", FR_COLORS[k % FR_COLORS.length]);
+      c.style.setProperty("--fc", frColorOf(f, k));
       var top = el("div", "fr-top");
       top.appendChild(el("span", "fr-rk" + (idx < 3 ? " r" + (idx + 1) : ""), String(idx + 1)));
       var nm = el("button", "fr-name", f.id.split("#")[0]); nm.type = "button";
@@ -12264,11 +12274,12 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     });
     p.then(function (r) {
       var seen = {}, ok = [], miss = [];
-      r.list.forEach(function (x) {
+      r.list.forEach(function (x, origIdx) {
         if (x.err) { miss.push(x.id); return; }
         var k = x.id.toLowerCase();
         if (seen[k]) return;
         seen[k] = 1;
+        x._ci = origIdx;
         x.d.ranked = x.d.ranked || {}; x.s = frSeries(x.d); ok.push(x);
       });
       frMiss = miss;

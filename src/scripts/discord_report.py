@@ -392,7 +392,21 @@ def main():
         print("오류: 조회된 소환사가 없어요", file=sys.stderr)
         sys.exit(1)
 
-    # 원래 friends.json 순서 유지 + 닉변·PUUID 자동 반영
+    # 원래 friends.json 순서·고유 색상 유지 + 닉변·PUUID 자동 반영
+    palette = [
+        "#E0B54E", "#4EA8DE", "#45C486", "#E06D58", "#A78BFA",
+        "#DB7AB8", "#4CC9C0", "#E08A3C", "#7594EC", "#A3C454",
+        "#D46A7E", "#8FB996",
+    ]
+    used_colors = {e.get("color") for e in friends_cfg if e.get("color")}
+    color_by_input = {}
+    for idx, e in enumerate(friends_cfg):
+        col = e.get("color")
+        if not col:
+            col = next((c for c in palette if c not in used_colors), palette[idx % len(palette)])
+            used_colors.add(col)
+        color_by_input[e["id"]] = col
+
     rec_by_input = {r["input_id"]: r for r in records}
     ordered = [rec_by_input[e["id"]] for e in friends_cfg if e["id"] in rec_by_input]
 
@@ -401,16 +415,21 @@ def main():
         changed_cfg = False
         for e in friends_cfg:
             r = rec_by_input.get(e["id"])
+            col = color_by_input.get(e["id"])
             if r:
-                ne = {"id": r["id"], "puuid": r["puuid"]}
+                ne = {"id": r["id"], "puuid": r["puuid"], "color": col}
                 if ne != e:
                     changed_cfg = True
                 updated_cfg.append(ne)
             else:
-                updated_cfg.append(e)
+                ne = dict(e)
+                if col and not ne.get("color"):
+                    ne["color"] = col
+                    changed_cfg = True
+                updated_cfg.append(ne)
         if changed_cfg:
             FRIENDS_FILE.write_text(json.dumps(updated_cfg, ensure_ascii=False, indent=2) + "\n", "utf-8")
-            print("friends.json 갱신 완료 (PUUID/닉변 반영)")
+            print("friends.json 갱신 완료 (PUUID/닉변/고유색 반영)")
         keep_puuids = {e["puuid"] for e in updated_cfg if e.get("puuid")} | {r["puuid"] for r in ordered if r.get("puuid")}
         hp, cp, n_rows = update_history_and_csv(ordered, season, today_key, keep_puuids=keep_puuids)
         print(f"이력 저장: {hp.relative_to(ROOT)}, {cp.relative_to(ROOT)} ({n_rows}행)")
@@ -453,6 +472,8 @@ def main():
         players_out.append({
             "id": r["id"],
             "name": r["name"],
+            "puuid": r["puuid"],
+            "color": color_by_input.get(r["input_id"]),
             "league": r["league"],
             "score": cur,
             "plays": r["plays"],

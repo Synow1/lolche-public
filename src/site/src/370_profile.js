@@ -925,5 +925,15 @@
 
   /* ---- 친구: 판수별 LP 비교. 앱은 MetaTFT 실시간, claude.ai는 friends.json (scripts/build_friends.py) ---- */
   var FRIENDS = ["Synow#KR1", "이렐꼴1픽#KR1", "날씨가너무덥네요#KR1"], FR_KEY = "tft-guide-friends", FR_VIEW = "tft-guide-frview";
-  var FR_COLORS = ["#e0a21a", "#3b82f6", "#e5484d", "#2f9e5a", "#8b5cf6", "#0ea5a4"];
+  var FR_COLORS = ["#e0b54e", "#4ea8de", "#45c486", "#e06d58", "#a78bfa", "#db7ab8", "#4cc9c0", "#e08a3c", "#7594ec", "#a3c454"];
+  function frColorOf(f, fallbackIdx) {
+    if (f && f._ci != null && f._ci >= 0) return FR_COLORS[f._ci % FR_COLORS.length];
+    var key = (f && ((f.d && f.d.summoner && f.d.summoner.puuid) || f.id)) || "";
+    if (key) {
+      var h = 2166136261;
+      for (var i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return FR_COLORS[(h >>> 0) % FR_COLORS.length];
+    }
+    return FR_COLORS[(fallbackIdx || 0) % FR_COLORS.length];
+  }
   var frData = [], frX = "game", frZoom = 0;
