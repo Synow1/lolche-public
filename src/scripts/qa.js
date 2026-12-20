@@ -3135,8 +3135,8 @@ function fresh(file, key, hours) {
         const luckVal = parseFloat((luckSpan.match(/[+-]?\d+\.\d+/) || ['99'])[0]);
         return { kvs, lbar, diag, gml2, lbsum, predVal, luckVal, sw: document.documentElement.scrollWidth };
       });
-      if (!lobChk || Math.abs(lobChk.predVal - 4.5) > 0.05 || Math.abs(lobChk.luckVal - 0.17) > 0.05 || !lobChk.lbar.includes('로비 평균') || !lobChk.lbar.includes('바닥') || !lobChk.gml2.includes('로비 덱파워') || !lobChk.lbsum.includes('로비 평균')) {
-        fail('v3.15.0 전적 심층 리포트 로비 보정 이상: ' + JSON.stringify(lobChk));
+      if (!lobChk || Math.abs(lobChk.predVal - 4.5) > 0.05 || Math.abs(lobChk.luckVal - 0.17) > 0.05 || !lobChk.lbar.includes('로비 덱파워') || !lobChk.lbar.includes('바닥') || !lobChk.lbar.includes('실제 로비 평균') || !lobChk.lbar.includes('브론즈 2') || lobChk.lbar.includes('추정 로비') || !lobChk.gml2.includes('로비 덱파워') || !lobChk.lbsum.includes('로비 평균')) {
+        fail('v3.24.3 전적 심층 리포트 로비 보정·실제 로비 평균 이상: ' + JSON.stringify(lobChk));
       }
       if (lobChk && lobChk.sw > 360) fail(`v3.15.0 전적 로비 보정 가로 밀림 ${lobChk.sw}px`);
     }

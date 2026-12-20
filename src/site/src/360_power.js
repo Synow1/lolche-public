@@ -103,7 +103,6 @@
     return { val: val, pred: pred, power: power, top: top, big: big, parts: parts, p1: pr[0], p4: pr[1], s: sOut,
       vtop: Math.max(1, 100 - M.vq.filter(function (x) { return x <= val; }).length + 1) };
   }
-  var LOB_TIER_SHORT = ["아이언", "브론즈", "실버", "골드", "플래", "에메", "다이아", "마스터", "그마", "챌린저"];
   function lobbyPctInfo(avgPw, M) {
     M = M || POWER;
     var q = M && M.lobby && M.lobby.q;
@@ -111,19 +110,6 @@
     var k = 0; while (k < 100 && q[k + 1] <= avgPw) k++;
     var top = Math.min(99, Math.max(1, 100 - k));
     return { top: top, label: top <= 50 ? "상위 " + top + "%" : "하위 " + Math.max(1, 100 - top) + "%" };
-  }
-  function estLobbyTier(avgPw, avgBot4, avgStd, M) {
-    M = M || POWER;
-    var tm = M && M.lobby && M.lobby.tier;
-    if (!tm || !tm.w || tm.w.length < 6 || avgPw == null || avgBot4 == null) return null;
-    var za = (avgPw - 100) / 40, zb = (avgBot4 - 70) / 40, zs = ((avgStd != null ? avgStd : 30) - 30) / 20;
-    var w = tm.w;
-    var v = w[0] * za + w[1] * zb + w[2] * zs + w[3] * za * za + w[4] * zb * zb + w[5];
-    var lo = tm.lo != null ? tm.lo : 0, hi = tm.hi != null ? tm.hi : 9;
-    v = Math.max(lo, Math.min(hi, v));
-    var f = Math.floor(v), frac = v - f;
-    var lbl = frac < 0.25 ? LOB_TIER_SHORT[f] : frac > 0.75 ? LOB_TIER_SHORT[Math.min(9, f + 1)] : LOB_TIER_SHORT[f] + "~" + LOB_TIER_SHORT[Math.min(9, f + 1)];
-    return { val: v, label: lbl };
   }
   // v3.15.0: 판 내 로비 8명 보드로 로비 평균·바닥(하위 4명)·Plackett-Luce 로비 상대 예상 등수 계산 (티어 편향 제거)
   function lobbyPowerStats(m, mePuuid, setNum) {
@@ -161,7 +147,7 @@
       }
       relPred = rp;
     }
-    var out = { _ck: ck, avg: avg, bot4: bot4, top4: top4, std: std, me: me, diff: me ? me.power - avg : null, relPred: relPred, pct: lobbyPctInfo(avg, M), est: estLobbyTier(avg, bot4, std, M) };
+    var out = { _ck: ck, avg: avg, bot4: bot4, top4: top4, std: std, me: me, diff: me ? me.power - avg : null, relPred: relPred, pct: lobbyPctInfo(avg, M) };
     m._lbPw = out;
     return out;
   }
@@ -481,7 +467,7 @@
       if (lbs) {
         var lsum = el("div", "lb-sum");
         var bits = ["로비 평균 <b>" + Math.round(lbs.avg) + "</b>", "상위 4명 " + Math.round(lbs.top4), "바닥(하위 4명) " + Math.round(lbs.bot4)];
-        if (lbs.pct) bits.push("로비 " + lbs.pct.label);
+        if (lbs.pct) bits.push("판 밸류 " + lbs.pct.label);
         if (lbs.diff != null) bits.push("내 보드 <b class='" + (lbs.diff >= 4 ? "good" : lbs.diff <= -4 ? "bad" : "") + "'>" + (lbs.diff >= 0 ? "+" : "") + Math.round(lbs.diff) + "</b>");
         if (lbs.relPred != null) bits.push("로비 예상 <b>" + lbs.relPred.toFixed(1) + "등</b>");
         lsum.innerHTML = bits.map(function (x) { return "<span>" + x + "</span>"; }).join("");

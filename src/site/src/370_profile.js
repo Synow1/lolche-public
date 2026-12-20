@@ -115,15 +115,50 @@
         lobby_label: lobbyLabel(lob.map(function (p) { return lg[p.puuid]; }).filter(Boolean)), summary: { level: me.level, units: conv(me.units), traits: me.traits, time_eliminated: me.timeEliminated, gold_left: me.goldLeft, last_round: me.lastRound }, _lobby: lob };
     }).filter(Boolean);
   }
+  var LOB_APEX = { MASTER: 28, GRANDMASTER: 32, CHALLENGER: 36 };
+  function lobbyTierStep(tier, rank) {
+    if (!tier || tier === "UNRANKED") return null;
+    if (LOB_APEX[tier] != null) return LOB_APEX[tier];
+    var dn = dakNum(tier, rank, 0);
+    return dn != null ? Math.floor(dn / 100) : null;
+  }
+  function lobbyTierText(step) {
+    if (step == null || !isFinite(step)) return "";
+    var avg = Math.max(0, Math.min(36, Math.round(step)));
+    if (avg >= 34) return "챌린저";
+    if (avg >= 30) return "그랜드마스터";
+    if (avg >= 28) return "마스터";
+    var b = TIER_BANDS[Math.floor(avg / 4)];
+    return b ? TIER_KO[b[1]] + " " + (4 - avg % 4) : "";
+  }
+  function lobbyRatingStep(txt) {
+    if (!txt) return null;
+    var s = String(txt).trim();
+    var mEn = s.match(/^(IRON|BRONZE|SILVER|GOLD|PLATINUM|EMERALD|DIAMOND|MASTER|GRANDMASTER|CHALLENGER)(?:\s+(IV|III|II|I)\b)?/i);
+    if (mEn) return lobbyTierStep(mEn[1].toUpperCase(), (mEn[2] || "I").toUpperCase());
+    var koMap = { "아이언": "IRON", "브론즈": "BRONZE", "실버": "SILVER", "골드": "GOLD", "플래티넘": "PLATINUM", "에메랄드": "EMERALD", "다이아몬드": "DIAMOND", "다이아": "DIAMOND", "마스터": "MASTER", "그랜드마스터": "GRANDMASTER", "그마": "GRANDMASTER", "챌린저": "CHALLENGER" };
+    var mKo = s.match(/(아이언|브론즈|실버|골드|플래티넘|에메랄드|다이아몬드|다이아|마스터|그랜드마스터|그마|챌린저)(?:\s*([1-4]))?/);
+    if (mKo) return lobbyTierStep(koMap[mKo[1]], mKo[2] ? ROMAN[+mKo[2]] : "I");
+    return null;
+  }
+  function matchLobbyStep(m) {
+    if (!m) return null;
+    if (m._lobby && m._lobby.length) {
+      var sum = 0, cnt = 0;
+      m._lobby.forEach(function (p) {
+        var st = lobbyRatingStep(p && p.rating);
+        if (st != null) { sum += st; cnt++; }
+      });
+      if (cnt) return sum / cnt;
+    }
+    return lobbyRatingStep(m.lobby_label || m.avg_rating);
+  }
   function lobbyLabel(ls) {  // 로비 평균 티어 (LP 없이 티어·단계만). 단계마다 1칸, 마스터·그마·챌은 티어 한 칸(4)씩
-    ls = ls.filter(function (l) { return l.tier && l.tier !== "UNRANKED"; });
-    if (!ls.length) return "";
-    var APEX = { MASTER: 28, GRANDMASTER: 32, CHALLENGER: 36 };
-    var avg = Math.round(ls.reduce(function (a, l) { return a + (APEX[l.tier] != null ? APEX[l.tier] : Math.floor(dakNum(l.tier, l.rank, 0) / 100)); }, 0) / ls.length);
-    if (avg >= 34) return "로비 평균 챌린저";
-    if (avg >= 30) return "로비 평균 그랜드마스터";
-    if (avg >= 28) return "로비 평균 마스터";
-    return "로비 평균 " + TIER_KO[TIER_BANDS[Math.floor(avg / 4)][1]] + " " + (4 - avg % 4);
+    var steps = (ls || []).map(function (l) { return lobbyTierStep(l && l.tier, l && l.rank); }).filter(function (v) { return v != null; });
+    if (!steps.length) return "";
+    var avg = steps.reduce(function (a, v) { return a + v; }, 0) / steps.length;
+    var txt = lobbyTierText(avg);
+    return txt ? "로비 평균 " + txt : "";
   }
   function dakHist(seasons) {  // 롤체지지 시즌 기록 (최종 티어만, LP·판수 없음)
     var h = {};
@@ -619,12 +654,14 @@
         // 많이 한 덱 · 캐리 + 심층 리포트 (로비 보정 덱파워 대비 실제 등수 진단 + 모스트 챔피언·아이템·시너지 + 판별 검색 메타)
         var dk = {}, ca = {}, uStat = {}, iStat = {}, tStat = {};
         var pwN = 0, pwAct = 0, pwPred = 0, pwSum = 0;
-        var lobN = 0, lobAct = 0, lobRelPred = 0, lobMyPw = 0, lobAvgPw = 0, lobBot4 = 0, lobStd = 0, lobSet = null;
+        var lobN = 0, lobAct = 0, lobRelPred = 0, lobMyPw = 0, lobAvgPw = 0, lobBot4 = 0, lobStd = 0, lobSet = null, lobRealSum = 0, lobRealN = 0;
         var hbBotGoldN = 0, hbBotRich = 0, hbT4Lv = 0, hbT4N = 0, hbB4Lv = 0, hbB4N = 0, hbUtilN = 0, hbNoWound = 0, hbNoPen = 0;
         var matchMeta = [];
         list.forEach(function (m) {
           var mSet = detectMatchSet(m), old = !isGuideSet(mSet), board = mtBoard(m.summary.units, mSet), r = deckOfBoard(board, m.summary.traits, old, mSet);
           var syn = synOfMatch(m.summary.traits, board, mSet);
+          var mLobSt = matchLobbyStep(m);
+          if (mLobSt != null) { lobRealSum += mLobSt; lobRealN++; }
           if (m.summary && m.summary.level) {
             if (m.placement <= 4) { hbT4Lv += m.summary.level; hbT4N++; }
             else { hbB4Lv += m.summary.level; hbB4N++; }
@@ -712,7 +749,7 @@
           rep.appendChild(el("h4", null, "전적 심층 리포트"));
           if (lobN >= 3) {
             // v3.15.0: 판별 실제 로비 8명 기준 Plackett-Luce 상대 예상 등수로 저티어·물로비 착시 제거
-            var aAct = lobAct / lobN, aPred = lobRelPred / lobN, aPw = lobMyPw / lobN, aLob = lobAvgPw / lobN, aBot = lobBot4 / lobN, aStd = lobStd / lobN;
+            var aAct = lobAct / lobN, aPred = lobRelPred / lobN, aPw = lobMyPw / lobN, aLob = lobAvgPw / lobN, aBot = lobBot4 / lobN;
             var lobDiff = aPw - aLob, luck = aPred - aAct;
             rep.appendChild(kvBox([
               ["내 덱파워", String(Math.round(aPw)), lobDiff >= 4 ? "good" : lobDiff <= -4 ? "bad" : ""],
@@ -720,17 +757,14 @@
               ["실제 등수", aAct.toFixed(2), aAct <= 4 ? "good" : aAct >= 5 ? "bad" : ""],
               ["운영 지수", (luck >= 0 ? "+" : "") + luck.toFixed(2), luck >= 0.2 ? "good" : luck <= -0.2 ? "bad" : ""]
             ]));
-            var lM = typeof pwModel === "function" ? pwModel(lobSet) : POWER;
-            var lPct = typeof lobbyPctInfo === "function" ? lobbyPctInfo(aLob, lM) : null;
-            var lEst = lobN >= 5 && typeof estLobbyTier === "function" ? estLobbyTier(aLob, aBot, aStd, lM) : null;
+            var realTierTxt = lobRealN ? lobbyTierText(lobRealSum / lobRealN) : "";
             var lbar = el("div", "rk-lobbar");
             var lbItems = [
-              "로비 평균 <b>" + Math.round(aLob) + "</b>",
+              "로비 덱파워 <b>" + Math.round(aLob) + "</b>",
               "로비 대비 <b class='" + (lobDiff >= 4 ? "good" : lobDiff <= -4 ? "bad" : "") + "'>" + (lobDiff >= 0 ? "+" : "") + Math.round(lobDiff) + "</b>",
               "바닥(하위 4명) <b>" + Math.round(aBot) + "</b>"
             ];
-            if (lEst) lbItems.push("추정 로비 <b class='rk-ltier'>" + lEst.label + "</b>");
-            else if (lPct) lbItems.push("로비 수준 <b>" + lPct.label + "</b>");
+            if (realTierTxt) lbItems.push("실제 로비 평균 <b class='rk-ltier'>" + realTierTxt + "</b>");
             lbar.innerHTML = lbItems.map(function (x) { return "<span>" + x + "</span>"; }).join("");
             rep.appendChild(lbar);
             var bTxt = lobDiff >= 4 ? "로비 평균(" + Math.round(aLob) + ")보다 +" + Math.round(lobDiff) + " 센 보드를 만들었고"

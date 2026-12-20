@@ -695,29 +695,6 @@ def main():
             "q": [round(float(x), 1) for x in np.percentile(la, list(range(0, 101)))],
             "mu": round(float(la.mean()), 1), "sd": round(float(la.std()), 1), "byT": by_t,
         }
-        # 다이아+(lt>=5.5) 200판 이상 & 30판 이상 티어 5개 이상일 때만 티어 추정 회귀 활성화 (시즌 초 고티어 외삽 방지)
-        valid_t = [t for t, v in by_t.items() if v[2] >= 30]
-        hi_n = sum(1 for x in lob_rows if x[0] is not None and x[0] >= 5.5)
-        if len(valid_t) >= 5 and hi_n >= 200:
-            sel = [x for x in lob_rows if x[0] is not None]
-            ya = np.array([x[0] for x in sel])
-            za = (np.array([x[1] for x in sel]) - 100.0) / 40.0
-            zb = (np.array([x[2] for x in sel]) - 70.0) / 40.0
-            zs = (np.array([x[3] for x in sel]) - 30.0) / 20.0
-            X = np.column_stack([za, zb, zs, za * za, zb * zb, np.ones(len(sel))])
-            # Ridge 정규화 (상수항 제외)로 2차항 폭주 방지
-            reg = np.diag([1.0, 1.0, 1.0, 4.0, 4.0, 0.0])
-            beta = np.linalg.solve(X.T @ X + reg, X.T @ ya)
-            pr = np.clip(X @ beta, 0.0, 9.0)
-            r_fit = float(np.corrcoef(pr, ya)[0, 1]) if len(ya) > 2 else 0.0
-            if r_fit >= 0.55:
-                lobby_out["tier"] = {
-                    "w": [round(float(v), 4) for v in beta],
-                    "r": round(r_fit, 3),
-                    "lo": int(min(int(t) for t in valid_t)),
-                    "hi": int(max(int(t) for t in valid_t)),
-                }
-                print(f"로비 티어 추정기 활성화: 티어 {len(valid_t)}개 (고티어 {hi_n}판), 단일판 r={r_fit:.3f}")
 
     w_out = {k: round(float(w[i]), 4) for i, k in enumerate(keys) if abs(w[i]) >= 0.002}
     # 7코스트가 있는 세트에서 7코 3성 표본이 0~1판이라도 5코 3성 이상 가중치를 보장
