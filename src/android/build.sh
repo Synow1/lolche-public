@@ -26,8 +26,9 @@ done
 [ "${SKIP_APK:-0}" = "1" ] && [ "$MODE" != "apk" ] && MODE="fast"
 
 # 버전: site/version.json의 version (기능이 바뀔 때 올린다). 버전 코드는 빌드 시각이라 항상 커진다.
-VERSION_CODE="$(date +%y%m%d%H)"
-WEB_STAMP="$(date +%Y%m%d%H%M)"      # 페이지·데이터 버전 (자동 업데이트가 비교)
+# 빌드 번호는 항상 한국 시각 (UTC 컨테이너에서 찍으면 번호가 뒤로 가서 앱이 새 버전으로 안 봄)
+VERSION_CODE="$(TZ=Asia/Seoul date +%y%m%d%H)"
+WEB_STAMP="$(TZ=Asia/Seoul date +%Y%m%d%H%M)"      # 페이지·데이터 버전 (자동 업데이트가 비교)
 NATIVE="$(cat "$APP/NATIVE")"         # 앱 코드 버전: Java·매니페스트를 바꾸면 1 올린다 (자동 업데이트가 APK 설치를 띄움)
 python3 "$ROOT/scripts/build_page.py"  # site/src 조각 -> site/tft-guide.html
 python3 "$ROOT/scripts/data_changes.py"  # 지난번 올린 것과 비교한 탭별 바뀐 점 -> site/changes.json (앱이 업데이트 뒤 한 번 띄움)
@@ -127,7 +128,7 @@ if [ "$BUILD_APK" = "1" ]; then
   mkdir -p "$WORK/gen/com/synow/lolche"
   cat > "$WORK/gen/com/synow/lolche/BuildInfo.java" <<EOF
 package com.synow.lolche;
-final class BuildInfo { static final String VERSION = "$VERSION_NAME"; static final String BUILT = "$(date +%m/%d\ %H:%M)"; static final String WEB = "$WEB_STAMP"; static final String ASSETS = "$ASSETS_HASH"; static final int NATIVE = $NATIVE; private BuildInfo() {} }
+final class BuildInfo { static final String VERSION = "$VERSION_NAME"; static final String BUILT = "$(TZ=Asia/Seoul date +%m/%d\ %H:%M)"; static final String WEB = "$WEB_STAMP"; static final String ASSETS = "$ASSETS_HASH"; static final int NATIVE = $NATIVE; private BuildInfo() {} }
 EOF
   javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -nowarn -Xlint:-options \
     -d "$WORK/classes" $(find "$APP/src" "$WORK/gen" -name '*.java')

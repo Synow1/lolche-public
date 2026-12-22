@@ -45,6 +45,10 @@ nv, ov = ver_tuple(new_m.get("version")), ver_tuple(old_m.get("version"))
 if ov and nv < ov:
     sys.stderr.write(f"오류: 공개 레포 버전(v{old_m.get('version')})이 현재 빌드(v{new_m.get('version')})보다 높습니다. 먼저 git pull --ff-only origin main 후 다시 빌드하세요.\n")
     sys.exit(1)
+nw, ow = str(new_m.get("web") or ""), str(old_m.get("web") or "")
+if ow and nw < ow:
+    sys.stderr.write(f"오류: 빌드 번호({nw})가 공개된 번호({ow})보다 작아 앱이 받지 않습니다. 빌드 시각(한국 시각)을 확인하고 다시 빌드하세요.\n")
+    sys.exit(1)
 need_apk = 1 if (not old_m or new_m.get("native") != old_m.get("native")) else 0
 need_assets = 1 if (not old_m or new_m.get("assets") != old_m.get("assets")) else 0
 print(f"NEED_APK={need_apk}")
