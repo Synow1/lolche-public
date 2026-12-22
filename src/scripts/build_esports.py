@@ -55,6 +55,7 @@ APAC_SET, APAC = _apac_info()
 APAC_EVENTS = [  # (주소, 대회 종류, 이벤트 이름)
     ("tpc1", "tpc", "TPC 1"), ("tpc2", "tpc", "TPC 2"), ("tpc3", "tpc", "TPC 3"),
     ("tactician-s-trials-1", "trials", "시험 1"), ("tactician-s-trials-2", "trials", "시험 2"),
+    ("tactician-s-trials-3", "trials", "시험 3"),
     ("regional-finals-playins", "finals", "플레이인"), ("regional-finals-w1", "finals", "1주차"),
     ("regional-finals", "finals", "2주차 · 그랜드 파이널"),
 ]
