@@ -85,12 +85,12 @@ if (EXPORT_MODE) document.body.classList.add('export-mode');
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER'];
 const TIER_KO = {
   IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드',
-  PLATINUM: '플레티넘', EMERALD: '에메랄드', DIAMOND: '다이아',
+  PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아',
   MASTER: '마스터', GRANDMASTER: '그마', CHALLENGER: '챌린저',
 };
 const TIER_AXIS = {
   IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드',
-  PLATINUM: '플레티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터+',
+  PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터+',
 };
 const TIER_COL = {
   IRON: '#6B727E', BRONZE: '#B3784F', SILVER: '#90A1B5', GOLD: '#D1A544',
@@ -102,6 +102,8 @@ const WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
 const FONT_FAM = "'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
 
 function hexToRgb(h) {
+  // 승급 색 전환은 앞 전환의 결과(rgb 글)에서 이어질 수 있다. 못 읽으면 막대가 검정에서 시작한다.
+  if (h.startsWith('rgb')) return h.match(/\d+/g).slice(0, 3).map(Number);
   const n = parseInt(h.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }

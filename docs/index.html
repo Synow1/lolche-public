@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612221737">
+<meta name="lolche-web" content="202612221031">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -3849,12 +3849,12 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
         <input id="mt-q" type="search" placeholder="챔피언 검색" autocomplete="off" aria-label="챔피언으로 덱 찾기">
         <select id="mt-basis" aria-label="통계 기준">
           <option value="overall">전체 티어</option>
-          <option value="all">플레+</option>
+          <option value="all">플래+</option>
           <option value="emer" selected>에메+</option>
           <option value="dia">다이아</option>
           <option value="top">마스터+</option>
           <option value="gmc">그마·챌</option>
-          <option value="low">플레 미만</option>
+          <option value="low">플래 미만</option>
         </select>
       </div>
     </div>
@@ -4081,7 +4081,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     <div class="pt-usug" id="pt-usug"></div>
     <div class="pt-uchips" id="pt-uchips"></div>
   </div>
-  <div class="mt-chips" id="pt-basis" role="group" aria-label="통계 기준"><button type="button" data-b="emer">에메+</button><button type="button" data-b="all">플레+</button><button type="button" data-b="low">플레 미만</button><button type="button" data-b="top">마스터+</button></div>
+  <div class="mt-chips" id="pt-basis" role="group" aria-label="통계 기준"><button type="button" data-b="emer">에메+</button><button type="button" data-b="all">플래+</button><button type="button" data-b="low">플래 미만</button><button type="button" data-b="top">마스터+</button></div>
   <div id="pt-out"><p class="empty">불러오는 중</p></div>
 </section>
 
@@ -4156,8 +4156,8 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
         <input id="it-q" type="search" placeholder="템·챔피언 검색" autocomplete="off" aria-label="템이나 챔피언으로 찾기">
         <select id="it-rank" aria-label="티어">
           <option value="emer" selected>에메+</option>
-          <option value="all">플레+</option>
-          <option value="low">플레 미만</option>
+          <option value="all">플래+</option>
+          <option value="low">플래 미만</option>
           <option value="dia">다이아+</option>
           <option value="top">마스터+</option>
         </select>
@@ -5051,7 +5051,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     return "02" + cs.join("") + SET_ID;
   }
 
-  // 2026-11-07 기본 기준을 플레+에서 에메+로 바꿨다. 예전 기본값으로 저장된 선택은 한 번만 에메+로 옮긴다
+  // 2026-11-07 기본 기준을 플래+에서 에메+로 바꿨다. 예전 기본값으로 저장된 선택은 한 번만 에메+로 옮긴다
   try {
     if (!localStorage.getItem("tft-guide-basis-emer")) {
       [["tft-guide-meta", "b"], ["tft-guide-items", "r"], ["tft-guide-parts", "b"]].forEach(function (x) {
@@ -5062,7 +5062,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
   } catch (e) {}
   /* ---- 메타 덱: MetaTFT 덱 묶음(site/meta.json) 기준 통합 목록 + 롤체지지 가이드(site/guides.json) 연결 ---- */
   var META = null, GUIDES = null, META_GRP = null, mtFilter = "all", MT_KEY = "tft-guide-meta";
-  var BASIS_LABEL = { overall: "전체 티어", all: "플레+", emer: "에메+", dia: "다이아", top: "마스터+", gmc: "그마·챌", low: "플레 미만" };
+  var BASIS_LABEL = { overall: "전체 티어", all: "플래+", emer: "에메+", dia: "다이아", top: "마스터+", gmc: "그마·챌", low: "플래 미만" };
   var mtSort = "avg";
   var STYLE_ORDER = { chromatic: 0, gold: 1, silver: 2, bronze: 3, unique: 4 };
   // 19시즌 해금 챔피언 (2026-11-21 사용자: "덱에 해금 챔 있으면 자물쇠 표시, 누르면 해금 조건도 챔 정보에"). 해금 조건은 s19.json units[].unl
@@ -7434,7 +7434,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       rk.appendChild(kv2);
       var stLo = basisSt(d, "low") || basisSt(d, "all"), stHi = basisSt(d, "top") || basisSt(d, "dia");
       if (stLo && stHi && stLo !== stHi) {
-        var gap = stHi[0] - stLo[0], loName = basisSt(d, "low") ? "저티어" : "플레+", hiName = basisSt(d, "top") ? "마스터+" : "다이아";
+        var gap = stHi[0] - stLo[0], loName = basisSt(d, "low") ? "저티어" : "플래+", hiName = basisSt(d, "top") ? "마스터+" : "다이아";
         var gCls = gap <= -0.25 ? "good" : gap >= 0.25 ? "warn" : "flat";
         var gTxt = gap <= -0.25 ? hiName + "에서 " + Math.abs(gap).toFixed(2) + "등 더 강해요 · 숙련할수록 고점이 커지는 덱이에요"
           : gap >= 0.25 ? loName + "에서 " + gap.toFixed(2) + "등 더 강해요 · 입문은 쉽지만 상위 티어에선 템포·배치 보완이 필요해요"
@@ -7506,7 +7506,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
   }
   /* ---- 아이템 티어표: site/items.json (scripts/build_items.py) ---- */
   var ITEMS = null, IT_KEY = "tft-guide-items", itGrp = "조합템";
-  var RANK_LABEL = { emer: "에메+", all: "플레+", low: "플레 미만", dia: "다이아+", top: "마스터+" };
+  var RANK_LABEL = { emer: "에메+", all: "플래+", low: "플래 미만", dia: "다이아+", top: "마스터+" };
   function itCls(v, base, lowGood) { return v == null ? "" : lowGood ? (v <= base - 0.1 ? "good" : v >= base + 0.1 ? "bad" : "") : ""; }
   function itRefreshUnit(force) {
     if (!LIVE || !DB || current !== "items" || document.hidden) return;
@@ -9366,7 +9366,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     }
     render();
   }
-  // 기본 기준은 에메+. 에메+ 표본에 없는 상징은 플레+ 숫자로 (2026-12-05: 플레+에만 있는 상징 하나 때문에 정렬이 null[1]로 멈춰 페이지 오류)
+  // 기본 기준은 에메+. 에메+ 표본에 없는 상징은 플래+ 숫자로 (2026-12-05: 플래+에만 있는 상징 하나 때문에 정렬이 null[1]로 멈춰 페이지 오류)
   function embStat(n, g) { var t0 = ITEMS && ITEMS.tiers[g] && ITEMS.tiers[g].items[n]; if (g === "all" && ITEMS && ITEMS.tiers.emer) { var te = ITEMS.tiers.emer.items[n]; if (te) return te; } return t0 || null; }
   function embBad(n) { var a = embStat(n, "all"); return a && (a[4] === "D" || a[1] >= 4.5); }
   document.getElementById("mt-emb").addEventListener("click", function () { goTab("emb"); });
@@ -9432,7 +9432,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       var t = el("div"); t.appendChild(el("h3", null, n));
       var a = embStat(n, "all"), lo = embStat(n, "low"), p = el("p");
       p.appendChild(document.createTextNode(ITEMS && ITEMS.pbe ? "단 판 평균 " : "단 판 평균 에메+ ")); p.appendChild(el("b", null, a[1].toFixed(2)));
-      if (lo && !(ITEMS && ITEMS.pbe)) { p.appendChild(document.createTextNode(" · 플레 미만 ")); p.appendChild(el("b", null, lo[1].toFixed(2))); }
+      if (lo && !(ITEMS && ITEMS.pbe)) { p.appendChild(document.createTextNode(" · 플래 미만 ")); p.appendChild(el("b", null, lo[1].toFixed(2))); }
       p.appendChild(document.createTextNode(" · " + a[4] + "등급"));
       t.appendChild(p); h.appendChild(t);
       if (ic && ic.recipe && ic.recipe.length) {
@@ -9787,7 +9787,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
 
   /* ---- 랭킹·전적 검색: 앱에서는 MetaTFT 실시간, claude.ai에서는 rank.json 스냅샷 ---- */
   var MT = "https://api.metatft.com/";
-  var TIER_KO = { IRON: "아이언", BRONZE: "브론즈", SILVER: "실버", GOLD: "골드", PLATINUM: "플레티넘", EMERALD: "에메랄드", DIAMOND: "다이아", MASTER: "마스터", GRANDMASTER: "그마", CHALLENGER: "챌린저" };
+  var TIER_KO = { IRON: "아이언", BRONZE: "브론즈", SILVER: "실버", GOLD: "골드", PLATINUM: "플래티넘", EMERALD: "에메랄드", DIAMOND: "다이아", MASTER: "마스터", GRANDMASTER: "그마", CHALLENGER: "챌린저" };
   var TIER_COLOR = { IRON: "#7b6f6a", BRONZE: "#a8724c", SILVER: "#9aa6b2", GOLD: "#d9a63a", PLATINUM: "#3fa7a0", EMERALD: "#2f9e5b", DIAMOND: "#5b8fe0", MASTER: "#b05ed3", GRANDMASTER: "#d1495b", CHALLENGER: "#e7b84a" };
   var TIER_BANDS = [[0, "IRON"], [400, "BRONZE"], [800, "SILVER"], [1200, "GOLD"], [1600, "PLATINUM"], [2000, "EMERALD"], [2400, "DIAMOND"], [2800, "MASTER"]];
   var DIV = { I: 1, II: 2, III: 3, IV: 4 };
@@ -10137,7 +10137,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
         });
         // 사이에 LP 기록이 없는 판: 이 사람의 등수별 평균 LP 변화로 채우고, 뒤 기록과 맞으면 '추정'으로 쓴다
         // (마스터 이상은 0LP 아래로 안 내려감: 10LP에서 5등이면 0LP로 갔다가 다음 판에서 다시 오름)
-        var byP = {}, DEF = [0, 47, 33, 20, 10, -10, -22, -35, -50];  // 등수별 LP 변화 (롤체지지 실제 2,742판, 플레+ 중앙값. guide/kb/rules.md 'LP 규칙')
+        var byP = {}, DEF = [0, 47, 33, 20, 10, -10, -22, -35, -50];  // 등수별 LP 변화 (롤체지지 실제 2,742판, 플래+ 중앙값. guide/kb/rules.md 'LP 규칙')
         // 마스터 바닥(0LP)에 걸린 판은 실제로 더 깎였을 판이라 중앙값에서 뺀다 (넣으면 하위 등수 손실이 작게 잡힌다)
         ranked.forEach(function (m) { var o = out[m.riot_match_id]; if (o.diff != null && !(o.after === 2800 && o.diff < 0)) (byP[m.placement] = byP[m.placement] || []).push(o.diff); });
         function guess(pl) { var a = (byP[pl] || []).slice().sort(function (x, y) { return x - y; }); return a.length >= 2 ? a[Math.floor(a.length / 2)] : a.length ? Math.round((a[0] + DEF[pl]) / 2) : DEF[pl]; }
@@ -11194,8 +11194,8 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var s = String(txt).trim();
     var mEn = s.match(/^(IRON|BRONZE|SILVER|GOLD|PLATINUM|EMERALD|DIAMOND|MASTER|GRANDMASTER|CHALLENGER)(?:\s+(IV|III|II|I)\b)?/i);
     if (mEn) return lobbyTierStep(mEn[1].toUpperCase(), (mEn[2] || "I").toUpperCase());
-    var koMap = { "아이언": "IRON", "브론즈": "BRONZE", "실버": "SILVER", "골드": "GOLD", "플레티넘": "PLATINUM", "플래티넘": "PLATINUM", "플레": "PLATINUM", "에메랄드": "EMERALD", "다이아몬드": "DIAMOND", "다이아": "DIAMOND", "마스터": "MASTER", "그랜드마스터": "GRANDMASTER", "그마": "GRANDMASTER", "챌린저": "CHALLENGER" };
-    var mKo = s.match(/(아이언|브론즈|실버|골드|플레티넘|플래티넘|플레|에메랄드|다이아몬드|다이아|그랜드마스터|그마|마스터|챌린저)(?:\s*([1-4]))?/);
+    var koMap = { "아이언": "IRON", "브론즈": "BRONZE", "실버": "SILVER", "골드": "GOLD", "플래티넘": "PLATINUM", "플래": "PLATINUM", "플레티넘": "PLATINUM", "플레": "PLATINUM", "에메랄드": "EMERALD", "다이아몬드": "DIAMOND", "다이아": "DIAMOND", "마스터": "MASTER", "그랜드마스터": "GRANDMASTER", "그마": "GRANDMASTER", "챌린저": "CHALLENGER" };
+    var mKo = s.match(/(아이언|브론즈|실버|골드|플래티넘|플래|플레티넘|플레|에메랄드|다이아몬드|다이아|그랜드마스터|그마|마스터|챌린저)(?:\s*([1-4]))?/);
     if (mKo) return lobbyTierStep(koMap[mKo[1]], mKo[2] ? ROMAN[+mKo[2]] : "I");
     return null;
   }

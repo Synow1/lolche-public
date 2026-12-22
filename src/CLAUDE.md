@@ -55,12 +55,12 @@ python3 scripts/my_games.py          # MetaTFT에서 Synow#KR1 새 판 받기 ->
 - 내 기록 탭은 없앴다 (v1.15.0). `my_games.py`·`data/me/`는 채팅으로 "이번 판 봐줘" 할 때 분석용으로만 쓴다 (페이지 게시 없음).
 
 ## 데이터 갱신 (패치마다)
-- **기본 통계 기준은 에메+** (2026-11-07 사용자: "기본값은 플레+ 말고 에메+로, 전체적으로"). `tft_data.RANKS`(원문·유닛·시너지·아이템), 페이지 기본값(덱·아이템·재료 탭), 상징 탭이 에메+. 플레+는 고를 수 있는 기준으로만 남긴다. 덱 기준별 키는 그대로(`all` = 플레+, `emer` = 에메+).
+- **기본 통계 기준은 에메+** (2026-11-07 사용자: "기본값은 플래+ 말고 에메+로, 전체적으로"). `tft_data.RANKS`(원문·유닛·시너지·아이템), 페이지 기본값(덱·아이템·재료 탭), 상징 탭이 에메+. 플래+는 고를 수 있는 기준으로만 남긴다. 덱 기준별 키는 그대로(`all` = 플래+, `emer` = 에메+).
 ```sh
 python3 scripts/tft_data.py all     # MetaTFT -> guide/data/01~06
 python3 scripts/tft_detail.py       # 상세 -> guide/data/10~14 (시너지·유닛·아이템·증강 원문, 시너지 단계별 통계)
 python3 scripts/build_guides.py     # 추천 덱 -> site/guides.json (롤체지지 가이드 덱: 자리·식물·템·추천 증강·완성 시너지·레벨별 보드 4~10렙·레벨업 추천 라운드, MetaTFT 덱과 짝)
-python3 scripts/build_meta.py       # 메타 덱 탭 -> site/meta.json (덱별 최종 보드·자리·캐리 템·레벨업 타이밍·티어별 평균·난이도·추천 증강 프리즘/골드/실버 3개씩[MetaTFT 프로 가이드 comp_augment_tiers, 없으면 시너지 증강]·레벨별 필드 lvb·덱별 상징 성적 emb[상징 → 덱 탭]·기준별 st[평균,순방,승률,판수]와 tiers: all 플레+/emer 에메+/dia/top 마스터+/gmc 그마·챌/low 플레 미만, MetaTFT comps_stats를 permit_filter_adjustment=false로 따로 받음 — true면 그마·챌 표본이 작을 때 마스터까지 몰래 넓힘)
+python3 scripts/build_meta.py       # 메타 덱 탭 -> site/meta.json (덱별 최종 보드·자리·캐리 템·레벨업 타이밍·티어별 평균·난이도·추천 증강 프리즘/골드/실버 3개씩[MetaTFT 프로 가이드 comp_augment_tiers, 없으면 시너지 증강]·레벨별 필드 lvb·덱별 상징 성적 emb[상징 → 덱 탭]·기준별 st[평균,순방,승률,판수]와 tiers: all 플래+/emer 에메+/dia/top 마스터+/gmc 그마·챌/low 플래 미만, MetaTFT comps_stats를 permit_filter_adjustment=false로 따로 받음 — true면 그마·챌 표본이 작을 때 마스터까지 몰래 넓힘)
 python3 scripts/build_db.py         # 검색 탭 DB -> site/db.json (유닛별 템·템 조합·성급·같이 쓰는 유닛·상성, tactics.tools 다이아+)
 python3 scripts/build_items.py      # 아이템 티어표 -> site/items.json (티어별 템 등수·등급[MetaTFT 공식], 템별 챔피언 성적[tactics.tools 다이아+]. build_db.py 다음에)
 python3 scripts/fetch_icons.py      # 아이콘 -> site/icons (db.json에 나오는 템 아이콘까지)
@@ -88,7 +88,7 @@ python3 scripts/snap_rank.py        # 한국 1~1000위 매일 스냅샷 -> data/
 - **`guide/kb/set19_prep.md`부터 읽는다.** 세트 번호는 `scripts/setinfo.py` 한 곳(MetaTFT 패치 앞자리)이고 대부분 저절로 바뀐다. 사람이 할 것(세트 이름, 새 시즌 공략 글 `data-set="19"`, 대회 일정, 이름 규칙 확인)은 그 문서 목록대로.
 
 ## 덱 통계 갱신 요청 (페이지 덱 탭의 '갱신 요청' 버튼, 또는 사용자가 "덱 갱신")
-- 앱은 '새로고침' 버튼이 MetaTFT comps_stats(플레+·골드↓·플레에메·다이아·마스터+)를 바로 받아 숫자·티어만 바꾼다. **덱 묶음 cluster_id가 바뀌면** (v3.14.5 제미나이 `metaSyncCluster`·`metaDecksFromCD`) `comps_data`까지 받아 덱 목록을 앱에서 다시 만들고, 유닛이 55% 넘게 겹치는 옛 덱의 배치·레벨별 보드·증강·덱파워 ID를 이어받는다. 앱에서는 `junk_cluster`(4~6렙 잡다한 묶음)를 거를 정보가 없어 다음 매일 점검 빌드 전까지는 그런 묶음이 잠깐 보일 수 있다.
+- 앱은 '새로고침' 버튼이 MetaTFT comps_stats(플래+·골드↓·플래에메·다이아·마스터+)를 바로 받아 숫자·티어만 바꾼다. **덱 묶음 cluster_id가 바뀌면** (v3.14.5 제미나이 `metaSyncCluster`·`metaDecksFromCD`) `comps_data`까지 받아 덱 목록을 앱에서 다시 만들고, 유닛이 55% 넘게 겹치는 옛 덱의 배치·레벨별 보드·증강·덱파워 ID를 이어받는다. 앱에서는 `junk_cluster`(4~6렙 잡다한 묶음)를 거를 정보가 없어 다음 매일 점검 빌드 전까지는 그런 묶음이 잠깐 보일 수 있다.
 - **자동 새로고침** (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨"): 앱·웹에서 덱·홈 탭을 열거나 앱으로 돌아올 때(1분마다 확인) 보이는 숫자가 15분보다 오래됐으면 같은 새로고침을 알아서 돈다 (`metaAutoRefresh`, 실패하면 5분 뒤 다시). 기간 기본값은 3일, 예전에 고른 기간은 한 번 비움(`tft-guide-meta-days-v2`).
 - **새 시즌 초기 전체 티어** (`tft_data.EARLY`, `meta.json` `early`): 에메+ 3일 판이 2000판보다 적으면(랭크 초기화 직후) 기본 기준 통계를 랭크 필터 없이 받는다. 페이지는 '에메+' 대신 '전체 티어'로 적고, 앱 새로고침도 같은 기준. 에메+ 판이 쌓이면 다음 점검에서 저절로 에메+로 돌아온다.
 - **세트 전환은 MetaTFT 본섭 `comps_stats`의 `tft_set`이 새 세트일 때만** (`check_patch.live_set_ready`, 2026-12-02 출시일에 패치 번호만 먼저 19.1로 떠서 18시즌 덱으로 바뀔 뻔함). 전환 때 `raw/comps`·`raw/mt_units`·`raw/s19_comps`·`raw/items_*.json` 6시간 캐시를 지우고 돌릴 것.
@@ -150,4 +150,4 @@ python3 scripts/snap_rank.py        # 한국 1~1000위 매일 스냅샷 -> data/
 - `guide/data/11_상세_유닛.md`: 능력치와 스킬 (1/2/3성)
 - `guide/data/12_상세_아이템.md`: 조합식, 기본 능력치, 효과 (유물·찬란한 포함)
 - `guide/data/13_상세_증강.md`: 전체 증강 원문과 티어
-- `guide/data/14_시너지_통계.md`: 시너지 단계별 평균 등수 (플레+/마스터+/그마+/챌)
+- `guide/data/14_시너지_통계.md`: 시너지 단계별 평균 등수 (플래+/마스터+/그마+/챌)

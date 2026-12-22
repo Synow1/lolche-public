@@ -136,8 +136,8 @@
     var s = String(txt).trim();
     var mEn = s.match(/^(IRON|BRONZE|SILVER|GOLD|PLATINUM|EMERALD|DIAMOND|MASTER|GRANDMASTER|CHALLENGER)(?:\s+(IV|III|II|I)\b)?/i);
     if (mEn) return lobbyTierStep(mEn[1].toUpperCase(), (mEn[2] || "I").toUpperCase());
-    var koMap = { "아이언": "IRON", "브론즈": "BRONZE", "실버": "SILVER", "골드": "GOLD", "플레티넘": "PLATINUM", "플래티넘": "PLATINUM", "플레": "PLATINUM", "에메랄드": "EMERALD", "다이아몬드": "DIAMOND", "다이아": "DIAMOND", "마스터": "MASTER", "그랜드마스터": "GRANDMASTER", "그마": "GRANDMASTER", "챌린저": "CHALLENGER" };
-    var mKo = s.match(/(아이언|브론즈|실버|골드|플레티넘|플래티넘|플레|에메랄드|다이아몬드|다이아|그랜드마스터|그마|마스터|챌린저)(?:\s*([1-4]))?/);
+    var koMap = { "아이언": "IRON", "브론즈": "BRONZE", "실버": "SILVER", "골드": "GOLD", "플래티넘": "PLATINUM", "플래": "PLATINUM", "플레티넘": "PLATINUM", "플레": "PLATINUM", "에메랄드": "EMERALD", "다이아몬드": "DIAMOND", "다이아": "DIAMOND", "마스터": "MASTER", "그랜드마스터": "GRANDMASTER", "그마": "GRANDMASTER", "챌린저": "CHALLENGER" };
+    var mKo = s.match(/(아이언|브론즈|실버|골드|플래티넘|플래|플레티넘|플레|에메랄드|다이아몬드|다이아|그랜드마스터|그마|마스터|챌린저)(?:\s*([1-4]))?/);
     if (mKo) return lobbyTierStep(koMap[mKo[1]], mKo[2] ? ROMAN[+mKo[2]] : "I");
     return null;
   }

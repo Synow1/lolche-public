@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "raw"
 OUT = ROOT / "guide" / "data"
 
-RANKS = "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER"  # 기본 기준 에메+ (2026-11-07 사용자: 플레+ 말고 에메+)
+RANKS = "CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER"  # 기본 기준 에메+ (2026-11-07 사용자: 플래+ 말고 에메+)
 API = "https://api-hc.metatft.com"
 EARLY_MIN = 2000  # 에메+ 3일 판이 이보다 적으면 '새 시즌 초기'로 보고 전체 티어 통계를 쓴다
 
@@ -462,7 +462,7 @@ def build_comps(nm, patch):
         lines += [f"### {r[1]} ({r[2]}, 평균 {r[0]:.2f})", f"- 유닛: {r[6]}"]
         lines += [f"- {u}: {b} (평균 {a:.2f})" for u, b, a in r[7]]
         lines.append("")
-    write("04_덱_통계.md", "덱 통계", f"MetaTFT {patch}, 최근 3일, 플레티넘 이상, 판수 3,000 이상. 비중은 전체 보드 대비 비율.", lines)
+    write("04_덱_통계.md", "덱 통계", f"MetaTFT {patch}, 최근 3일, 플래티넘 이상, 판수 3,000 이상. 비중은 전체 보드 대비 비율.", lines)
 
 
 def build_stats(nm, patch):
@@ -479,7 +479,7 @@ def build_stats(nm, patch):
     ui = load("unit_items")["units"]
     for k, v in sorted(ui.items(), key=lambda x: -x[1]["count"]):
         lines.append(f"| {nm.u(k)} | {v['avg']:.2f} | {', '.join(nm.i(i['itemName']) for i in v['items'][:6])} |")
-    write("05_유닛_아이템_통계.md", "유닛 & 아이템 통계", f"MetaTFT {patch}, 최근 3일, 플레티넘 이상.", lines)
+    write("05_유닛_아이템_통계.md", "유닛 & 아이템 통계", f"MetaTFT {patch}, 최근 3일, 플래티넘 이상.", lines)
 
 
 def build():

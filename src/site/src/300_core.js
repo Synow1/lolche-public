@@ -463,7 +463,7 @@
     return "02" + cs.join("") + SET_ID;
   }
 
-  // 2026-11-07 기본 기준을 플레+에서 에메+로 바꿨다. 예전 기본값으로 저장된 선택은 한 번만 에메+로 옮긴다
+  // 2026-11-07 기본 기준을 플래+에서 에메+로 바꿨다. 예전 기본값으로 저장된 선택은 한 번만 에메+로 옮긴다
   try {
     if (!localStorage.getItem("tft-guide-basis-emer")) {
       [["tft-guide-meta", "b"], ["tft-guide-items", "r"], ["tft-guide-parts", "b"]].forEach(function (x) {
@@ -474,7 +474,7 @@
   } catch (e) {}
   /* ---- 메타 덱: MetaTFT 덱 묶음(site/meta.json) 기준 통합 목록 + 롤체지지 가이드(site/guides.json) 연결 ---- */
   var META = null, GUIDES = null, META_GRP = null, mtFilter = "all", MT_KEY = "tft-guide-meta";
-  var BASIS_LABEL = { overall: "전체 티어", all: "플레+", emer: "에메+", dia: "다이아", top: "마스터+", gmc: "그마·챌", low: "플레 미만" };
+  var BASIS_LABEL = { overall: "전체 티어", all: "플래+", emer: "에메+", dia: "다이아", top: "마스터+", gmc: "그마·챌", low: "플래 미만" };
   var mtSort = "avg";
   var STYLE_ORDER = { chromatic: 0, gold: 1, silver: 2, bronze: 3, unique: 4 };
   // 19시즌 해금 챔피언 (2026-11-21 사용자: "덱에 해금 챔 있으면 자물쇠 표시, 누르면 해금 조건도 챔 정보에"). 해금 조건은 s19.json units[].unl

@@ -162,7 +162,7 @@ function renderHtml(p, assets) {
     : `최다 밀집 구간 <b>${esc(p.peak_label)} (${p.peak_pct.toFixed(2)}%)</b>`;
 
   const leftTopLabel = leftRows.length ? leftRows[0].label : '챌린저';
-  const leftEndLabel = leftRows.length ? leftRows[leftRows.length - 1].label : '플레 4';
+  const leftEndLabel = leftRows.length ? leftRows[leftRows.length - 1].label : '플래 4';
   const rightTopLabel = rightRows.length ? rightRows[0].label : '골드 1';
   const rightEndLabel = rightRows.length ? rightRows[rightRows.length - 1].label : '아이언 4';
 
