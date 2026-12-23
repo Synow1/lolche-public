@@ -305,7 +305,9 @@ function fresh(file, key, hours) {
           throw Error('연구실 ' + name + ' 클릭 실패 · ' + hit + ' · ' + e.message.slice(-650) + ' · ' + visible.slice(0,10).join('/'));
         }
       };
-      await press('찬란한');
+      // 첫 렌더 중 버튼이 교체될 수 있어 Locator로 실제 클릭하고 열린 선택기의 그룹을 확인한다.
+      await lab.getByRole('button', {name:'찬란한', exact:true}).first().click({timeout:15000});
+      await lab.locator('.lab-chooser[open] > summary').filter({hasText:'아이템 선택 · 찬란한'}).waitFor({timeout:8000});
       await press('찬란한 아이템', lab.locator('.lab-grid button').first());
       await lab.locator('.lab-grid').waitFor({state:'hidden',timeout:8000});
       // v3.24.0: 통합 템 궁합(2~3템 조합·같이 쓴 시너지) + 인라인 조건 추가(즉시 재계산) + 에메+ 티어 필터
@@ -3196,14 +3198,39 @@ function fresh(file, key, hours) {
       await pg.waitForTimeout(300);
       const tfaSm = await pg.evaluate(() => {
         const b = document.querySelector('#tfa-detail .dk-sm');
-        return b ? { txt: b.innerText.trim(), chips: b.querySelectorAll('.dk-sm-u').length, sw: document.documentElement.scrollWidth } : null;
+        if (!b) return null;
+        const pairs = [...b.querySelectorAll('.dk-sm-r')].map(row =>
+          [...row.querySelectorAll('button.dk-sm-u')].map(btn => btn.dataset.unit));
+        return { txt: b.innerText.trim(), pairs, sw: document.documentElement.scrollWidth };
       });
-      // 2026-12-16: 19.2에 아카데미가 폭스트롯 아리를 내림. 그 덱이 있을 때만 고정 문구를 보고, 없으면 스미치가 든 다른 아카데미 덱에서 카드가 뜨는지 본다
+      // 폭스트롯 아리가 없으면 스미치가 든 다른 아카데미 덱에서 카드를 확인한다.
       const tfaJson = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
-      const hasFox = (tfaJson.comps || []).some(c => c.slug === 'set-19-foxtrot-ahri');
-      if (hasFox) {
-        if (!tfaSm || !tfaSm.txt.includes('비에고') || !tfaSm.txt.includes('루시안') || tfaSm.chips < 3 || tfaSm.sw > 360) {
-          fail('v3.18.3 아카데미 폭스트롯 아리 스미치 해금 루트 이상: ' + JSON.stringify(tfaSm));
+      const fox = (tfaJson.comps || []).find(c => c.slug === 'set-19-foxtrot-ahri');
+      if (fox) {
+        // 1성 아리·레오나 배치에선 니코+루시안 한 쌍만 가능하다. 도감으로 유효한 쌍을 독립 계산한다.
+        const season = JSON.parse(fs.readFileSync(path.join(SITE, 's19.json'), 'utf8'));
+        const units = new Map(season.units.map(u => [u.n, u]));
+        const traits = season.traits.filter(t => !t.uniq && t.steps.length);
+        const core = fox.board.filter(b => !b.plant && !['비에고', '스미치'].includes(b.u));
+        const pool = season.units.filter(u => u.c >= 1 && u.c <= 5 && !u.unl && !fox.board.some(b => b.u === u.n));
+        const pairKey = names => [...names].sort().join('|');
+        const valid = new Set();
+        for (const [i, a] of pool.entries()) {
+          for (const b of pool.slice(i + 1)) {
+            const counts = new Map();
+            for (const piece of [...core, {u: a.n, s: 1}, {u: b.n, s: 1}]) {
+              for (const t of units.get(piece.u).t) {
+                counts.set(t, (counts.get(t) || 0) + (t === 'K/DA' ? piece.s : 1));
+              }
+            }
+            if (traits.filter(t => counts.get(t.n) >= t.steps[0].m).length >= 9) valid.add(pairKey([a.n, b.n]));
+          }
+        }
+        const shown = tfaSm ? tfaSm.pairs.map(pairKey) : [];
+        if (!tfaSm || !tfaSm.txt.includes('비에고 빼고') || !tfaSm.txt.includes('루시안') || tfaSm.sw > 360 ||
+            core.length !== 7 || !valid.size || shown.length !== Math.min(3, valid.size) ||
+            new Set(shown).size !== shown.length || shown.some(key => !valid.has(key))) {
+          fail('v3.18.3 아카데미 폭스트롯 아리 스미치 해금 루트 이상: ' + JSON.stringify({ tfaSm, valid: [...valid] }));
         }
       } else {
         const smSlugs = (tfaJson.comps || []).filter(c => !c.var && (c.board || []).some(b => (b.u || b.name || b[0]) === '스미치')).map(c => c.slug);
