@@ -81,7 +81,7 @@
     var head = DB.pbe
       ? ("19시즌 " + pbeLabel(3) + (g ? " · " + Math.round(g / 1e4).toLocaleString() + "만 판" : ""))
       : ("에메+ · 최근 3일" + (g ? " " + Math.round(g / 1e4).toLocaleString() + "만 판" : ""));
-    t.textContent = msg || (head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""));
+    if (msg) t.textContent = msg; else liveText(t, function () { return head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""); });
   }
   function trRefresh(btn) {
     if (!DB || !LIVE) return;

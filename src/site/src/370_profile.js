@@ -48,7 +48,7 @@
     var x = lp[m.riot_match_id];
     if (x && x.diff != null) { var sp0 = el("span", "lpd " + (x.diff >= 0 ? "up" : "dn") + (x.est ? " est" : ""), (x.est ? "≈" : "") + (x.diff >= 0 ? "+" : "") + x.diff + "LP"); if (x.est) sp0.title = "LP 기록이 없어 추정한 값"; l1.appendChild(sp0); }
     else if (x && String(m.queue_id) === "1100" && (x.before != null || x.after != null)) l1.appendChild(el("span", "lpd na", "LP ?"));
-    l1.appendChild(el("span", null, ago(m.match_timestamp)));
+    l1.appendChild(liveText(el("span"), function () { return ago(m.match_timestamp); }));
     if (x && x.decay) { var dz = el("span", "lpd dn decay", "이후 휴면 −" + x.decay + "LP"); dz.title = "이 판 뒤 게임 없이 줄어든 LP (휴면 감소)"; l1.appendChild(dz); }
     t.appendChild(l1);
     var board = mtBoard(s.units, mSet);
@@ -383,7 +383,7 @@
       top.appendChild(av);
       var who = el("div", "rk-who");
       var h3 = el("h3", null, parts[0]); h3.appendChild(el("small", null, "#" + (parts[1] || ""))); if (!isPbe) h3.appendChild(starBtn(riotId)); who.appendChild(h3);
-      if (d.summoner && d.summoner.last_refreshed) who.appendChild(el("p", "rk-upd", ago(d.summoner.last_refreshed * 1000) + " 업데이트"));
+      if (d.summoner && d.summoner.last_refreshed) who.appendChild(liveText(el("p", "rk-upd"), function () { return ago(d.summoner.last_refreshed * 1000) + " 업데이트"; }));
       top.appendChild(who);
       var rf = el("button", "rk-rf", "전적 갱신"); rf.type = "button";
       rf.addEventListener("click", function () {

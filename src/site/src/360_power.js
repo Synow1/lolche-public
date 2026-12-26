@@ -292,7 +292,7 @@
     hd.appendChild(bigB);
     var tx = el("div", "pwc-tx");
     if (g.who) { var w = el("button", "who", g.who.split("#")[0]); w.type = "button"; w.addEventListener("click", function () { openProfile(g.who, g.reg || (isGuideSet(mSet) && META && META.pbe ? "pbe1" : "kr")); }); tx.appendChild(w); }
-    tx.appendChild(el("small", null, [g.tier, g.level + "렙", ago(g.t)].filter(Boolean).join(" · ")));
+    tx.appendChild(liveText(el("small"), function () { return [g.tier, g.level + "렙", ago(g.t)].filter(Boolean).join(" · "); }));
     hd.appendChild(tx);
     if (g.pl) { hd.appendChild(el("span", "gm-pl pwc-pl " + plCls(g.pl), "#" + g.pl)); c.className += " " + plCls(g.pl); }
     c.appendChild(hd);

@@ -141,7 +141,7 @@
       document.querySelectorAll("#tfa-view button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === tfaView); });
     }
     var tv = document.getElementById("tfa-view"); if (tv) tv.hidden = !hasV.augs && !hasV.items;
-    document.getElementById("tfa-note").textContent = updAt(TFA.updated) + " · " + ago(Date.parse(TFA.updated)) + " · 출처 TFT Academy";
+    liveText(document.getElementById("tfa-note"), function () { return updAt(TFA.updated) + " · " + ago(Date.parse(TFA.updated)) + " · 출처 TFT Academy"; });
     tools.innerHTML = ""; box.innerHTML = "";
     // 새 세트 첫날: TFT 아카데미가 새 세트 티어표를 아직 안 올렸으면 (세트 19 대비)
     if (TFA.set && "TFTSet" + TFA.set !== SET_ID) { box.innerHTML = '<p class="empty">새 시즌 티어표는 TFT 아카데미에 올라오면 바로 보여요</p>'; return; }  // 지난 세트 덱을 새 시즌처럼 보이지 않게

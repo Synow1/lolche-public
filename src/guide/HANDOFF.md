@@ -30,10 +30,7 @@ Claude·Gemini·Codex는 작업 전에 `WORK.md`의 사용자 결정과 진행 �
 2. **세션 ID 바꾸기**: 새 세션 ID는 `get_session`(claude-code-remote)으로 확인.
    - `site/src/400_app.js`의 `var SESSION = "session_..."` 와 `CLAUDE.md`의 세션 ID를 새 것으로 → 빌드·올리기 (`bash android/build.sh && bash scripts/publish_app.sh`) → 커밋·푸시.
    - 앱의 '갱신 요청' 버튼이 이 세션으로 메시지를 보낸다.
-3. **매일 점검 예약 작업 옮기기**: 지금 예약 '롤체 노트 매일 점검'(`trig_01C1T7muQ9pUZnGUcE62nvec`, `CRON_TZ=Asia/Seoul 41 9 * * *`)은 세션 `session_01VCcDCEg6hT8M9R4abL4j3G`을 깨운다.
-   - 새 세션에 같은 시간으로 새로 만들고(`create_trigger`, 기본 모드 = 이 세션), 옛 것은 `update_trigger enabled=false`. 사용자가 새 세션으로 옮기라고 했으니 바로 해도 된다.
-   - 예약 프롬프트:
-     `[자동 점검] CLAUDE.md의 '자동 갱신 루틴'을 그대로 해줘. 먼저 git checkout main && git pull --ff-only origin main으로 최신을 받은 뒤 check_patch.py를 돌리고, actions가 비어 있으면 아무것도 하지 말고 조용히 끝내. 새 패치(notify)면 바로 알리고, quick/full/esports가 있으면 update.sh로 갱신 → 커밋 → git push origin main → 한 줄 요약 (앱은 publish_app.sh로 자동 업데이트, APK 파일은 보내지 않음. android/NATIVE가 바뀐 날만 '앱을 열면 설치 창이 떠요'라고 한 줄). update.sh가 check_data.py에서 멈추면 원인을 고치고 다시 돌리고, 못 고치면 한 줄로 알려. 대회 기간이면 우승자·한국 선수 결과도 한 줄로.`
+3. **매일 점검 예약 작업**: 저장소가 붙은 전용 세션 '롤체 노트 예약 전용'(`session_01VCcDCDU4cZ6rRSpU4qZEzA`)을 깨운다. 그 세션을 보관·삭제하면 점검이 멈춘다. 바꿀 때는 `create_session`(source_url = `Synow1/lolche`)으로 새 전용 세션을 만들고 예약을 다시 등록한 뒤 옛 예약을 끈다. 시간·ID는 `CLAUDE.md` '자동 갱신 루틴'의 예약 작업 항목.
 4. 컨테이너가 새로 뜨면 `raw/`·안드로이드 SDK가 없다. `python3 scripts/tft_data.py fetch`와 `android/build.sh`가 알아서 받는다 (몇 분 걸림).
 
 ## 2. 사용자

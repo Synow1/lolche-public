@@ -1109,8 +1109,8 @@
     document.getElementById("it-note").textContent = unit ? unit + " 착용 · " + (ITEMS && ITEMS.pbe ? "19시즌 PBE · 출처 MetaTFT" : "다이아+ · 출처 tactics.tools") : "";
     if (detail) document.getElementById("it-note").textContent = unit + " 착용 · " + detail.rank + " · MetaTFT";
     var entry = detail && unEntry(DB.units[unit]);
-    itUpdLabel(rank, games, detail ? detail.rank + " · 최근 3일 " + detail.base.n.toLocaleString() + "판\n" +
-      updAt(entry.at) + " · " + (entry.failed ? "갱신 실패" : ago(entry.at)) + " · MetaTFT" : null);
+    itUpdLabel(rank, games, detail ? function () { return detail.rank + " · 최근 3일 " + detail.base.n.toLocaleString() + "판\n" +
+      updAt(entry.at) + " · " + (entry.failed ? "갱신 실패" : ago(entry.at)) + " · MetaTFT"; } : null);
     try { localStorage.setItem(IT_KEY, JSON.stringify({ g: itGrp, r: rank, s: sort })); } catch (e) {}
   }
   // 아이템 탭 맨 위: 기준·판수·업데이트 시각 + 새로고침
@@ -1120,8 +1120,9 @@
     var t = document.getElementById("it-upd-t"); if (!t || !ITEMS) return;
     var at = ITEMS.liveAt || Date.parse(ITEMS.updated);
     if (rank == null) { rank = document.getElementById("it-rank").value; games = (ITEMS.tiers[rank] || ITEMS.tiers.all).games; }
+    if (typeof msg === "function") { liveText(t, msg); return; }
     var head = ITEMS.pbe ? ("19시즌 " + pbeLabel(3) + " · " + Math.round(games / 1e4).toLocaleString() + "만 판") : (RANK_LABEL[rank] + " · 최근 3일 " + Math.round(games / 1e4).toLocaleString() + "만 판");
-    t.textContent = msg || (head + "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT");
+    if (msg) t.textContent = msg; else liveText(t, function () { return head + "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT"; });
   }
   function itGrade(g, avg, freq) {  // scripts/build_items.py grade()와 같게
     var pk = { "조합템": [0.5, 1], "상징": [0.125, 0.25] }[g] || [0, 0], sc = (4.5 - avg + pk[0]) * Math.pow(freq, pk[1]);
@@ -1384,7 +1385,7 @@
     var ats = typeof at === "number" ? at : at instanceof Date ? +at : Date.parse(at);
     var dsel = document.getElementById("mt-days"), shown = dsel && !dsel.hidden || !!(dsel && dsel.parentNode.classList.contains("dd"));  // 기간 고르기 칸이 보이면 글에서는 뺀다
     var srcLbl = META.pbe ? "MetaTFT 19시즌 " + pbeLabel(shown ? 0 : metaShownDays()) : "MetaTFT" + (shown ? "" : " 최근 " + metaShownDays() + "일");
-    t.textContent = msg || ((tot ? "분석된 덱 " + tot.toLocaleString() + " · " + srcLbl + "\n" : "") + updAt(at) + (ats ? " · " + ago(ats) : "") + (tot ? "" : " · " + srcLbl));
+    if (msg) t.textContent = msg; else liveText(t, function () { return (tot ? "분석된 덱 " + tot.toLocaleString() + " · " + srcLbl + "\n" : "") + updAt(at) + (ats ? " · " + ago(ats) : "") + (tot ? "" : " · " + srcLbl); });
   }
   function metaSyncCluster(L) {
     if (!META.cluster_id || L.cid === String(META.cluster_id)) return Promise.resolve(L);

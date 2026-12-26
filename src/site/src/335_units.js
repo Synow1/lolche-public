@@ -63,7 +63,7 @@
     var head = DB.pbe
       ? ("19시즌 " + pbeLabel(3) + (DB.games ? " · " + Math.round(DB.games / 1e4).toLocaleString() + "만 판" : ""))
       : ("에메+ · 최근 3일" + (DB.games ? " " + Math.round(DB.games / 1e4).toLocaleString() + "만 판" : ""));
-    t.textContent = msg || (head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""));
+    if (msg) t.textContent = msg; else liveText(t, function () { return head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""); });
   }
   function unRefresh(btn) {
     if (!DB || !LIVE) return;
@@ -401,7 +401,7 @@
       var pending = unRequestDetail(source, entry, force);
       if (!pending) {
         if (entry.value && entry.value !== u) render();
-        else if (entry.at && !entry.failed) wrap.querySelector(".ust-src span").textContent = sourceText();
+        else if (entry.at && !entry.failed) liveText(wrap.querySelector(".ust-src span"), sourceText);
         return;
       }
       if (wrap._pending === pending) return;
@@ -427,7 +427,7 @@
       u = entry.value || source;
       var b = u.base;
       var srcBar = el("div", "ust-src");
-      srcBar.appendChild(el("span", null, sourceText()));
+      srcBar.appendChild(liveText(el("span"), sourceText));
       if (LIVE && source.api) {
         var rbtn = el("button", "ust-rf", entry.pending ? "갱신 중" : entry.failed ? "다시 시도" : "새로고침");
         rbtn.type = "button"; rbtn.disabled = !!entry.pending;

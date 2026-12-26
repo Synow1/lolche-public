@@ -139,7 +139,8 @@
     if (LIVE_SET_ID !== SET_ID && !OLD) { loadOld().then(function () { rkRender(note); }); return; }
     var box = document.getElementById("rk-rows"); box.innerHTML = "";
     rkRows.forEach(function (p) { box.appendChild(rkRow(p)); });
-    document.getElementById("rk-note").textContent = note || "";
+    var nt = document.getElementById("rk-note");
+    if (typeof note === "function") liveText(nt, note); else nt.textContent = note || "";
   }
   var rkTopsPages = {};
   function rkLoad(more) {
@@ -157,14 +158,14 @@
     getMT("tft-leaderboard/v2/kr?offset=" + rkPage * 50 + "&limit=50").then(function (d) {
       rkRows = rkRows.concat(d.data || []); rkPage++;
       if (!more) rkAt = Date.now();
-      rkRender(rkStamp());
+      rkRender(rkStamp);
       var dp = Math.floor((rkPage - 1) * 50 / 100) + 1;  // 롤체지지 랭킹은 100명씩
       if (!rkTopsPages[dp]) {
         rkTopsPages[dp] = 1;
         viaApp("https://tft.dakgg.io/api/v1/leaderboards/summoners/kr?page=" + dp + "&queueId=1100&hl=ko").then(function (x) {
           (x.summonerRankings || []).forEach(function (y) { RK_TOPS[(y.gameName + "#" + y.tagLine).toLowerCase()] = [y.tops, y.plays]; });
           applyCutNow(x.summonerTierCutoffs);
-          rkRender(LIVE ? rkStamp() : "");
+          rkRender(LIVE ? rkStamp : "");
         }).catch(function () { rkTopsPages[dp] = 0; });
       }
       btn.hidden = rkRows.length >= (d.meta ? d.meta.total : 1000); btn.disabled = false; btn.textContent = "50명 더 보기";
@@ -185,7 +186,7 @@
     if (!force && Date.now() - rkAt < 170000) return;
     rkAt = Date.now();
     var ps = []; for (var k = 0; k < rkPage; k++) ps.push(getMT("tft-leaderboard/v2/kr?offset=" + k * 50 + "&limit=50"));
-    Promise.all(ps).then(function (rs) { rkRows = [].concat.apply([], rs.map(function (d) { return d.data || []; })); rkRender(rkStamp()); }).catch(function () {});
+    Promise.all(ps).then(function (rs) { rkRows = [].concat.apply([], rs.map(function (d) { return d.data || []; })); rkRender(rkStamp); }).catch(function () {});
     getMT("public/promotion_thresholds/latest").then(function (d) { rkCutoff(d.filter(function (c) { return c.region.toLowerCase() === "kr"; })[0]); }).catch(function () {});
   }
   setInterval(function () { rkRefresh(false); }, 60000);
@@ -434,12 +435,13 @@
   }
   function metaAt() { return META ? Date.parse(META.updated.length <= 10 ? META.updated + "T23:59:59" : META.updated) : 0; }
   function ago(ts) {
-    var m = Math.round((Date.now() - ts) / 6e4);
+    var m = Math.floor((Date.now() - ts) / 6e4);  // 내림: 1시간 40분 전은 '1시간 전'
     if (m < 60) return Math.max(1, m) + "분 전";
-    if (m < 1440) return Math.round(m / 60) + "시간 전";
-    if (m < 1440 * 30) return Math.round(m / 1440) + "일 전";
+    if (m < 1440) return Math.floor(m / 60) + "시간 전";
+    if (m < 1440 * 30) return Math.floor(m / 1440) + "일 전";
     return fmtMD(new Date(ts));
   }
+  function fmtMDHM(ts) { var d = new Date(ts); return fmtMD(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   // 날짜: 올해면 "10/1", 다른 해면 "2025/10/1" (2026-11-15 사용자: "년도 다르면 년도 써줘")
   function fmtMD(d) { return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "/" : "") + (d.getMonth() + 1) + "/" + d.getDate(); }
   function setNo(k) { var m = /Set(\d+)(?:_(\d+))?/.exec(k); return m ? +m[1] + (m[2] ? 0.5 : 0) : 0; }  // TFTSet9_2 -> 9.5

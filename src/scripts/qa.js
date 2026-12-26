@@ -1632,6 +1632,55 @@ function fresh(file, key, hours) {
     if (!/랭크 1판/.test(dipYest) || /일반/.test(dipYest)) fail(`친구 일별 기록 Dip 어제: 꺾인 기록이 음수 일반 판수로 나오면 안 됨 (${dipYest})`);
     await pg.close();
   });
+  // 친구 합계: 가장 많이 한 친구는 랭크 판수 기준 + 'N시간 전'은 새로고침 없이 현재 시각 기준 (2026-12-26 사용자)
+  task(['friends'], async () => {
+    const T0 = Date.now(), LAST = T0 - 100 * 60000;
+    const P = { Aa: { rk: 100, all: 102, tier: 'PLATINUM', t: LAST - 86400000 }, Bb: { rk: 102, all: 102, tier: 'GOLD', t: LAST } };  // 전체 판수는 102로 같다
+    const pg = await b.newPage({ viewport: { width: 360, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce', timezoneId: 'Asia/Seoul' });
+    await pg.clock.install({ time: T0 });
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
+      try { localStorage.setItem('tft-guide-friends', JSON.stringify(['Aa#KR1', 'Bb#KR1'])); } catch (e) {} });
+    let syncs = 0;
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/proxy') {
+        const t = decodeURIComponent(u.searchParams.get('u') || ''), m = /summoners\/kr\/(Aa|Bb)-KR1\/(\w[\w-]*)/.exec(t);
+        if (/summoner-sync/.test(t)) { syncs++; return r.fulfill({ contentType: 'application/json', body: '{"done":true}' }); }
+        if (!m) return r.fulfill({ contentType: 'application/json', body: '{}' });
+        const f = P[m[1]], pu = 'p-' + m[1];
+        const body = m[2] === 'profile' ? { summoner: { puuid: pu, gameName: m[1], tagLine: 'KR1', syncedAt: new Date(T0).toISOString() }, summonerLeagues: [{ queueId: 1100, tier: f.tier, rank: 'II', leaguePoints: 10, plays: f.rk, wins: 9, tops: 50 }], summonerSeasonPlacements: [{ queueId: 1100, values: [9, 9, 9, 9, 9, 9, 9, f.rk - 63] }], summonerSeasons: [] }
+          : m[2] === 'overviews' ? { summonerSeasonOverviews: [{ queueId: 0, plays: f.all }, { queueId: 1100, plays: f.rk }] }
+          : m[2] === 'league-logs' ? { summonerLeagueLogs: [], meta: { totalCount: 0 } }
+          : { matches: [{ season: 'set19', shard: 'kr', matchId: 9500, gameCreatedAt: f.t, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1', queueId: 1100, participants: [{ puuid: pu, placement: 3, level: 8, timeEliminated: 2000, units: [], traits: [] }] }], summoners: [{ puuid: pu, gameName: m[1], tagLine: 'KR1' }], meta: { totalCount: 1 } };
+        return r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+      }
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    try {
+      await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1000);
+      await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); });
+      const read = () => pg.evaluate(() => ({ most: (document.querySelector('#fr-sum .fr-sum-n') || {}).textContent || '', last: [...document.querySelectorAll('#fr-sum .fr-sum-t')].map(x => x.textContent)[3] || '', act: [...document.querySelectorAll('#fr-cards .fr-act')].map(x => x.textContent).join('|') }));
+      await pg.waitForFunction(() => document.querySelector('#fr-sum .fr-sum-n'), null, { timeout: 8000 }); await pg.waitForTimeout(800);
+      const s0 = await read(), k = new Date(LAST + 9 * 36e5), hm = (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + ' ' + String(k.getUTCHours()).padStart(2, '0') + ':' + String(k.getUTCMinutes()).padStart(2, '0');
+      if (!/랭크를 가장 많이 한 친구 Bb · 102판$/.test(s0.most)) fail(`친구 합계: 가장 많이 한 친구가 랭크 판수 기준이 아님 (${s0.most})`);
+      if (!s0.last.includes('1시간 전') || !s0.last.includes(hm)) fail(`친구 합계: 가장 최근 판에 현재 기준 시간·날짜가 없음 (${s0.last}, 1시간 전 · ${hm}이어야)`);
+      if (!s0.act.includes(hm)) fail(`친구 카드: 마지막 판 날짜·시각이 없음 (${s0.act})`);
+      const n0 = syncs;
+      await pg.clock.fastForward(5 * 60000); await pg.waitForTimeout(200);
+      await pg.clock.runFor(1000);
+      if (syncs !== n0) fail('친구 탭: 5분 만에 자동으로 다시 받음 (10분 간격이어야)');
+      await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.clock.runFor(1000); await pg.waitForTimeout(500);
+      if (syncs <= n0) fail('친구 탭: 앱으로 돌아왔을 때 새 판을 받지 않음');
+      await pg.waitForTimeout(800);
+      const n1 = syncs;
+      await pg.route('**/proxy**', (r) => r.abort());  // 통신이 끊겨도 시간 글자는 현재 시각을 따라가야 한다
+      await pg.clock.fastForward(8 * 60000); await pg.clock.fastForward(8 * 60000); await pg.waitForTimeout(300);
+      const s1 = await read();
+      if (!s1.last.includes('2시간 전') || !s1.act.includes('2시간 전')) fail(`친구: 'N시간 전'이 현재 시각을 따라가지 않음 (${s1.last} / ${s1.act})`);
+      const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 합계: 화면보다 넓음 ${sw}px`);
+    } finally { await pg.close(); }
+  });
   // 덱 자동 새로고침 + 시즌 초 티어 분리 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
   task(['meta'], async () => {
     const M = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8'));

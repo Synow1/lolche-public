@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202612231724">
+<meta name="lolche-web" content="202612261303">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -4715,6 +4715,26 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     if (text != null) e.textContent = text;
     return e;
   }
+  // 'N시간 전'처럼 시간이 지나면 바뀌는 글 (2026-12-26 사용자: "마지막 새로고침 기준이라 직관적이지 못함, 현재 시간 기준으로"):
+  // 30초마다, 그리고 앱으로 돌아올 때 다시 계산한다. 화면에서 빠졌거나 다른 글로 바뀐 칸은 그만 본다
+  var liveTexts = [];
+  function liveText(node, fn) {
+    var s = fn(); node.textContent = s;
+    if (!node._live) liveTexts.push(node);
+    node._live = { fn: fn, s: s };
+    return node;
+  }
+  function liveTick() {
+    if (document.hidden) return;
+    liveTexts = liveTexts.filter(function (n) {
+      if (!n.isConnected || n.textContent !== n._live.s) { n._live = null; return false; }
+      var s = n._live.fn();
+      if (s !== n._live.s) { n.textContent = s; n._live.s = s; }
+      return true;
+    });
+  }
+  setInterval(liveTick, 30000);
+  document.addEventListener("visibilitychange", liveTick);
 
   function miniUnit(u, withItems) {
     var isOld = !!u.old;
@@ -6224,7 +6244,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       document.querySelectorAll("#tfa-view button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === tfaView); });
     }
     var tv = document.getElementById("tfa-view"); if (tv) tv.hidden = !hasV.augs && !hasV.items;
-    document.getElementById("tfa-note").textContent = updAt(TFA.updated) + " · " + ago(Date.parse(TFA.updated)) + " · 출처 TFT Academy";
+    liveText(document.getElementById("tfa-note"), function () { return updAt(TFA.updated) + " · " + ago(Date.parse(TFA.updated)) + " · 출처 TFT Academy"; });
     tools.innerHTML = ""; box.innerHTML = "";
     // 새 세트 첫날: TFT 아카데미가 새 세트 티어표를 아직 안 올렸으면 (세트 19 대비)
     if (TFA.set && "TFTSet" + TFA.set !== SET_ID) { box.innerHTML = '<p class="empty">새 시즌 티어표는 TFT 아카데미에 올라오면 바로 보여요</p>'; return; }  // 지난 세트 덱을 새 시즌처럼 보이지 않게
@@ -7570,8 +7590,8 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     document.getElementById("it-note").textContent = unit ? unit + " 착용 · " + (ITEMS && ITEMS.pbe ? "19시즌 PBE · 출처 MetaTFT" : "다이아+ · 출처 tactics.tools") : "";
     if (detail) document.getElementById("it-note").textContent = unit + " 착용 · " + detail.rank + " · MetaTFT";
     var entry = detail && unEntry(DB.units[unit]);
-    itUpdLabel(rank, games, detail ? detail.rank + " · 최근 3일 " + detail.base.n.toLocaleString() + "판\n" +
-      updAt(entry.at) + " · " + (entry.failed ? "갱신 실패" : ago(entry.at)) + " · MetaTFT" : null);
+    itUpdLabel(rank, games, detail ? function () { return detail.rank + " · 최근 3일 " + detail.base.n.toLocaleString() + "판\n" +
+      updAt(entry.at) + " · " + (entry.failed ? "갱신 실패" : ago(entry.at)) + " · MetaTFT"; } : null);
     try { localStorage.setItem(IT_KEY, JSON.stringify({ g: itGrp, r: rank, s: sort })); } catch (e) {}
   }
   // 아이템 탭 맨 위: 기준·판수·업데이트 시각 + 새로고침
@@ -7581,8 +7601,9 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var t = document.getElementById("it-upd-t"); if (!t || !ITEMS) return;
     var at = ITEMS.liveAt || Date.parse(ITEMS.updated);
     if (rank == null) { rank = document.getElementById("it-rank").value; games = (ITEMS.tiers[rank] || ITEMS.tiers.all).games; }
+    if (typeof msg === "function") { liveText(t, msg); return; }
     var head = ITEMS.pbe ? ("19시즌 " + pbeLabel(3) + " · " + Math.round(games / 1e4).toLocaleString() + "만 판") : (RANK_LABEL[rank] + " · 최근 3일 " + Math.round(games / 1e4).toLocaleString() + "만 판");
-    t.textContent = msg || (head + "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT");
+    if (msg) t.textContent = msg; else liveText(t, function () { return head + "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT"; });
   }
   function itGrade(g, avg, freq) {  // scripts/build_items.py grade()와 같게
     var pk = { "조합템": [0.5, 1], "상징": [0.125, 0.25] }[g] || [0, 0], sc = (4.5 - avg + pk[0]) * Math.pow(freq, pk[1]);
@@ -7845,7 +7866,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var ats = typeof at === "number" ? at : at instanceof Date ? +at : Date.parse(at);
     var dsel = document.getElementById("mt-days"), shown = dsel && !dsel.hidden || !!(dsel && dsel.parentNode.classList.contains("dd"));  // 기간 고르기 칸이 보이면 글에서는 뺀다
     var srcLbl = META.pbe ? "MetaTFT 19시즌 " + pbeLabel(shown ? 0 : metaShownDays()) : "MetaTFT" + (shown ? "" : " 최근 " + metaShownDays() + "일");
-    t.textContent = msg || ((tot ? "분석된 덱 " + tot.toLocaleString() + " · " + srcLbl + "\n" : "") + updAt(at) + (ats ? " · " + ago(ats) : "") + (tot ? "" : " · " + srcLbl));
+    if (msg) t.textContent = msg; else liveText(t, function () { return (tot ? "분석된 덱 " + tot.toLocaleString() + " · " + srcLbl + "\n" : "") + updAt(at) + (ats ? " · " + ago(ats) : "") + (tot ? "" : " · " + srcLbl); });
   }
   function metaSyncCluster(L) {
     if (!META.cluster_id || L.cid === String(META.cluster_id)) return Promise.resolve(L);
@@ -8009,7 +8030,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var head = DB.pbe
       ? ("19시즌 " + pbeLabel(3) + (DB.games ? " · " + Math.round(DB.games / 1e4).toLocaleString() + "만 판" : ""))
       : ("에메+ · 최근 3일" + (DB.games ? " " + Math.round(DB.games / 1e4).toLocaleString() + "만 판" : ""));
-    t.textContent = msg || (head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""));
+    if (msg) t.textContent = msg; else liveText(t, function () { return head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""); });
   }
   function unRefresh(btn) {
     if (!DB || !LIVE) return;
@@ -8347,7 +8368,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       var pending = unRequestDetail(source, entry, force);
       if (!pending) {
         if (entry.value && entry.value !== u) render();
-        else if (entry.at && !entry.failed) wrap.querySelector(".ust-src span").textContent = sourceText();
+        else if (entry.at && !entry.failed) liveText(wrap.querySelector(".ust-src span"), sourceText);
         return;
       }
       if (wrap._pending === pending) return;
@@ -8373,7 +8394,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       u = entry.value || source;
       var b = u.base;
       var srcBar = el("div", "ust-src");
-      srcBar.appendChild(el("span", null, sourceText()));
+      srcBar.appendChild(liveText(el("span"), sourceText));
       if (LIVE && source.api) {
         var rbtn = el("button", "ust-rf", entry.pending ? "갱신 중" : entry.failed ? "다시 시도" : "새로고침");
         rbtn.type = "button"; rbtn.disabled = !!entry.pending;
@@ -8668,7 +8689,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var head = DB.pbe
       ? ("19시즌 " + pbeLabel(3) + (g ? " · " + Math.round(g / 1e4).toLocaleString() + "만 판" : ""))
       : ("에메+ · 최근 3일" + (g ? " " + Math.round(g / 1e4).toLocaleString() + "만 판" : ""));
-    t.textContent = msg || (head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""));
+    if (msg) t.textContent = msg; else liveText(t, function () { return head + (at ? "\n" + updAt(at) + " · " + ago(at) + " · MetaTFT" : ""); });
   }
   function trRefresh(btn) {
     if (!DB || !LIVE) return;
@@ -9737,7 +9758,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var box = document.getElementById("ag-list"), q = document.getElementById("ag-q").value.trim();
     box.innerHTML = "";
     var au = document.getElementById("ag-upd-t"), dat = agEntry.value || Date.parse(DB.updated);
-    if (au && dat) au.textContent = "증강 티어 " + updAt(dat) + " · " + ago(dat) + " · MetaTFT";
+    if (au && dat) liveText(au, function () { return "증강 티어 " + updAt(dat) + " · " + ago(dat) + " · MetaTFT"; });
     var groups = {};
     Object.keys(DB.info.a).forEach(function (n) {
       var a = DB.info.a[n];
@@ -9933,7 +9954,8 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     if (LIVE_SET_ID !== SET_ID && !OLD) { loadOld().then(function () { rkRender(note); }); return; }
     var box = document.getElementById("rk-rows"); box.innerHTML = "";
     rkRows.forEach(function (p) { box.appendChild(rkRow(p)); });
-    document.getElementById("rk-note").textContent = note || "";
+    var nt = document.getElementById("rk-note");
+    if (typeof note === "function") liveText(nt, note); else nt.textContent = note || "";
   }
   var rkTopsPages = {};
   function rkLoad(more) {
@@ -9951,14 +9973,14 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     getMT("tft-leaderboard/v2/kr?offset=" + rkPage * 50 + "&limit=50").then(function (d) {
       rkRows = rkRows.concat(d.data || []); rkPage++;
       if (!more) rkAt = Date.now();
-      rkRender(rkStamp());
+      rkRender(rkStamp);
       var dp = Math.floor((rkPage - 1) * 50 / 100) + 1;  // 롤체지지 랭킹은 100명씩
       if (!rkTopsPages[dp]) {
         rkTopsPages[dp] = 1;
         viaApp("https://tft.dakgg.io/api/v1/leaderboards/summoners/kr?page=" + dp + "&queueId=1100&hl=ko").then(function (x) {
           (x.summonerRankings || []).forEach(function (y) { RK_TOPS[(y.gameName + "#" + y.tagLine).toLowerCase()] = [y.tops, y.plays]; });
           applyCutNow(x.summonerTierCutoffs);
-          rkRender(LIVE ? rkStamp() : "");
+          rkRender(LIVE ? rkStamp : "");
         }).catch(function () { rkTopsPages[dp] = 0; });
       }
       btn.hidden = rkRows.length >= (d.meta ? d.meta.total : 1000); btn.disabled = false; btn.textContent = "50명 더 보기";
@@ -9979,7 +10001,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     if (!force && Date.now() - rkAt < 170000) return;
     rkAt = Date.now();
     var ps = []; for (var k = 0; k < rkPage; k++) ps.push(getMT("tft-leaderboard/v2/kr?offset=" + k * 50 + "&limit=50"));
-    Promise.all(ps).then(function (rs) { rkRows = [].concat.apply([], rs.map(function (d) { return d.data || []; })); rkRender(rkStamp()); }).catch(function () {});
+    Promise.all(ps).then(function (rs) { rkRows = [].concat.apply([], rs.map(function (d) { return d.data || []; })); rkRender(rkStamp); }).catch(function () {});
     getMT("public/promotion_thresholds/latest").then(function (d) { rkCutoff(d.filter(function (c) { return c.region.toLowerCase() === "kr"; })[0]); }).catch(function () {});
   }
   setInterval(function () { rkRefresh(false); }, 60000);
@@ -10228,12 +10250,13 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
   }
   function metaAt() { return META ? Date.parse(META.updated.length <= 10 ? META.updated + "T23:59:59" : META.updated) : 0; }
   function ago(ts) {
-    var m = Math.round((Date.now() - ts) / 6e4);
+    var m = Math.floor((Date.now() - ts) / 6e4);  // 내림: 1시간 40분 전은 '1시간 전'
     if (m < 60) return Math.max(1, m) + "분 전";
-    if (m < 1440) return Math.round(m / 60) + "시간 전";
-    if (m < 1440 * 30) return Math.round(m / 1440) + "일 전";
+    if (m < 1440) return Math.floor(m / 60) + "시간 전";
+    if (m < 1440 * 30) return Math.floor(m / 1440) + "일 전";
     return fmtMD(new Date(ts));
   }
+  function fmtMDHM(ts) { var d = new Date(ts); return fmtMD(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   // 날짜: 올해면 "10/1", 다른 해면 "2025/10/1" (2026-11-15 사용자: "년도 다르면 년도 써줘")
   function fmtMD(d) { return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "/" : "") + (d.getMonth() + 1) + "/" + d.getDate(); }
   function setNo(k) { var m = /Set(\d+)(?:_(\d+))?/.exec(k); return m ? +m[1] + (m[2] ? 0.5 : 0) : 0; }  // TFTSet9_2 -> 9.5
@@ -10741,7 +10764,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     hd.appendChild(bigB);
     var tx = el("div", "pwc-tx");
     if (g.who) { var w = el("button", "who", g.who.split("#")[0]); w.type = "button"; w.addEventListener("click", function () { openProfile(g.who, g.reg || (isGuideSet(mSet) && META && META.pbe ? "pbe1" : "kr")); }); tx.appendChild(w); }
-    tx.appendChild(el("small", null, [g.tier, g.level + "렙", ago(g.t)].filter(Boolean).join(" · ")));
+    tx.appendChild(liveText(el("small"), function () { return [g.tier, g.level + "렙", ago(g.t)].filter(Boolean).join(" · "); }));
     hd.appendChild(tx);
     if (g.pl) { hd.appendChild(el("span", "gm-pl pwc-pl " + plCls(g.pl), "#" + g.pl)); c.className += " " + plCls(g.pl); }
     c.appendChild(hd);
@@ -11106,7 +11129,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     var x = lp[m.riot_match_id];
     if (x && x.diff != null) { var sp0 = el("span", "lpd " + (x.diff >= 0 ? "up" : "dn") + (x.est ? " est" : ""), (x.est ? "≈" : "") + (x.diff >= 0 ? "+" : "") + x.diff + "LP"); if (x.est) sp0.title = "LP 기록이 없어 추정한 값"; l1.appendChild(sp0); }
     else if (x && String(m.queue_id) === "1100" && (x.before != null || x.after != null)) l1.appendChild(el("span", "lpd na", "LP ?"));
-    l1.appendChild(el("span", null, ago(m.match_timestamp)));
+    l1.appendChild(liveText(el("span"), function () { return ago(m.match_timestamp); }));
     if (x && x.decay) { var dz = el("span", "lpd dn decay", "이후 휴면 −" + x.decay + "LP"); dz.title = "이 판 뒤 게임 없이 줄어든 LP (휴면 감소)"; l1.appendChild(dz); }
     t.appendChild(l1);
     var board = mtBoard(s.units, mSet);
@@ -11441,7 +11464,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       top.appendChild(av);
       var who = el("div", "rk-who");
       var h3 = el("h3", null, parts[0]); h3.appendChild(el("small", null, "#" + (parts[1] || ""))); if (!isPbe) h3.appendChild(starBtn(riotId)); who.appendChild(h3);
-      if (d.summoner && d.summoner.last_refreshed) who.appendChild(el("p", "rk-upd", ago(d.summoner.last_refreshed * 1000) + " 업데이트"));
+      if (d.summoner && d.summoner.last_refreshed) who.appendChild(liveText(el("p", "rk-upd"), function () { return ago(d.summoner.last_refreshed * 1000) + " 업데이트"; }));
       top.appendChild(who);
       var rf = el("button", "rk-rf", "전적 갱신"); rf.type = "button";
       rf.addEventListener("click", function () {
@@ -12106,7 +12129,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     if (ra != null || rb != null) { if (ra == null) return 1; if (rb == null) return -1; if (rb !== ra) return rb - ra; }
     return (frRankedN(b) - frRankedN(a)) || (frNormalN(b) - frNormalN(a)) || a.id.localeCompare(b.id, "ko");
   }
-  var frMiss = [];
+  var frMiss = [], frOkAt = 0;
   function frMigrateId(oldId, newId, puuid) {
     if (!oldId || !newId || oldId.toLowerCase() === newId.toLowerCase()) return false;
     if (puuid) dakPuuidSet(newId, puuid, oldId);
@@ -12162,7 +12185,7 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
         var last = rts.length ? Math.max.apply(null, rts) : 0, wk = rts.filter(function (t) { return t >= Date.now() - 7 * 864e5; }).length;
         var more = rts.length && wk === rts.length && f.d._canMore && f.d._canMore(rts.length + 20) && rts.length < 100;
         var act = el("div", "fr-act");
-        if (last) { act.appendChild(document.createTextNode("마지막 판 ")); act.appendChild(el("b", Date.now() - last < 864e5 ? "on" : null, ago(last))); act.appendChild(document.createTextNode(" · ")); }
+        if (last) { act.appendChild(document.createTextNode("마지막 판 " + fmtMDHM(last) + " · ")); act.appendChild(liveText(el("b", Date.now() - last < 864e5 ? "on" : null), function () { return ago(last); })); act.appendChild(document.createTextNode(" · ")); }
         act.appendChild(document.createTextNode("최근 7일 ")); act.appendChild(el("b", wk ? null : "zero", wk + (more ? "판+" : "판")));
         c.appendChild(act);
         if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); frSummary(); if (frView === "day") frDay(); /* 맨 위 합계·일별 기록도 다시 */ }).catch(function () { f._moreBusy = false; }); }
@@ -12205,8 +12228,9 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       if (ts.length && w === ts.length && ts.length < r) more = true;  // 받아 둔 판이 전부 7일 안인데 더 있음
       var lt = ts.length ? Math.max.apply(null, ts) : 0;
       if (lt && (!last || lt > last.t)) last = { t: lt, n: f.id.split("#")[0] };
-      var tot = r + (frNormalKnown(f) ? frNormalN(f) : 0);
-      if (tot && (!most || tot > most.v)) most = { v: tot, n: f.id.split("#")[0] };
+      // 랭크 판수 기준, 같으면 모두 (2026-12-26 사용자: 카드에는 두유남진원 102판 > 이렐꼴1픽 100판인데 일반 2판을 더해 동점이 되어 이렐꼴1픽만 나왔음)
+      if (r && (!most || r > most.v)) most = { v: r, n: [f.id.split("#")[0]] };
+      else if (r && r === most.v) most.n.push(f.id.split("#")[0]);
     });
     function tile(lbl, big, sub) {
       var t = el("div", "fr-sum-t"); t.appendChild(el("span", "fr-sum-l", lbl)); t.appendChild(el("b", null, big));
@@ -12216,9 +12240,11 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
     g.appendChild(tile("친구 " + frData.length + "명 총 판수", (rk + nm).toLocaleString() + "판", "랭크 " + rk.toLocaleString() + (nmKnown ? " · 일반 " + nm.toLocaleString() : "")));
     g.appendChild(tile("오늘 랭크", today + "판", todayP + "명 플레이"));
     g.appendChild(tile("최근 7일 랭크", week + (more ? "판+" : "판"), weekP + "명 플레이"));
-    g.appendChild(tile("가장 최근 판", last ? ago(last.t) : "-", last ? last.n : ""));
+    var lt = tile("가장 최근 판", "-", last ? last.n : "");
+    if (last) { liveText(lt.querySelector("b"), function () { return ago(last.t); }); lt.appendChild(el("small", null, fmtMDHM(last.t))); }
+    g.appendChild(lt);
     box.appendChild(g);
-    if (most) box.appendChild(el("p", "fr-sum-n", "이번 시즌 가장 많이 한 친구 " + most.n + " · " + most.v.toLocaleString() + "판"));
+    if (most) box.appendChild(el("p", "fr-sum-n", "이번 시즌 랭크를 가장 많이 한 친구 " + most.n.slice(0, 3).join(", ") + (most.n.length > 3 ? " 외 " + (most.n.length - 3) + "명" : "") + " · " + most.v.toLocaleString() + "판"));
     box.hidden = false;
   }
   function frDraw() {
@@ -12267,7 +12293,12 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
           d.normal_plays = ovR ? (ovParts.length ? Math.max(0, ovAllN - (ovRk ? ovRk.plays || 0 : 0)) : (!ovAll ? 0 : null)) : null;
           return { id: realId, d: d };
         });
-      }).catch(function () { return { id: id, err: true }; });
+      }).catch(function () {
+        // 다시 받다가 실패하면(통신 끊김) 보던 기록을 지우지 않는다
+        var old = synced && (frData || []).filter(function (f) { return f.id.toLowerCase() === id.toLowerCase(); })[0];
+        if (old) { old._kept = true; return old; }
+        return { id: id, err: true };
+      });
     })).then(function (r) { return { list: r.filter(Boolean), note: "" }; });
     else p = fetch("friends.json").then(function (r) { return r.json(); }).then(function (j) {
       return { list: j.players.map(function (d) { return { id: d.riot_id, d: d }; }), note: updAt(j.updated) + " · 출처 롤체지지" };
@@ -12284,7 +12315,9 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       });
       frMiss = miss;
       frData = ok.sort(frCmp);
-      note.textContent = LIVE ? (frSyncing ? "갱신 중" : updAt(new Date())) + " · 출처 롤체지지" : r.note;
+      var kept = ok.length && ok.every(function (x) { return x._kept; }); ok.forEach(function (x) { x._kept = false; });
+      if (!kept) frOkAt = Date.now();
+      note.textContent = LIVE ? (frSyncing ? "갱신 중" : (kept ? "새 기록을 받지 못했어요 · " : "") + updAt(new Date(frOkAt || Date.now()))) + " · 출처 롤체지지" : r.note;
       frDraw();
     }).catch(function (e) { note.textContent = "불러오지 못했어요. 잠시 후 다시 시도해 주세요"; });
   }
@@ -12301,6 +12334,10 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
       frSyncing = false; rf.disabled = false; rf.textContent = "갱신"; frLoad(true);
     });
   }
+  // 친구 탭을 보고 있으면 10분마다, 앱으로 돌아오면 바로(2분 간격) 새 판을 받는다. 갱신을 눌러야 새 판이 보이던 문제 (2026-12-26 사용자)
+  function frAuto(gap) { if (current === "friends" && !document.hidden && Date.now() - frSyncAt >= gap) frSyncAll(false); }
+  setInterval(function () { frAuto(600000); }, 60000);
+  document.addEventListener("visibilitychange", function () { setTimeout(function () { frAuto(120000); }, 300); });
   // 고점 판: 친구들 랭크 판을 덱파워 순으로 (덱파워 탭과 같은 카드). 최근 20판은 바로, 100판은 더 받아서
   var frView = "lp", frTopN = 20, frTopWho = "", frTopBusy = false;
   function frTop() {
@@ -15699,7 +15736,7 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     s19Chips(tools, [["avg", "평균 등수순"], ["win", "승률순"], ["plays", "인기순"]], s19St.ds || "avg", function (v) { s19St.ds = v; });
     if (!list.length) { out.appendChild(el("p", "empty", "19시즌 추천 덱 데이터를 불러오는 중이에요")); return; }
     var metaLine = (mode === "guide" ? "롤체지지 추천 배치 · " : "") + (s19IsPbe() ? "MetaTFT PBE " : "MetaTFT ") + (S19.decksPlays ? S19.decksPlays.toLocaleString() + "판 분석" : list.length + "개 덱");
-    var upd = el("div", "mt-upd s19-upd"), note = el("span", null, metaLine + (S19.decksUpdated ? "\n" + updAt(S19.decksUpdated) + " · " + ago(Date.parse(S19.decksUpdated)) : ""));
+    var upd = el("div", "mt-upd s19-upd"), note = liveText(el("span"), function () { return metaLine + (S19.decksUpdated ? "\n" + updAt(S19.decksUpdated) + " · " + ago(Date.parse(S19.decksUpdated)) : ""); });
     upd.appendChild(note);
     if (LIVE && S19.decks && S19.decks.length) { var rb = el("button", null, "새로고침"); rb.type = "button"; rb.addEventListener("click", function () { s19Refresh(rb, note); }); upd.appendChild(rb); }
     out.appendChild(upd);

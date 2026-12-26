@@ -109,7 +109,7 @@
     if (ra != null || rb != null) { if (ra == null) return 1; if (rb == null) return -1; if (rb !== ra) return rb - ra; }
     return (frRankedN(b) - frRankedN(a)) || (frNormalN(b) - frNormalN(a)) || a.id.localeCompare(b.id, "ko");
   }
-  var frMiss = [];
+  var frMiss = [], frOkAt = 0;
   function frMigrateId(oldId, newId, puuid) {
     if (!oldId || !newId || oldId.toLowerCase() === newId.toLowerCase()) return false;
     if (puuid) dakPuuidSet(newId, puuid, oldId);
@@ -165,7 +165,7 @@
         var last = rts.length ? Math.max.apply(null, rts) : 0, wk = rts.filter(function (t) { return t >= Date.now() - 7 * 864e5; }).length;
         var more = rts.length && wk === rts.length && f.d._canMore && f.d._canMore(rts.length + 20) && rts.length < 100;
         var act = el("div", "fr-act");
-        if (last) { act.appendChild(document.createTextNode("마지막 판 ")); act.appendChild(el("b", Date.now() - last < 864e5 ? "on" : null, ago(last))); act.appendChild(document.createTextNode(" · ")); }
+        if (last) { act.appendChild(document.createTextNode("마지막 판 " + fmtMDHM(last) + " · ")); act.appendChild(liveText(el("b", Date.now() - last < 864e5 ? "on" : null), function () { return ago(last); })); act.appendChild(document.createTextNode(" · ")); }
         act.appendChild(document.createTextNode("최근 7일 ")); act.appendChild(el("b", wk ? null : "zero", wk + (more ? "판+" : "판")));
         c.appendChild(act);
         if (more && !f._moreBusy) { f._moreBusy = true; f.d._more(rts.length + 20).then(function () { f._moreBusy = false; frCards(); frSummary(); if (frView === "day") frDay(); /* 맨 위 합계·일별 기록도 다시 */ }).catch(function () { f._moreBusy = false; }); }
@@ -208,8 +208,9 @@
       if (ts.length && w === ts.length && ts.length < r) more = true;  // 받아 둔 판이 전부 7일 안인데 더 있음
       var lt = ts.length ? Math.max.apply(null, ts) : 0;
       if (lt && (!last || lt > last.t)) last = { t: lt, n: f.id.split("#")[0] };
-      var tot = r + (frNormalKnown(f) ? frNormalN(f) : 0);
-      if (tot && (!most || tot > most.v)) most = { v: tot, n: f.id.split("#")[0] };
+      // 랭크 판수 기준, 같으면 모두 (2026-12-26 사용자: 카드에는 두유남진원 102판 > 이렐꼴1픽 100판인데 일반 2판을 더해 동점이 되어 이렐꼴1픽만 나왔음)
+      if (r && (!most || r > most.v)) most = { v: r, n: [f.id.split("#")[0]] };
+      else if (r && r === most.v) most.n.push(f.id.split("#")[0]);
     });
     function tile(lbl, big, sub) {
       var t = el("div", "fr-sum-t"); t.appendChild(el("span", "fr-sum-l", lbl)); t.appendChild(el("b", null, big));
@@ -219,9 +220,11 @@
     g.appendChild(tile("친구 " + frData.length + "명 총 판수", (rk + nm).toLocaleString() + "판", "랭크 " + rk.toLocaleString() + (nmKnown ? " · 일반 " + nm.toLocaleString() : "")));
     g.appendChild(tile("오늘 랭크", today + "판", todayP + "명 플레이"));
     g.appendChild(tile("최근 7일 랭크", week + (more ? "판+" : "판"), weekP + "명 플레이"));
-    g.appendChild(tile("가장 최근 판", last ? ago(last.t) : "-", last ? last.n : ""));
+    var lt = tile("가장 최근 판", "-", last ? last.n : "");
+    if (last) { liveText(lt.querySelector("b"), function () { return ago(last.t); }); lt.appendChild(el("small", null, fmtMDHM(last.t))); }
+    g.appendChild(lt);
     box.appendChild(g);
-    if (most) box.appendChild(el("p", "fr-sum-n", "이번 시즌 가장 많이 한 친구 " + most.n + " · " + most.v.toLocaleString() + "판"));
+    if (most) box.appendChild(el("p", "fr-sum-n", "이번 시즌 랭크를 가장 많이 한 친구 " + most.n.slice(0, 3).join(", ") + (most.n.length > 3 ? " 외 " + (most.n.length - 3) + "명" : "") + " · " + most.v.toLocaleString() + "판"));
     box.hidden = false;
   }
   function frDraw() {
@@ -270,7 +273,12 @@
           d.normal_plays = ovR ? (ovParts.length ? Math.max(0, ovAllN - (ovRk ? ovRk.plays || 0 : 0)) : (!ovAll ? 0 : null)) : null;
           return { id: realId, d: d };
         });
-      }).catch(function () { return { id: id, err: true }; });
+      }).catch(function () {
+        // 다시 받다가 실패하면(통신 끊김) 보던 기록을 지우지 않는다
+        var old = synced && (frData || []).filter(function (f) { return f.id.toLowerCase() === id.toLowerCase(); })[0];
+        if (old) { old._kept = true; return old; }
+        return { id: id, err: true };
+      });
     })).then(function (r) { return { list: r.filter(Boolean), note: "" }; });
     else p = fetch("friends.json").then(function (r) { return r.json(); }).then(function (j) {
       return { list: j.players.map(function (d) { return { id: d.riot_id, d: d }; }), note: updAt(j.updated) + " · 출처 롤체지지" };
@@ -287,7 +295,9 @@
       });
       frMiss = miss;
       frData = ok.sort(frCmp);
-      note.textContent = LIVE ? (frSyncing ? "갱신 중" : updAt(new Date())) + " · 출처 롤체지지" : r.note;
+      var kept = ok.length && ok.every(function (x) { return x._kept; }); ok.forEach(function (x) { x._kept = false; });
+      if (!kept) frOkAt = Date.now();
+      note.textContent = LIVE ? (frSyncing ? "갱신 중" : (kept ? "새 기록을 받지 못했어요 · " : "") + updAt(new Date(frOkAt || Date.now()))) + " · 출처 롤체지지" : r.note;
       frDraw();
     }).catch(function (e) { note.textContent = "불러오지 못했어요. 잠시 후 다시 시도해 주세요"; });
   }
@@ -304,6 +314,10 @@
       frSyncing = false; rf.disabled = false; rf.textContent = "갱신"; frLoad(true);
     });
   }
+  // 친구 탭을 보고 있으면 10분마다, 앱으로 돌아오면 바로(2분 간격) 새 판을 받는다. 갱신을 눌러야 새 판이 보이던 문제 (2026-12-26 사용자)
+  function frAuto(gap) { if (current === "friends" && !document.hidden && Date.now() - frSyncAt >= gap) frSyncAll(false); }
+  setInterval(function () { frAuto(600000); }, 60000);
+  document.addEventListener("visibilitychange", function () { setTimeout(function () { frAuto(120000); }, 300); });
   // 고점 판: 친구들 랭크 판을 덱파워 순으로 (덱파워 탭과 같은 카드). 최근 20판은 바로, 100판은 더 받아서
   var frView = "lp", frTopN = 20, frTopWho = "", frTopBusy = false;
   function frTop() {

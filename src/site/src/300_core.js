@@ -127,6 +127,26 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  // 'N시간 전'처럼 시간이 지나면 바뀌는 글 (2026-12-26 사용자: "마지막 새로고침 기준이라 직관적이지 못함, 현재 시간 기준으로"):
+  // 30초마다, 그리고 앱으로 돌아올 때 다시 계산한다. 화면에서 빠졌거나 다른 글로 바뀐 칸은 그만 본다
+  var liveTexts = [];
+  function liveText(node, fn) {
+    var s = fn(); node.textContent = s;
+    if (!node._live) liveTexts.push(node);
+    node._live = { fn: fn, s: s };
+    return node;
+  }
+  function liveTick() {
+    if (document.hidden) return;
+    liveTexts = liveTexts.filter(function (n) {
+      if (!n.isConnected || n.textContent !== n._live.s) { n._live = null; return false; }
+      var s = n._live.fn();
+      if (s !== n._live.s) { n.textContent = s; n._live.s = s; }
+      return true;
+    });
+  }
+  setInterval(liveTick, 30000);
+  document.addEventListener("visibilitychange", liveTick);
 
   function miniUnit(u, withItems) {
     var isOld = !!u.old;

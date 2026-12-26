@@ -369,7 +369,7 @@
     var box = document.getElementById("ag-list"), q = document.getElementById("ag-q").value.trim();
     box.innerHTML = "";
     var au = document.getElementById("ag-upd-t"), dat = agEntry.value || Date.parse(DB.updated);
-    if (au && dat) au.textContent = "증강 티어 " + updAt(dat) + " · " + ago(dat) + " · MetaTFT";
+    if (au && dat) liveText(au, function () { return "증강 티어 " + updAt(dat) + " · " + ago(dat) + " · MetaTFT"; });
     var groups = {};
     Object.keys(DB.info.a).forEach(function (n) {
       var a = DB.info.a[n];
