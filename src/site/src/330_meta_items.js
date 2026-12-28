@@ -752,6 +752,8 @@
     var areq = augReq(d); if (areq) { var arq = el("p", "aug-reqline"); arq.appendChild(augReqBadge(areq, true)); arq.appendChild(document.createTextNode("이 증강이 나왔을 때만 갈 수 있는 덱이에요")); t.appendChild(arq); }
     var dreq = embReq(d); if (dreq) { var rq = el("p", "emb-reqline"); rq.appendChild(embBadge(dreq)); rq.appendChild(document.createTextNode("이 덱 판의 " + Math.round(dreq[1]) + "%가 사용해요")); t.appendChild(rq); }
     head.appendChild(t); box.appendChild(head);
+    var iWarn = itemWarnNote(detailBoard.concat(v.board || []), d && d.builds);
+    if (iWarn && !OVERLAY) box.appendChild(iWarn);
     var tHit = typeof tfaForMeta === "function" ? tfaForMeta(v) : null;
     if (tHit) {
       var tc = tHit.c, ttl = tc.tier === "X" ? tc.sub || "X" : tc.tier;
@@ -832,6 +834,7 @@
     var levelInfo = levelPanel.querySelector(".lvbar");
     if (OVERLAY && levelInfo) levelPanel.appendChild(levelInfo);
     A.appendChild(levelPanel);
+    if (iWarn && OVERLAY) A.appendChild(iWarn);  // 게임 위 창은 배치도를 밀지 않게 보드 아래
     A.appendChild(el("p", "mt-legend", sgBox ? "금색 별(★★★)이 3성 목표 · 은색 별(★★)은 2성이에요" : "은색 별(★★) 기본 2성 구성이에요"));
     // 추천 증강: 프리즘·골드·실버 3개씩. 롤체지지 가이드 픽(★)이 먼저, 다음은 MetaTFT 프로 가이드 등급 또는 이 덱 시너지 증강
     // 롤체지지 가이드 공략 원문 (scripts/build_guides.py parse_guide)

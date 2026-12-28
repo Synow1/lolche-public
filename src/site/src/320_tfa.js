@@ -277,6 +277,8 @@
     t.appendChild(th);
     t.appendChild(el("p", null, [c.style, c.diff, c.main ? c.main + " 캐리" : ""].filter(Boolean).join(" · ")));
     head.appendChild(t); box.appendChild(head);
+    var iWarn = itemWarnNote(c.board, null);
+    if (iWarn && !OVERLAY) box.appendChild(iWarn);
     var mHit = metaForTfa(c);
     if (mHit) {
       var curB = (document.getElementById("mt-basis") || {}).value || "emer";
@@ -313,6 +315,7 @@
     var hb = hexBoard(c.board);
     hb.querySelectorAll(".hxwrap").forEach(function (w) { if (w.dataset.unit === c.main) w.classList.add("tfa-carry"); });
     A.appendChild(hb);
+    if (iWarn && OVERLAY) A.appendChild(iWarn);
     if (c.main) A.appendChild(el("p", "mt-legend", "빛나는 칸이 메인 캐리 · 금색 별(★★★)이 3성 목표예요"));
     var carriers = tfaOrder(c).filter(function (b) { return b.i.length; });
     if (carriers.length) { var sb = sec("아이템"); carriers.forEach(function (b) { sb.appendChild(tfaUnitLine(b, b.u === c.main)); }); A.appendChild(sb); }

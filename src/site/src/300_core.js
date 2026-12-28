@@ -613,6 +613,21 @@
     }
     var b = TRAIT_BONUS[unit]; if (b && b[1] > 0 && (DB.units[unit] || {}).traits && DB.units[unit].traits.indexOf(b[0]) >= 0) c[b[0]] = (c[b[0]] || 0) + b[1];
   }
+  // 버그로 제재 위험이 있는 템 조합 주의 문구. 추천 템 자체는 MetaTFT 그대로 둔다 (2026-12-28 사용자).
+  // patch는 그 앞자리로 시작하는 본섭 패치에서만 보인다. 고쳐지지 않은 채 패치가 넘어가면 patch를 늘린다.
+  var ITEM_WARNS = [{ u: "레넥톤", i: "정의의 손길", patch: /^19\.2(?!\d)/, t: "레넥톤과 정의의 손길 조합에 버그가 보고됐어요. 라이엇이 버그 악용 제재를 예고해, 수정될 때까지 다른 템을 권해요." }];
+  function itemWarnNote(board, builds) {
+    var patch = String((META && META.patch) || ""), hit = ITEM_WARNS.filter(function (w) {
+      var has = function (list) { return (list || []).some(function (x) { return x === w.i || x === "찬란한 " + w.i; }); };
+      return w.patch.test(patch) && ((board || []).some(function (b) { return b && b.u === w.u && has(b.i); })
+        || ((builds || {})[w.u] || []).some(function (x) { return has(x[0]); }));
+    });
+    if (!hit.length) return null;
+    var n = el("div", "note warn item-warn"); n.setAttribute("role", "note");
+    n.appendChild(el("b", null, "제재 주의"));
+    hit.forEach(function (w) { n.appendChild(el("div", null, w.t)); });
+    return n;
+  }
   // 시너지: 보드 유닛(같은 챔피언은 가장 높은 성급 한 번) + 상징으로 세고, 단계 색은 Riot 데이터(guides.json styles).
   // 세트 19 K/DA는 고유 K/DA 챔피언(및 K/DA 상징 장착 유닛)의 별 레벨 합산이 시너지 수치다 (3/5/7/10/13/15/21★).
   function synOf(board) {

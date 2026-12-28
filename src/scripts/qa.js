@@ -466,6 +466,30 @@ function fresh(file, key, hours) {
     await q(() => document.querySelector('#tfa-out .mt-row')?.click()); await pg.waitForTimeout(500);
     if (await q(() => document.querySelectorAll('#tfa-detail .hx[data-c]').length) < 6) soft('TFT 아카데미 상세: 배치판 유닛 6개 미만');
     await q(() => document.querySelector('#tfa-detail .back')?.click()); await pg.waitForTimeout(400);
+    // 제재 위험 템 조합 주의 문구 (2026-12-28 사용자): 19.2 동안 레넥톤+정의의 손길을 추천하는 덱에만 보인다
+    {
+      const M = JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')), F = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
+      if (/^19\.2(?!\d)/.test(M.patch || '')) {
+        const hasI = l => (l || []).some(x => /정의의 손길$/.test(x));
+        const risky = d => (d.board || []).some(b => b.u === '레넥톤' && hasI(b.i)) || ((d.builds || {})['레넥톤'] || []).some(x => hasI(x[0]));
+        const seen = async (list, attr, id, det) => {
+          await q(([l, a, i]) => { const r = [...document.querySelectorAll(l + ' .mt-row')].find(e => e.dataset[a] === String(i)); if (r) r.click(); return !!r; }, [list, attr, id]);
+          await pg.waitForTimeout(350);
+          const r = await q(s => ({ n: document.querySelectorAll(s + ' .item-warn').length, over: document.documentElement.scrollWidth > innerWidth }), det);
+          await q(s => document.querySelector(s + ' .back')?.click(), det); await pg.waitForTimeout(250);
+          return r;
+        };
+        for (const [tab, list, attr, det, bad, ok] of [
+          ['meta', '#mt-rows', 'id', '#mt-detail', M.decks.find(risky), M.decks.find(d => !risky(d))],
+          ['tfa', '#tfa-out', 'slug', '#tfa-detail', F.comps.find(c => !c.var && risky(c)), F.comps.find(c => !c.var && !risky(c))]]) {
+          await go(tab); await pg.waitForTimeout(500);
+          const key = d => d[attr];
+          if (bad) { const r = await seen(list, attr, key(bad), det); if (r.n !== 1) fail(`${tab}: 제재 위험 템 조합 덱에 주의 문구 ${r.n}개 (1개여야)`); if (r.over) fail(`${tab}: 주의 문구 가로 밀림`); }
+          if (ok) { const r = await seen(list, attr, key(ok), det); if (r.n) fail(`${tab}: 상관없는 덱에 제재 주의 문구가 보임`); }
+        }
+        await go('tfa'); await pg.waitForTimeout(400);
+      }
+    }
     // 비슷한 덱 탭 (사이트 카드 안 탭, 2026-11-14 사용자: "아리 자이라 말고도 뒤에 다른 탭으로 아리 모르가나 … 반영 안 했나"): 묶인 카드가 있고, 상세에서 탭을 누르면 그 덱으로 바뀐다
     {
       const tf = JSON.parse(fs.readFileSync(path.join(SITE, 'tfa.json'), 'utf8'));
@@ -1217,7 +1241,7 @@ function fresh(file, key, hours) {
     else if (inj[3] < base[3]) {
       const pl = +g[0].replace('#', ''), lp = g[1][0] || '';
       if (!g[1].some(x => /휴면/.test(x))) fail('휴면 감소: 판 없이 깎인 LP가 "이후 휴면"으로 따로 안 나옴 (' + g[1].join(' / ') + ')');
-      if ((pl <= 4 && /^-/.test(lp)) || (pl >= 5 && /^\+/.test(lp))) fail(`휴면 감소: ${pl}등 판 LP가 ${lp} (휴면 감소가 판 LP에 섞임)`);
+      if ((pl <= 4 && /^-/.test(lp)) || (pl >= 5 && /^\+[1-9]/.test(lp))) fail(`휴면 감소: ${pl}등 판 LP가 ${lp} (휴면 감소가 판 LP에 섞임)`);
     }
     await pg.close();
   });
@@ -1239,7 +1263,8 @@ function fresh(file, key, hours) {
     await pg.waitForSelector('.rk-gm', { timeout: 90000 }).catch(() => {}); await pg.waitForTimeout(3000);
     const g = await pg.evaluate(() => [...document.querySelectorAll('.rk-gm')].slice(0, 3).map(c => [+(c.querySelector('.gm-pl') || {}).textContent.replace('#', ''), ((c.querySelector('.gm-l1 .lpd') || {}).textContent || '')]));
     if (!dropped || !g.length) notes.push('빠진 판: 랭크 판이 모자라거나 전적을 못 받아 검사 건너뜀');
-    else { const bad = g.filter(([pl, lp]) => (pl <= 4 && /^-/.test(lp)) || (pl >= 5 && /^\+/.test(lp)));
+    // 에메랄드 4 0LP처럼 강등 보호 중이면 5~8등도 +0LP가 맞다 (2026-12-28)
+    else { const bad = g.filter(([pl, lp]) => (pl <= 4 && /^-/.test(lp)) || (pl >= 5 && /^\+[1-9]/.test(lp)));
       if (bad.length) fail('빠진 판: 판 목록에 판이 하나 빠지면 최근 판 LP가 한 판씩 밀림 (' + bad.map(x => '#' + x[0] + ' ' + x[1]).join(', ') + ')'); }
     await pg.close();
   });
