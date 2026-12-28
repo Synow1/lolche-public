@@ -2652,7 +2652,9 @@ function fresh(file, key, hours) {
     // 4) 메타 덱 7일 트렌드 + 즐겨찾기 ★ + 나만의 메모
     await go('meta'); await pg.waitForTimeout(600);
     const trCnt = await pg.evaluate(() => document.querySelectorAll('#mt-rows .dk-trd').length);
-    if (trCnt < 5) soft(`v3.8.0 7일 트렌드: 덱 목록 추세 배지 ${trCnt}개 (5개 이상이어야)`);  // 새 시즌 첫 주는 7일 기록이 없음
+    // 패치 막바지엔 0.12등 넘게 움직인 덱이 5개보다 적을 수 있어(2026-12-28 4개) 데이터의 개수와 맞춘다
+    const trWant = Math.min(5, JSON.parse(fs.readFileSync(path.join(SITE, 'meta.json'), 'utf8')).decks.filter(d => d.trd != null && Math.abs(d.trd) >= 0.12).length);
+    if (trCnt < trWant) soft(`v3.8.0 7일 트렌드: 덱 목록 추세 배지 ${trCnt}개 (${trWant}개 이상이어야)`);  // 새 시즌 첫 주는 7일 기록이 없음
     await pg.evaluate(() => document.querySelector('#mt-rows .mt-row').click()); await pg.waitForTimeout(500);
     const dtl = await pg.evaluate(() => {
       const svg = document.querySelector('#mt-detail .dk-trsvg');
