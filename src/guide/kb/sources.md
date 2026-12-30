@@ -60,6 +60,7 @@
 1. **매일 공통 (2~3분 컷, 조용히 실행)**:
    - `r/CompetitiveTFT` 일간 상위 글: **이 서버에서 레딧이 403이라** 웹검색(`r/CompetitiveTFT PBE <날짜>`, `Mortdog PBE`)으로 `PSA`·`PBE`·`Patch`·`Bug`·`Unlock`·`Set 19` 소식만 찾는다. 검색에 안 잡히면 그날은 건너뛴다(우회 금지). 레딧 키가 생기면 `top.json?t=day&limit=20`으로 바꾼다.
    - `python3 scripts/dc_crawl.py list 1 | head -25`로 최근 개념글 제목 훑기 → **패치·버그·해금·19시즌 팁·운영 공략** 글만 `get <번호>`로 읽기.
+     - 2026-12-30: `gall.dcinside.com`이 이 서버에 Cloudflare 봇 확인(403)을 띄워 못 받았다. 우회하지 않고 그날은 건너뛴다. 다음 점검에서 한 번만 다시 시도한다.
 2. **PBE 새 빌드 감지(`check_patch.py`에서 `pbe` 액션) 시 필수**:
    - `python3 scripts/tftflow_diff.py --to "<새 빌드 라벨>"`로 PBE 변경점 확인 (라벨은 `tftflow_diff.py` 전체 출력의 `PBE a->PBE b`에서 가장 새 것). 바뀐 수치는 MetaTFT 원문(`TFTSet19_pbe_en_us.json`의 `curveValues`·스킬 변수)과 대조해 지금 빌드에 들어갔는지 확인하고 적는다. tftflow에 아직 안 올라왔으면 다음 날 다시 본다.
    - `site/s19.json` 갱신 전/후 비교로 **해금 조건·7코스트·시너지 수치 변경**이 있으면 `guide/kb/set19.md` 즉시 수정.
