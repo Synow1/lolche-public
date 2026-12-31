@@ -25,7 +25,7 @@ const FAST = process.argv.includes('--fast') || process.env.QA_FAST === '1';
 const proxyCache = new Map();
 const proxyGet = (targetUrl) => {
   if (FAST) return Promise.resolve(Buffer.from('{}'));
-  const noCache = /dcinside|summoner-sync|comps_stats|items_stats/.test(targetUrl);
+  const noCache = /summoner-sync|comps_stats|items_stats/.test(targetUrl);
   if (!noCache && proxyCache.has(targetUrl)) return proxyCache.get(targetUrl);
   const p = execA('curl -s --compressed -H "User-Agent: Mozilla/5.0" -H "Origin: https://www.metatft.com" ' + JSON.stringify(targetUrl), { maxBuffer: 1 << 28, timeout: 60000 }).catch(() => Buffer.alloc(0));
   if (!noCache) proxyCache.set(targetUrl, p);
@@ -51,7 +51,7 @@ const JS_TAGS = {
   '338_tools.js': ['augments', 'numbers'],
   '340_emb_builder_lists.js': ['emb', 'builder', 'traits', 'find', 'flow', 'wisps', 'numbers', 'scout', 'patch', 'augments'],
   '350_rank.js': ['rank', 'friends'], '360_power.js': ['power', 'rank', 'meta', 'tfa'], '370_profile.js': ['rank', 'friends'], '380_friends.js': ['friends'],
-  '390_esports.js': ['esports', 'home'], '395_dc.js': ['dc'], '397_whatsnew.js': ['whatsnew'], '398_s19.js': ['s19', 'home', 'units'],
+  '390_esports.js': ['esports', 'home'], '397_whatsnew.js': ['whatsnew'], '398_s19.js': ['s19', 'home', 'units'],
 };
 const DATA_TAGS = {
   'lab.json': ['lab'],
@@ -215,7 +215,7 @@ function fresh(file, key, hours) {
 
   const b = await chromium.launch(Object.assign({ args: ['--disable-dev-shm-usage'] }, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}));
   const tasks = []; const task = (tags, fn) => { if (tags.some(need)) tasks.push(fn); };
-  const TABS = ['home', 'lab', 's19', 'meta', 'units', 'tfa', 'dc', 'rank', 'augments', 'items', 'more', 'traits', 'find', 'builder', 'esports', 'friends', 'power', 'parts', 'emb', 'flow', 'wisps', 'numbers', 'scout', 'patch'];
+  const TABS = ['home', 'lab', 's19', 'meta', 'units', 'tfa', 'rank', 'augments', 'items', 'more', 'traits', 'find', 'builder', 'esports', 'friends', 'power', 'parts', 'emb', 'flow', 'wisps', 'numbers', 'scout', 'patch'];
   for (const [W, scheme] of [[360, 'dark'], [412, 'light']]) task(TABS, async () => {
     const pg = await b.newPage({ viewport: { width: W, height: 860 }, colorScheme: scheme, reducedMotion: 'reduce' });  // 탭 들어올 때 움직임(v2in)이 끝나기 전에 재면 여백이 5px 커 보임
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -266,7 +266,7 @@ function fresh(file, key, hours) {
       if (r.bad) fail(`${tag} ${t}: 화면에 undefined·NaN 글자 ${r.bad}개`);
       // 세트가 바뀌어 지난 세트 공략(data-set)을 숨긴 탭은 '준비 중' 한 줄: 실패 대신 참고로 남겨 새 시즌 글을 쓰게 (세트 19 대비)
       if (r.text < 40 && await pg.evaluate((t) => /새 시즌 내용은 준비 중/.test((document.getElementById(t) || {}).textContent || ''), t)) notes.push(`${tag} ${t}: 새 시즌 공략을 아직 안 씀 (지난 세트 글 숨김)`);
-      else if (r.text < 40 && !(FAST && ['dc', 'friends', 'rank'].includes(t))) fail(`${tag} ${t}: 내용이 거의 없음 (${r.text}자)`);
+      else if (r.text < 40 && !(FAST && ['friends', 'rank'].includes(t))) fail(`${tag} ${t}: 내용이 거의 없음 (${r.text}자)`);
       if (errs.length) fail(`${tag} ${t}: 페이지 오류 ${errs.slice(0, 2).join(' ; ')}`);
     }
     if (W !== 360) { await pg.close(); return; }  // 내용·기능 검사는 한 번만
@@ -811,115 +811,19 @@ function fresh(file, key, hours) {
     }
     await pg.close();
   });
-  // 롤체갤 실시간 (2026-11-13 사용자: "1초에 한 번씩 목록 리로딩"): 목록이 차는지, 1초마다 다시 받는지, 탭을 떠나면 멈추는지
-  if (!FAST) task(['dc'], async () => {
-    const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, colorScheme: 'dark' });
-    const pg = await ctx.newPage();
-    const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; localStorage.removeItem('tft-guide-dc'); });
-    let dcReq = 0, dcPost = 0, dcPage = '', dcInject = false; const dcCache = {};
-    await pg.route('https://lolche.local/**', async (r) => {
-      const u = new URL(r.request().url());
-      if (u.pathname === '/proxy') {
-        const t = u.searchParams.get('u');
-        if (/dcinside\.co\.kr|dcimg\d*\.dcinside\.com/.test(t)) {  // 글 속 사진 (앱 proxy처럼 디시 주소로 받아 그대로)
-          let buf = Buffer.alloc(0); try { buf = (await execA('curl -s -H "User-Agent: Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile" -H "Referer: https://m.dcinside.com/" ' + JSON.stringify(t), { maxBuffer: 1 << 26, timeout: 30000 })); } catch (e) {}
-          return r.fulfill({ status: 200, contentType: 'image/jpeg', body: buf });  // 앱은 octet-stream을 image/jpeg로 바꿔 준다
-        }
-        if (/gall\.dcinside\.com/.test(t)) { let body = ''; try { body = (await execA('curl -s --compressed -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36" ' + JSON.stringify(t), { maxBuffer: 1 << 26, timeout: 30000 })).toString(); } catch (e) {} return r.fulfill({ status: 200, contentType: 'text/html', body }); }
-        if (/m\.dcinside\.com\/board\/tft\/\d+/.test(t)) { dcPost++; let body = ''; try { body = (await execA('curl -s --compressed -H "User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36" -H "Referer: https://m.dcinside.com/board/tft" ' + JSON.stringify(t), { maxBuffer: 1 << 26, timeout: 30000 })).toString(); } catch (e) {} return r.fulfill({ status: 200, contentType: 'text/html', body }); }
-        if (/m\.dcinside\.com/.test(t)) {
-          dcReq++;
-          if (dcCache[t] == null) { try { dcCache[t] = (await execA('curl -s --compressed -H "User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36" -H "Referer: https://m.dcinside.com/board/tft" ' + JSON.stringify(t), { maxBuffer: 1 << 26, timeout: 30000 })).toString(); } catch (e) { dcCache[t] = ''; } }
-          let body = dcCache[t];
-          if (!/page=/.test(t)) dcPage = body;
-          // 새 글이 올라온 상황 흉내: 1쪽 맨 위에 글 하나를 더 끼운다 (읽던 자리가 그대로인지 보려고)
-          if (dcInject && !/page=/.test(t)) body = body.replace(/<li\s*>\s*<div class="gall-detail-lnktb">/, '<li> <div class="gall-detail-lnktb"> <a href="https://m.dcinside.com/board/tft/9999999" class="lt"> <span class="subject-add"> <span class="subjectin">QA 새 글</span> </span> <ul class="ginfo "> <li>일반</li> <li class="list-nick">qa</li> <li>00:00</li> <li>조회 1</li> <li>추천 <span>0</span></li> </ul> </a> </div> </li> <li> <div class="gall-detail-lnktb">');  // 디시 마크업 공백이 바뀌어도(2026-12-04 '<li   >') 붙게 정규식
-          return r.fulfill({ status: 200, contentType: 'text/html', body });
-        }
-        return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-      }
+  // 롤체갤 탭 삭제 (2026-12-31 사용자): 마지막으로 본 탭이 롤체갤이던 기기도 빈 화면 없이 홈이 뜨고, 남은 링크가 없다
+  task(['home', 'more'], async () => {
+    const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
+    await pg.addInitScript(() => { localStorage.setItem('tft-guide-tab', 'dc'); window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} }; });
+    await pg.route('https://lolche.local/**', async (r) => { const u = new URL(r.request().url());
+      if (u.pathname === '/proxy') return r.fulfill({ status: 502, body: '' });
       if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
-      const f = path.join(SITE, decodeURIComponent(u.pathname)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
-      return r.fulfill({ body: fs.readFileSync(f) });
-    });
-    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(2500);
-    const go = (t) => pg.evaluate((t) => { const a = document.createElement('a'); a.href = '#' + t; document.body.appendChild(a); a.click(); a.remove(); }, t);
-    await go('dc'); await pg.waitForTimeout(3000);
-    const n0 = dcReq;
-    await pg.waitForTimeout(4000);
-    const r = await pg.evaluate(() => ({ rows: document.querySelectorAll('#dc-list li a').length, on: (document.querySelector('#dc-iv button.on') || {}).textContent, stat: document.getElementById('dc-stat').textContent, sw: document.documentElement.scrollWidth }));
-    const per = dcReq - n0;
-    if (!dcPage) notes.push('롤체갤: 디시 목록을 못 받아 검사 일부 건너뜀');
-    else if (r.rows < 10) fail(`롤체갤: 글 ${r.rows}개 (10개 이상이어야 함)`);
-    if (r.on !== '1초') fail('롤체갤: 기본 새로고침이 1초가 아님');
-    if (per < 3) fail(`롤체갤: 4초 동안 ${per}번만 다시 받음 (1초마다여야 함)`);
-    if (!/갱신/.test(r.stat)) fail('롤체갤: 갱신 시각이 안 보임 (' + r.stat + ')');
-    if (r.sw > 360) fail(`롤체갤: 화면보다 넓음 ${r.sw}px`);
-    // 아래로 내리면 이전 글을 더 받아 붙이는지 (사용자: "글 목록 더 아래로 못 내리냐")
-    if (dcPage) {
-      const before = r.rows;
-      for (let k = 0; k < 4; k++) { await pg.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await pg.waitForTimeout(2500); }
-      const after = await pg.evaluate(() => document.querySelectorAll('#dc-list li a').length);
-      if (after < before + 15) fail(`롤체갤: 아래로 내려도 이전 글이 안 붙음 (${before} → ${after}줄)`);
-      // 중간을 읽는 중에 새 글이 올라와도 보던 글이 제자리에 있는지
-      await pg.evaluate(() => window.scrollTo(0, 900)); await pg.waitForTimeout(1500);
-      const a0 = await pg.evaluate(() => { const hdr = document.querySelector('.dc-bar').getBoundingClientRect().bottom; const li = [...document.querySelectorAll('#dc-list li[data-no]')].find(x => x.getBoundingClientRect().bottom > hdr + 40); return li ? [li.dataset.no, li.getBoundingClientRect().top] : null; });
-      dcInject = true; await pg.waitForTimeout(3000);
-      const a1 = await pg.evaluate((no) => { const li = document.querySelector('#dc-list li[data-no="' + no + '"]'); return [li ? li.getBoundingClientRect().top : null, !!document.querySelector('#dc-list li[data-no="9999999"]')]; }, a0 && a0[0]);
-      if (!a1[1]) fail('롤체갤: 새 글이 목록에 안 붙음');
-      if (a0 && (a1[0] == null || Math.abs(a1[0] - a0[1]) > 3)) fail(`롤체갤: 새 글이 붙으면서 읽던 자리가 밀림 (${a0[1]} → ${a1[0]})`);
-    }
-    // 글을 누르면 앱 안에서 본문·사진·댓글 (사용자: "글 누르면 내용이랑 댓글 다 앱 안에서")
-    if (dcPage) {
-      await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(500);
-      const pick = await pg.evaluate(() => { const ls = [...document.querySelectorAll('#dc-list li[data-no]')].filter(x => x.dataset.no !== '9999999'); const c = ls.find(x => x.querySelector('.dc-cmt')) || ls[0]; c.querySelector('a').click(); return c.dataset.no; });
-      // 디시가 느린 때가 있어 제목이 뜰 때까지 최대 15초 (2026-12-01·12-03 '불러오는 중'으로 두 번 실패)
-      for (let k = 0; k < 15; k++) { await pg.waitForTimeout(1000); if (k >= 3 && await pg.evaluate(() => !!((document.querySelector('.dc-view .dc-vt') || {}).textContent || '').trim())) break; }
-      const v = await pg.evaluate(() => { const v = document.querySelector('.dc-view'); if (!v) return null; return { t: (v.querySelector('.dc-vt') || {}).textContent || '', body: (v.querySelector('.dc-vtext') || {}).textContent || '', imgs: v.querySelectorAll('.dc-vtext img').length, cm: v.querySelectorAll('.dc-cm li:not(.dc-cnone)').length, cmh: (v.querySelector('.dc-ch b') || {}).textContent || '', err: (v.querySelector('.dc-empty') || {}).textContent || '', sw: v.scrollWidth, w: v.clientWidth }; });
-      if (!v) fail('롤체갤 글: 눌러도 앱 안에서 안 열림');
-      else {
-        if (v.err) fail('롤체갤 글: ' + v.err + ' (' + pick + ')');
-        if (!v.t) fail('롤체갤 글: 제목이 비어 있음');
-        if (!/^댓글 \d+/.test(v.cmh)) fail('롤체갤 글: 댓글 수 줄이 없음');
-        if (+v.cmh.replace(/\D/g, '') > 0 && !v.cm) fail('롤체갤 글: 댓글이 있는데 목록이 비어 있음');
-        if (v.sw > v.w + 1) fail('롤체갤 글: 화면보다 넓음');
-      }
-      if (await pg.evaluate(() => !!document.querySelector('.dc-view script, .dc-view iframe, .dc-view [onclick], .dc-view [onerror]'))) fail('롤체갤 글: 스크립트·광고 틀이 그대로 들어옴');
-      // 글을 보는 동안은 목록을 안 받는다
-      const n2 = dcReq; await pg.waitForTimeout(2500); if (dcReq - n2 > 0) fail('롤체갤 글: 글을 보는 중에도 목록을 계속 받음');
-      // 사진 글: 사진이 실제로 뜨는지 (디시는 다른 곳에서 바로 부르면 막아서 앱이 대신 받음)
-      await pg.evaluate(() => document.querySelector('.dc-back').click()); await pg.waitForTimeout(1500);
-      if (await pg.evaluate(() => !!document.querySelector('.dc-view'))) fail('롤체갤 글: 목록 버튼을 눌러도 안 닫힘');
-      // 사진 글 최대 3개를 열어 하나라도 사진이 뜨면 통과 (지워진 사진처럼 디시 쪽에서 안 주는 사진도 있어서 글 하나로는 판단 안 함)
-      const imgNos = await pg.evaluate(() => [...document.querySelectorAll('#dc-list li[data-no]')].filter(x => x.querySelector('.dc-img')).slice(0, 3).map(x => x.dataset.no));
-      let imgOk = 0, imgTried = 0, imgSeen = 0, imgUrl = '';
-      for (const no of imgNos) {
-        await pg.evaluate((no) => document.querySelector('#dc-list li[data-no="' + no + '"] a').click(), no);
-        await pg.waitForTimeout(3000);
-        await pg.evaluate(() => { const i = document.querySelector('.dc-view .dc-vtext img'); if (i) i.scrollIntoView(); });
-        for (let k = 0; k < 15; k++) { if (await pg.evaluate(() => [...document.querySelectorAll('.dc-view .dc-vtext img')].some(i => i.complete && i.naturalWidth > 0))) break; await pg.waitForTimeout(1000); }
-        const im = await pg.evaluate(() => { const ims = [...document.querySelectorAll('.dc-view .dc-vtext img')]; return { n: ims.length, ok: ims.filter(i => i.complete && i.naturalWidth > 0).length, x: document.querySelectorAll('.dc-view .dc-picx').length }; });
-        imgTried++; if (im.n + im.x) imgSeen++; if (im.ok) imgOk++;
-        if (!imgUrl) imgUrl = await pg.evaluate(() => { const i = document.querySelector('.dc-view .dc-vtext img[src*="proxy"]'), x = document.querySelector('.dc-view .dc-picx[data-u]'); return i ? new URL(i.src).searchParams.get('u') : x ? x.dataset.u : ''; });
-        await pg.goBack(); await pg.waitForTimeout(1200);
-        if (await pg.evaluate(() => !!document.querySelector('.dc-view'))) { fail('롤체갤 글: 휴대폰 뒤로가기로 안 닫힘'); break; }
-        if (imgOk) break;
-      }
-      if (imgSeen && !imgOk) {
-        // 디시 사진 서버가 그 순간 안 주는 건지(서버 쪽), 앱이 못 그리는 건지 가른다: 같은 주소를 직접 받아 본다
-        let direct = 0; try { direct = cp.execSync('curl -s -o /dev/null -w "%{size_download}" --max-time 30 -H "User-Agent: Mozilla/5.0" -H "Referer: https://m.dcinside.com/" ' + JSON.stringify(imgUrl)).toString() | 0; } catch (e) {}
-        if (imgUrl && direct > 1000) fail(`롤체갤 글: 사진 글 ${imgTried}개를 열었는데 사진이 하나도 안 뜸 (디시는 사진을 주는데 앱이 못 그림)`);
-        else notes.push(`롤체갤 글: 사진 ${imgTried}개가 안 떴지만 디시 사진 서버도 그때 응답이 없음 (${imgUrl ? direct + '바이트' : '주소 없음'})`);
-      }
-      else if (imgTried && !imgSeen) notes.push('롤체갤 글: 사진 글인데 본문에 사진이 없음 (동영상·외부 링크일 수 있음)');
-      // 디시가 느리면 앞 요청이 끝나야 다음 요청이라 2.5초로는 모자랄 때가 있다 (2026-12-04 두 번 실패) → 최대 10초
-      { const n3 = dcReq; let ok = false; for (let k = 0; k < 10 && !ok; k++) { await pg.waitForTimeout(1000); ok = dcReq - n3 >= 1; } if (!ok) fail('롤체갤 글: 닫은 뒤 목록 새로고침이 다시 안 돎'); }
-    }
-    await go('meta'); await pg.waitForTimeout(1500); const n1 = dcReq; await pg.waitForTimeout(3000);
-    if (dcReq - n1 > 0) fail('롤체갤: 다른 탭으로 가도 계속 받음');
-    if (errs.length) fail('롤체갤: 페이지 오류 ' + errs.slice(0, 2).join(' ; '));
-    await ctx.close();
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
+    await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(() => { const h = document.getElementById('home'); return { home: !!h && h.offsetHeight > 200, left: document.querySelectorAll('a[href="#dc"], #dc').length }; });
+    if (!r.home) fail('롤체갤 삭제: 저장된 탭이 롤체갤이면 홈이 안 뜸');
+    if (r.left) fail(`롤체갤 삭제: 롤체갤 링크·화면이 ${r.left}개 남음`);
+    await pg.close();
   });
   // 월즈 실시간 순위 (2026-11-13 사용자: "월즈 시작했는데 실시간 현황판 바로 안 넣어놓냐"): 일정을 오늘로, MetaTFT 대회 목록에
   // 지난 세트 월즈(TCROWN S17) 게임을 이번 세트 이름으로 넣어 보여주고, 순위표·단계 칩·한국 선수 줄·프로 포인트 접힘을 본다
@@ -1983,7 +1887,7 @@ function fresh(file, key, hours) {
     if (await targetUnit.innerText() !== lastName) fail('[게임 위 창] 긴 선택 목록의 마지막 항목 터치 실패');
     await pg.close();
   });
-  // PC 웹 모드 (1280px): 왼쪽 사이드 메뉴, 앱 전용 UI 숨김, 덱 목록·상세, 프록시 없이 직접 CORS fetch(덱 새로고침·랭킹·전적 검색), #dc 링크 전용, 개인 친구/계정 미노출
+  // PC 웹 모드 (1280px): 왼쪽 사이드 메뉴, 앱 전용 UI 숨김, 덱 목록·상세, 프록시 없이 직접 CORS fetch(덱 새로고침·랭킹·전적 검색), 개인 친구/계정 미노출
   task([...TABS, 'web'], async () => {
     const WEB_ROOT = fs.existsSync(path.join(__dirname, '..', 'build', 'web', 'index.html')) ? path.join(__dirname, '..', 'build', 'web') : SITE;
     const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -2194,17 +2098,6 @@ function fresh(file, key, hours) {
       if (await pg.evaluate(() => document.querySelectorAll('#fr-cards .fr-card').length) > 0) fail('[WEB/1280] 친구 탭: 공개 웹인데 기본 친구 목록이 노출됨');
 
       }
-      if (['dc'].some(needWeb)) {
-      // #dc: CORS 차단으로 목록 대신 m.dcinside.com/board/tft 링크만 노출
-      await go('dc'); await pg.waitForTimeout(500);
-      const dcw = await pg.evaluate(() => ({
-        barHid: document.querySelector('#dc .dc-bar').hidden,
-        rows: document.querySelectorAll('#dc-list li a').length,
-        link: (document.querySelector('#dc a[href="https://m.dcinside.com/board/tft"]') || {}).href || '',
-      }));
-      if (!dcw.barHid || dcw.rows > 0 || !dcw.link) fail(`[WEB/1280] 롤체갤: 링크 전용 화면이 아님 (barHid=${dcw.barHid}, rows=${dcw.rows}, link=${dcw.link})`);
-      }
-
       if (proxyHits.length) fail(`[WEB/1280] 프록시(/proxy)를 ${proxyHits.length}번 호출함 (${proxyHits[0]})`);
     } finally {
       await ctx.close();

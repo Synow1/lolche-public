@@ -28,7 +28,6 @@
 | 출처 | 정확한 위치 (URL / API / 스크립트) | 얻을 수 있는 정보 | 확인 주기 | 수집 방법 |
 |---|---|---|---|---|
 | **Reddit `r/CompetitiveTFT`** | 일간 인기 JSON: `https://old.reddit.com/r/CompetitiveTFT/top.json?t=day&limit=25`<br>주간 인기 JSON: `https://old.reddit.com/r/CompetitiveTFT/top.json?t=week&limit=25`<br>최신 글 JSON: `https://old.reddit.com/r/CompetitiveTFT/new.json?limit=25` | **PBE Day N 패치노트 요약**, 버그 메가스레드, 챌린저 덱 공략, **PSA 숨은 상호작용**(예: True Damage A/B면 연패 유지) | **매일 1회** (PBE/신패치 직후 최우선) | `curl -A "lolche-kb/1.0"` JSON 직접 파싱 (빠르고 안정적) |
-| **DC 롤체갤 (한국 최속 실전)** | `python3 scripts/dc_crawl.py list 1 | head -25` (인자는 **쪽 수**, 1쪽 ≈ 개념글 50개. `list 20`은 20쪽이라 매일 쓰기엔 과함)<br>`python3 scripts/dc_crawl.py search <키워드>`<br>`python3 scripts/dc_crawl.py get <번호>` | 한국 챌린저·그마 덱 킥, 1스테 각 보기, 숨은 버그, 한국 서버 특화 메타 | **매일 1회** (개념글 20개 스캔) | `scripts/dc_crawl.py` |
 | **TFT Ninja (메커니즘 심화)** | `https://tft.ninja/guides/game-mechanics/` (301 → `curl -L` 필요)<br>예: `items/item-bags`, `combat` 등 | 아이템 가방, 매칭, 타게팅, 데미지 공식 등 시즌 불변 영구 메커니즘 검증 | 큰 시스템 개편 시 | WebFetch / 웹검색 |
 | **Mobalytics / MetaTFT 가이드** | `https://mobalytics.gg/tft/new-set-release` (**이 서버 403**, 웹검색 결과 요약으로만)<br>`https://mobalytics.gg/tft/set19/unlocks`<br>`https://www.metatft.com/new-set` | 세트 개편 요약, 해금 조건 2차 교차 확인, 초반 가이드 | 새 세트/대규모 패치 시 | WebFetch / 웹검색 |
 | **X (구 Twitter) 개발자 계정** | Mortdog (`@Mortdog`), Riot Julien (`@RiotJulien`), TFT 공식 (`@TFT`), CompeteTFT (`@CompeteTFT`) | 긴급 B패치·핫픽스 예고, 의도된 메커니즘 vs 버그 확정 답변, 월즈 시트 링크 | 핫픽스·대회·의문 발생 시 | 웹검색 (`site:x.com` 또는 `r/CompetitiveTFT` 전재본 확인) |
@@ -45,7 +44,6 @@
   | `tftodds.com` | 200 | curl |
   | `tft.ninja` | 301 | `curl -L` |
   | `mobalytics.gg` | **403** | 우회 금지, 웹검색 |
-  | DC 롤체갤 (`dc_crawl.py`) | 정상 | `list 1`, `get <번호>` |
 - `lolchess.gg/decks?queue=pbe`: 이 서버 IP에서 403 차단됨 → **우회 시도 금지**, MetaTFT PBE API로 대체.
 - `liquipedia.net`: 요청당 최소 30초 간격, 429 시 즉시 중단.
 - YouTube: 클라우드 환경에서 자막 추출 차단 → 아래 목록은 제목·채널 참고용으로만 유지.
@@ -59,8 +57,6 @@
 ### 2.1 실행 시점별 확인 순서
 1. **매일 공통 (2~3분 컷, 조용히 실행)**:
    - `r/CompetitiveTFT` 일간 상위 글: **이 서버에서 레딧이 403이라** 웹검색(`r/CompetitiveTFT PBE <날짜>`, `Mortdog PBE`)으로 `PSA`·`PBE`·`Patch`·`Bug`·`Unlock`·`Set 19` 소식만 찾는다. 검색에 안 잡히면 그날은 건너뛴다(우회 금지). 레딧 키가 생기면 `top.json?t=day&limit=20`으로 바꾼다.
-   - `python3 scripts/dc_crawl.py list 1 | head -25`로 최근 개념글 제목 훑기 → **패치·버그·해금·19시즌 팁·운영 공략** 글만 `get <번호>`로 읽기.
-     - 2026-12-30: `gall.dcinside.com`이 이 서버에 Cloudflare 봇 확인(403)을 띄워 못 받았다. 우회하지 않고 그날은 건너뛴다. 다음 점검에서 한 번만 다시 시도한다. 12/31 아침에도 같은 403.
 2. **PBE 새 빌드 감지(`check_patch.py`에서 `pbe` 액션) 시 필수**:
    - `python3 scripts/tftflow_diff.py --to "<새 빌드 라벨>"`로 PBE 변경점 확인 (라벨은 `tftflow_diff.py` 전체 출력의 `PBE a->PBE b`에서 가장 새 것). 바뀐 수치는 MetaTFT 원문(`TFTSet19_pbe_en_us.json`의 `curveValues`·스킬 변수)과 대조해 지금 빌드에 들어갔는지 확인하고 적는다. tftflow에 아직 안 올라왔으면 다음 날 다시 본다.
    - `site/s19.json` 갱신 전/후 비교로 **해금 조건·7코스트·시너지 수치 변경**이 있으면 `guide/kb/set19.md` 즉시 수정.

@@ -1,6 +1,6 @@
 # DC 롤체갤 개념글 목차
 
-원문: `src/dc/<번호>.txt` (본문 + 댓글). 더 받기: `python3 scripts/dc_crawl.py get 번호...`, 찾기: `python3 scripts/kb.py 키워드`.
+원문: `src/dc/<번호>.txt` (본문 + 댓글). 2026-12-31부터 새 글은 모으지 않는다. 찾기: `python3 scripts/kb.py 키워드`.
 
 | 번호 | 날짜 | 추천 | 제목 | 댓글 | 앞부분 |
 |---|---|---|---|---|---|

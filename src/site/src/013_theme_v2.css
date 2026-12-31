@@ -15,8 +15,8 @@ body::after { content: ""; position: fixed; inset: 0 0 auto 0; height: 320px; z-
 .bnav a.on::before { content: ""; position: absolute; top: 7px; left: 50%; width: min(52px, 76%); height: 30px; transform: translateX(-50%); border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .bnav a > * { position: relative; }
 /* Level 1 표면: 목록 행·보조 항목 — 그림자 제거 + 1px 미세 경계선 */
-.mt-row, .rk-row, .it-row, .ag-card, .cr-p, .recipe, .pt-mi, .pt-p, .rk-who-row, .dc-list, .dc-morebtn, .dc-morecm, .s19-tc, .s19-uc, .s19-card, .esp-card, .wd, .tile2, .check label, details, .lv-more, .wn-again { background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: none; }
-.mt-row, .rk-row, .esp-card, .wd, .dc-list, .dc-morebtn, .dc-morecm, .lv-more, .tile2 { border-radius: var(--r-card); }
+.mt-row, .rk-row, .it-row, .ag-card, .cr-p, .recipe, .pt-mi, .pt-p, .rk-who-row, .s19-tc, .s19-uc, .s19-card, .esp-card, .wd, .tile2, .check label, details, .lv-more, .wn-again { background: var(--surface); border: 1px solid var(--border-subtle); box-shadow: none; }
+.mt-row, .rk-row, .esp-card, .wd, .lv-more, .tile2 { border-radius: var(--r-card); }
 .it-row, .recipe, .pt-mi, .pt-p, .cr-p, .rk-who-row, .wn-again { border-radius: 14px; }
 /* Level 2 표면: 히어로·KPI·핵심 카드 — 상단 1px 하이라이트 + 부드러운 그림자 */
 .dk-hero, .dk-kpi > div, .fcard, .rk-gm, .pwc, .fr-card, .rk-cut .tile, .stage, .note, .card, .picked, .tbl, .pwd, .wn-card, .esp-podium, .esp-guide, .mt-stats > div, .tile, .deck, .game, .emb-card, .s19-hero, .s19-promo, .s19-k { background: var(--elev2); border: 1px solid var(--border-elev2); box-shadow: var(--shadow); }
@@ -125,60 +125,15 @@ main > section > .sr-title + #tr-list > :first-child { margin-top: 0; }
 .lv-tbl tr.win td { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .lv-empty { padding: 18px 14px; border-radius: var(--r-card); background: var(--surface); color: var(--muted); font-size: var(--fs-m); text-align: center; }
 
-/* 롤체갤 실시간 */
-.dc-bar { position: sticky; top: calc(var(--abh) + env(safe-area-inset-top, 0px)); z-index: 6; background: var(--bg); padding: 0 0 6px; }
-.dc-bar .seg { margin: 0 0 6px; }
-.dc-sub { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); color: var(--muted); }
-.dc-sub #dc-stat { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
-.dc-sub .mt-chips { margin: 0; flex: none; }
-.dc-sub .mt-chips button { padding: 4px 9px; font-size: var(--fs-s); }
-.dc-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; opacity: .5; }
-.dc-dot.on { background: #2fb36d; opacity: 1; animation: lvpulse 1.6s infinite; }
-.dc-list { list-style: none; margin: 4px 0 12px; padding: 0; overflow: hidden; }
-.dc-list li + li { border-top: 1px solid var(--line); }
-.dc-list a { display: block; padding: 10px 14px; color: inherit; text-decoration: none; }
-.dc-list a:active { background: var(--sunk); }
-.dc-t { display: flex; align-items: center; gap: 6px; font-size: var(--fs-m); line-height: 1.35; min-width: 0; }
-.dc-tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dc-img { flex: none; font-size: var(--fs-2xs); padding: 1px 5px; border-radius: 5px; background: var(--sunk); color: var(--muted); }
-.dc-cmt { flex: none; font-family: var(--mono); font-size: var(--fs-s); color: var(--accent); font-weight: 700; }
-.dc-m { margin-top: 3px; font-size: var(--fs-s); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dc-list li.new { animation: dcnew 2.4s ease-out; }
-@keyframes dcnew { from { background: color-mix(in srgb, var(--accent) 28%, transparent); } to { background: transparent; } }
-.dc-empty { padding: 22px 14px; text-align: center; color: var(--muted); font-size: var(--fs-m); }
-.dc-more { margin: -4px 0 12px; text-align: center; }
-.dc-morebtn { width: 100%; padding: 12px; color: var(--ink); font: inherit; font-size: var(--fs-m); font-weight: 700; cursor: pointer; }
-.dc-morebtn:disabled { color: var(--muted); }
-.dc-endtxt { color: var(--muted); font-size: var(--fs-s); margin: 8px 0; }
-
-/* 롤체갤 글 보기 */
+/* 전체 화면 상세 (이스포츠) */
 body.dc-open { overflow: hidden; }
 .dc-view { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
 .dc-vtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; min-height: 48px; background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 1px solid var(--line); }
 .dc-back { border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-m); font-weight: 700; padding: 6px 2px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .dc-back::before { content: ""; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
-.dc-ext { color: var(--muted); font-size: var(--fs-s); text-decoration: none; }
 .dc-vbody { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(24px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
 .dc-vt { margin: 0 0 6px; font-size: 18px; line-height: 1.4; }
 .dc-vm { margin: 0 0 14px; font-size: var(--fs-s); color: var(--muted); }
-.dc-vtext { font-size: var(--fs-l, 15px); line-height: 1.65; word-break: break-word; overflow-wrap: anywhere; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-.dc-vtext p, .dc-vtext div { margin: 0; min-height: 1em; }
-.dc-vtext a { color: var(--accent); }
-.dc-pic { display: block; max-width: 100%; height: auto; border-radius: 10px; margin: 8px 0; background: var(--surface); }
-.dc-ctx .dc-pic { max-width: 120px; margin: 4px 0; }
-.dc-picx { display: block; font-size: var(--fs-s); color: var(--muted); padding: 10px; border-radius: 10px; background: var(--surface); margin: 8px 0; }
-.dc-ch { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; }
-.dc-rl { border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-s); padding: 6px 12px; cursor: pointer; }
-.dc-cm { list-style: none; margin: 0; padding: 0; }
-.dc-cm li { padding: 10px 0; border-top: 1px solid var(--line); }
-.dc-cm li.re { padding-left: 18px; position: relative; }
-.dc-cm li.re::before { content: ""; position: absolute; left: 4px; top: 14px; width: 7px; height: 7px; border-left: 2px solid var(--muted); border-bottom: 2px solid var(--muted); opacity: .6; }
-.dc-ch2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--fs-s); }
-.dc-ch2 small { color: var(--muted); font-family: var(--mono); flex: none; }
-.dc-ctx { margin-top: 3px; font-size: var(--fs-m); line-height: 1.5; word-break: break-word; overflow-wrap: anywhere; }
-.dc-cnone { color: var(--muted); font-size: var(--fs-m); text-align: center; }
-.dc-morecm { display: block; margin: 12px 0; padding: 12px; text-align: center; color: var(--ink); text-decoration: none; font-size: var(--fs-m); }
-.dc-pic.dc-wait { min-height: 120px; }
 
 /* TFT 아카데미: 비슷한 덱 묶음 (사이트 카드 안 탭) */
 .tfa-more { margin-left: 6px; font-size: var(--fs-2xs); font-weight: 700; color: var(--muted); background: var(--sunk); padding: 2px 7px; border-radius: 999px; vertical-align: 2px; white-space: nowrap; }

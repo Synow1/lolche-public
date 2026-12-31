@@ -27,9 +27,9 @@ const dark = args.includes('--dark'), full = args.includes('--full'), who = opt(
     const u = new URL(r.request().url());
     if (u.pathname === '/proxy') {
       let body = '';
-      const t = u.searchParams.get('u'), dc = /dcinside\.com/.test(t);  // 디시는 휴대폰 브라우저처럼 (앱 proxy와 같게)
-      try { body = cp.execSync('curl -s --compressed ' + (dc ? '-H "User-Agent: Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36" ' : '-H "User-Agent: Mozilla/5.0" -H "Origin: https://www.metatft.com" ') + JSON.stringify(t), { maxBuffer: 1 << 28 }); } catch (e) {}
-      return r.fulfill({ status: 200, contentType: dc ? 'text/html' : 'application/json', body });
+      const t = u.searchParams.get('u');
+      try { body = cp.execSync('curl -s --compressed ' + '-H "User-Agent: Mozilla/5.0" -H "Origin: https://www.metatft.com" ' + JSON.stringify(t), { maxBuffer: 1 << 28 }); } catch (e) {}
+      return r.fulfill({ status: 200, contentType: 'application/json', body });
     }
     if (u.pathname === '/' || u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(path.join(SITE, 'tft-guide.html'), 'utf8') });
     const f = path.join(SITE, decodeURIComponent(u.pathname));

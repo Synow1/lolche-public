@@ -17,7 +17,7 @@ fs.mkdirSync(CACHE, { recursive: true }); fs.rmSync(OUT, { recursive: true, forc
 const nowF = path.join(CACHE, 'now.txt');
 if (!fs.existsSync(nowF)) fs.writeFileSync(nowF, String(Date.now()));
 const NOW = +fs.readFileSync(nowF, 'utf8');
-const TABS = ['more', 'meta', 'tfa', 'dc', 'builder', 'traits', 'rank', 'friends', 'esports', 'find', 'power', 'parts', 'emb', 'flow', 'items', 'wisps', 'augments', 'numbers', 'scout', 'patch'];
+const TABS = ['more', 'meta', 'tfa', 'builder', 'traits', 'rank', 'friends', 'esports', 'find', 'power', 'parts', 'emb', 'flow', 'items', 'wisps', 'augments', 'numbers', 'scout', 'patch'];
 // 탭 말고 안쪽 화면: [이름, 탭, 그 화면까지 가는 동작]
 const INNER = [
   ['meta_detail', 'meta', async (pg) => { await pg.evaluate(() => document.querySelector('#meta .dk, #mt-rows > *').click()); }],

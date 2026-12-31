@@ -1,10 +1,6 @@
 /* ===== PC 웹 · 데스크톱 반응형 (1024px 이상) ===== */
 .pc-side-extra { display: none; }
 .s19-hgrid { display: contents; }
-.dc-web { text-align: center; padding: 32px 24px; max-width: 520px; margin: 12px auto 0; display: grid; justify-items: center; gap: 10px; }
-.dc-web h3 { margin: 0; font-size: var(--fs-xl); font-weight: 800; }
-.dc-web .sub { margin: 0; max-width: 400px; }
-.dc-web .codebtn.big { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 180px; text-decoration: none; margin-top: 8px; padding: 11px 24px; background: var(--on-bg); color: var(--on-ink); border-color: var(--on-bg); border-radius: var(--r-ctl); }
 
 @media (min-width: 1024px) {
   /* PC 가독성: 글자 크기 토큰 전체 한 단계 상향 (최소 12px 보장, 본문 15~16px) */
