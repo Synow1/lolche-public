@@ -545,11 +545,6 @@ body.on-mt .ab-in { gap: 7px; }
 .ab-dsw button.on { background: var(--elev2); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .ab-dsw button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.deck-tfa-fab { position: fixed; right: 14px; bottom: calc(var(--bnh) + env(safe-area-inset-bottom, 0px) + 18px); z-index: 9; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--border-elev2)); background: color-mix(in srgb, var(--elev2) 90%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); color: var(--ink); font: inherit; font-size: var(--fs-s); font-weight: 800; white-space: nowrap; box-shadow: var(--hl), 0 8px 22px rgba(0,0,0,.28); cursor: pointer; transition: transform .12s ease; }
-.deck-tfa-fab[hidden] { display: none; }
-.deck-tfa-fab:active { transform: scale(.96); }
-.deck-tfa-fab svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
-body.dc-open .deck-tfa-fab, body.spot-open .deck-tfa-fab { display: none; }
 body.overlay :is(#meta, #tfa) > .deck-seg {
   position: sticky; top: 0; z-index: 7; margin-bottom: 6px;
   background: var(--sunk); box-shadow: 0 0 0 5px var(--bg);
@@ -616,7 +611,6 @@ body.overlay :is(#mt-detail, #tfa-detail) .dk-toprow .dk-xm small { display: non
   body:not(.overlay) .hm-block { margin-top: 17px; }
 
   body:not(.overlay):has(.deck-seg.in-view) #ab-deck-sw { display: none; }
-  body:not(.overlay) .deck-tfa-fab { position: static; margin: 12px auto; box-shadow: none; }
   body:not(.overlay) .dk-hero { padding: 10px 12px; gap: 10px; border-radius: 14px; background: var(--surface); box-shadow: none; }
   body:not(.overlay) .dk-hero .art { display: none; }
   body:not(.overlay) .dk-hero h3 { font-size: 20px; margin: 3px 0; }

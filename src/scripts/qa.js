@@ -538,7 +538,7 @@ function fresh(file, key, hours) {
         await q(() => document.querySelector('#mt-detail .back')?.click()); await pg.waitForTimeout(300);
       }
     }
-    // v3.10.0: 메타 덱 ↔ TFT 아카데미 1탭 즉시 전환(상단 스위치·하단 플로팅 버튼·인접 탭) + 같은 덱 교차 비교 + 아카데미 목록 실시간 통계
+    // v3.10.0: 메타 덱 ↔ TFT 아카데미 1탭 즉시 전환(상단 스위치·인접 탭. 목록 맨 끝 버튼은 2027-01-01 사용자 지적으로 뺌) + 같은 덱 교차 비교 + 아카데미 목록 실시간 통계
     {
       await go('meta'); await pg.waitForTimeout(400);
       await q(() => { if (!document.getElementById('mt-detail').hidden) document.querySelector('#mt-detail .back')?.click(); }); await pg.waitForTimeout(200);
@@ -546,23 +546,25 @@ function fresh(file, key, hours) {
         seg: [...document.querySelectorAll('#meta .deck-seg a')].map(a => a.textContent.trim()),
         dswVis: !document.getElementById('ab-deck-sw').hidden,
         dswOn: (document.querySelector('#ab-deck-sw button.on') || {}).dataset?.to || '',
-        fabVis: !document.getElementById('deck-tfa-fab').hidden,
-        fabTxt: (document.getElementById('deck-tfa-fab') || {}).textContent.trim(),
         sw: document.documentElement.scrollWidth,
       }));
       if (!mSw || mSw.seg[0] !== '덱' || mSw.seg[1] !== '아카데미') fail(`[${W}] v3.10.0 서브탭 순서 이상 (${JSON.stringify(mSw && mSw.seg)})`);
       if (!mSw || !mSw.dswVis || mSw.dswOn !== 'meta') fail(`[${W}] v3.10.0 상단 덱/아카데미 스위치 이상 (${JSON.stringify(mSw)})`);
-      if (!mSw || !mSw.fabVis || mSw.fabTxt !== '아카데미') fail(`[${W}] v3.10.0 모바일 빠른 전환 버튼(#deck-tfa-fab) 이상 (${JSON.stringify(mSw)})`);
+      // 목록 중간·끝에서도 맨 위 스위치가 보여야 하고, 목록 끝에 따로 떨어진 전환 버튼은 없어야 한다
+      for (const y of [1500, 1e6]) {
+        await q((y) => window.scrollTo(0, y), y); await pg.waitForTimeout(350);
+        const d = await q(() => { const s = document.getElementById('ab-deck-sw').getBoundingClientRect(); return { h: Math.round(s.height), top: Math.round(s.top), y: Math.round(window.scrollY), old: !!document.querySelector('.deck-tfa-fab') }; });
+        if (!d || d.h < 20 || d.top < 0 || d.top > 60 || d.old) fail(`[${W}] 덱 목록을 내렸을 때 상단 덱/아카데미 스위치가 안 보이거나 목록 끝 버튼이 남음 (${JSON.stringify(d)})`);
+      }
       if (mSw && mSw.sw > W) fail(`[${W}] v3.10.0 메타 덱 가로 밀림 ${mSw.sw}px`);
-      await q(() => document.getElementById('deck-tfa-fab').click()); await pg.waitForTimeout(500);
+      await q(() => document.querySelector('#ab-deck-sw [data-to="tfa"]').click()); await pg.waitForTimeout(500);
       const tSw = await q(() => ({
         tfaVis: !document.getElementById('tfa').hidden,
         dswOn: (document.querySelector('#ab-deck-sw button.on') || {}).dataset?.to || '',
-        fabTxt: (document.getElementById('deck-tfa-fab') || {}).textContent.trim(),
         mstats: document.querySelectorAll('#tfa-out .tfa-mstat').length,
         sw: document.documentElement.scrollWidth,
       }));
-      if (!tSw || !tSw.tfaVis || tSw.dswOn !== 'tfa' || tSw.fabTxt !== '메타 덱') fail(`[${W}] v3.10.0 플로팅 전환 버튼 클릭 시 아카데미 전환 실패 (${JSON.stringify(tSw)})`);
+      if (!tSw || !tSw.tfaVis || tSw.dswOn !== 'tfa') fail(`[${W}] v3.10.0 상단 스위치 클릭 시 아카데미 전환 실패 (${JSON.stringify(tSw)})`);
       if (tSw.mstats < 10) soft(`[${W}] v3.10.0 아카데미 목록 실시간 MetaTFT 통계(.tfa-mstat) ${tSw.mstats}개`);
       if (tSw.sw > W) fail(`[${W}] v3.10.0 아카데미 가로 밀림 ${tSw.sw}px`);
       // 아카데미 상세 -> 같은 메타 덱 통계 점프 -> 다시 아카데미 공략 점프
@@ -600,8 +602,8 @@ function fresh(file, key, hours) {
       if (await q(() => document.getElementById('meta').hidden)) fail(`[${W}] v3.10.0 상단 스위치(덱) 클릭 전환 실패`);
       await q(() => { if (!document.getElementById('mt-detail').hidden) document.querySelector('#mt-detail .back')?.click(); }); await pg.waitForTimeout(200);
       await go('home'); await pg.waitForTimeout(300);
-      const homeHid = await q(() => ({ dswHid: document.getElementById('ab-deck-sw').hidden, fabHid: document.getElementById('deck-tfa-fab').hidden }));
-      if (!homeHid || !homeHid.dswHid || !homeHid.fabHid) fail(`[${W}] v3.10.0 홈에서 덱/아카데미 전환 버튼이 숨겨지지 않음 (${JSON.stringify(homeHid)})`);
+      const homeHid = await q(() => ({ dswHid: document.getElementById('ab-deck-sw').hidden }));
+      if (!homeHid || !homeHid.dswHid) fail(`[${W}] v3.10.0 홈에서 덱/아카데미 전환 버튼이 숨겨지지 않음 (${JSON.stringify(homeHid)})`);
     }
     }
     if (['items'].some(need)) {
@@ -1816,8 +1818,8 @@ function fresh(file, key, hours) {
     const checkPosition = async (id, y) => {
       const r = await pg.evaluate(({ id, y }) => {
         const menu = document.querySelector('#' + id + ' > .deck-seg');
-        const d = { want: y, sy: Math.round(window.scrollY), menuH: menu ? menu.offsetHeight : -1, menuTop: menu ? Math.round(menu.getBoundingClientRect().top) : null, fab: document.getElementById('deck-tfa-fab').offsetHeight };
-        d.ok = y > 0 && Math.abs(window.scrollY - y) < 2 && d.menuH > 0 && Math.abs(d.menuTop) < 2 && !d.fab;
+        const d = { want: y, sy: Math.round(window.scrollY), menuH: menu ? menu.offsetHeight : -1, menuTop: menu ? Math.round(menu.getBoundingClientRect().top) : null };
+        d.ok = y > 0 && Math.abs(window.scrollY - y) < 2 && d.menuH > 0 && Math.abs(d.menuTop) < 2;
         return d;
       }, { id, y });
       if (!r.ok) fail('[게임 위 창] ' + id + ' 전환 시 상단 메뉴 또는 스크롤 복원 오류 ' + JSON.stringify(r));
@@ -2049,7 +2051,7 @@ function fresh(file, key, hours) {
 
       }
       if (['meta', 'tfa'].some(needWeb)) {
-      // TFT 아카데미 2단 보기 + v3.10.0 PC 상단 전환·교차 점프(아코디언 펼치기)·모바일 플로팅 버튼 숨김
+      // TFT 아카데미 2단 보기 + v3.10.0 PC 상단 전환·교차 점프(아코디언 펼치기)
       await go('tfa'); await pg.waitForTimeout(700);
       const tf2 = await pg.evaluate(() => ({
         lVis: !document.getElementById('tfa-list').hidden,
@@ -2057,13 +2059,11 @@ function fresh(file, key, hours) {
         hex: document.querySelectorAll('#tfa-detail .hexboard .hx').length,
         dswVis: !document.getElementById('ab-deck-sw').hidden,
         dswOn: (document.querySelector('#ab-deck-sw button.on') || {}).dataset?.to || '',
-        fabDisp: getComputedStyle(document.getElementById('deck-tfa-fab')).display,
         mstats: document.querySelectorAll('#tfa-out .tfa-mstat').length,
         xlink: (document.querySelector('#tfa-detail .dk-xlink') || {}).textContent || '',
       }));
       if (!tf2.lVis || !tf2.dVis || tf2.hex < 20) soft(`[WEB/1280] TFT 아카데미 2단 레이아웃 이상 (list=${tf2.lVis}, det=${tf2.dVis}, hex=${tf2.hex})`);
       if (!tf2.dswVis || tf2.dswOn !== 'tfa') fail(`[WEB/1280] v3.10.0 상단 스위치 이상 (${JSON.stringify(tf2)})`);
-      if (tf2.fabDisp !== 'none') fail(`[WEB/1280] v3.10.0 PC에서 모바일 플로팅 버튼이 숨겨지지 않음 (display=${tf2.fabDisp})`);
       if (tf2.mstats < 10 || !/메타 덱 통계/.test(tf2.xlink)) fail(`[WEB/1280] v3.10.0 아카데미 실시간 통계/교차 링크 누락 (${JSON.stringify(tf2)})`);
       await pg.evaluate(() => document.querySelector('#tfa-detail .dk-xlink')?.click()); await pg.waitForTimeout(500);
       const pcX = await pg.evaluate(() => ({

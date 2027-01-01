@@ -500,16 +500,6 @@
         b.setAttribute("aria-selected", on ? "true" : "false");
       });
     }
-    var fab = document.getElementById("deck-tfa-fab");
-    if (fab) {
-      fab.hidden = !isMT || OVERLAY;
-      if (!fab.hidden) {
-        // 목록 끝에서도 바로 전환하되 마지막 덱이나 상세 배치도를 가리지 않는다.
-        document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
-        fab.dataset.to = id === "meta" ? "tfa" : "meta";
-        fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg><span>' + (id === "meta" ? "아카데미" : "메타 덱") + '</span>';
-      }
-    }
     document.querySelectorAll(".bnav a").forEach(function (a) { a.classList.toggle("on", a.dataset.nav === navId); });
     document.querySelectorAll(".pc-side-extra a").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
     try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
@@ -560,8 +550,6 @@
     }, { rootMargin: "-52px 0px 0px 0px" });
     document.querySelectorAll("#meta .deck-seg, #tfa .deck-seg").forEach(function (menu) { deckMenus.observe(menu); });
   }
-  var _mtFab = document.getElementById("deck-tfa-fab");
-  if (_mtFab) _mtFab.addEventListener("click", function () { if (_mtFab.dataset.to) goTab(_mtFab.dataset.to); });
   // 아래 탭·더보기·서브 전환·글 속 링크 모두 같은 탭 전환으로
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');

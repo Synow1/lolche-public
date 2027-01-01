@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="롤체 노트 — TFT 19시즌 프리즘 투어, 메타 덱, 아이템·증강 티어표, 전적 검색 및 덱파워 분석">
-<meta name="lolche-web" content="202701011716">
+<meta name="lolche-web" content="202701010931">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z' fill='%23E8B94F'/%3E%3Cpath d='M16 7.2 23.6 11.6v8.8L16 24.8l-7.6-4.4v-8.8z' fill='%23080B12'/%3E%3Cpath d='M11.6 19h8.8l.8-6.2-3 2.1L16 11l-2.2 3.9-3-2.1z' fill='%23E8B94F'/%3E%3C/svg%3E">
 </head><body>
 <title>롤체 노트</title>
@@ -2734,11 +2734,6 @@ body.on-mt .ab-in { gap: 7px; }
 .ab-dsw button.on { background: var(--elev2); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .ab-dsw button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.deck-tfa-fab { position: fixed; right: 14px; bottom: calc(var(--bnh) + env(safe-area-inset-bottom, 0px) + 18px); z-index: 9; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--border-elev2)); background: color-mix(in srgb, var(--elev2) 90%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); color: var(--ink); font: inherit; font-size: var(--fs-s); font-weight: 800; white-space: nowrap; box-shadow: var(--hl), 0 8px 22px rgba(0,0,0,.28); cursor: pointer; transition: transform .12s ease; }
-.deck-tfa-fab[hidden] { display: none; }
-.deck-tfa-fab:active { transform: scale(.96); }
-.deck-tfa-fab svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
-body.dc-open .deck-tfa-fab, body.spot-open .deck-tfa-fab { display: none; }
 body.overlay :is(#meta, #tfa) > .deck-seg {
   position: sticky; top: 0; z-index: 7; margin-bottom: 6px;
   background: var(--sunk); box-shadow: 0 0 0 5px var(--bg);
@@ -2805,7 +2800,6 @@ body.overlay :is(#mt-detail, #tfa-detail) .dk-toprow .dk-xm small { display: non
   body:not(.overlay) .hm-block { margin-top: 17px; }
 
   body:not(.overlay):has(.deck-seg.in-view) #ab-deck-sw { display: none; }
-  body:not(.overlay) .deck-tfa-fab { position: static; margin: 12px auto; box-shadow: none; }
   body:not(.overlay) .dk-hero { padding: 10px 12px; gap: 10px; border-radius: 14px; background: var(--surface); box-shadow: none; }
   body:not(.overlay) .dk-hero .art { display: none; }
   body:not(.overlay) .dk-hero h3 { font-size: 20px; margin: 3px 0; }
@@ -3439,7 +3433,6 @@ body.overlay #mt-detail .dk-kpi b { font-size: 16px; }
   body:not(.overlay) .ev-card { margin-bottom: 0; }
   body:not(.overlay).on-mt .patch:not([hidden]) { display: inline-flex; }
   body:not(.overlay).on-mt .ab-in { gap: 10px; }
-  body:not(.overlay) .deck-tfa-fab { display: none !important; }
   body:not(.overlay) #meta .mt-detail .dk-toprow,
   body:not(.overlay) #tfa .mt-detail .dk-toprow { display: none; }
   body:not(.overlay) .pcdk-st.s4 { color: #f472b6; }
@@ -3601,7 +3594,6 @@ body.overlay #lab .lab-cats button, body.overlay #lab .lab-views button { min-he
   <a href="#rank" data-nav="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>전적</span></a>
   <a href="#more" data-nav="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>더보기</span></a>
 </nav>
-<button type="button" class="deck-tfa-fab" id="deck-tfa-fab" hidden aria-label="덱·아카데미 빠른 전환"></button>
 
 <nav class="pc-side-extra" aria-label="도감 및 도구">
   <div class="pc-side-h">통계 · 도감</div>
@@ -17193,16 +17185,6 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
         b.setAttribute("aria-selected", on ? "true" : "false");
       });
     }
-    var fab = document.getElementById("deck-tfa-fab");
-    if (fab) {
-      fab.hidden = !isMT || OVERLAY;
-      if (!fab.hidden) {
-        // 목록 끝에서도 바로 전환하되 마지막 덱이나 상세 배치도를 가리지 않는다.
-        document.getElementById(id === "meta" ? "mt-list-view" : "tfa-list").appendChild(fab);
-        fab.dataset.to = id === "meta" ? "tfa" : "meta";
-        fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg><span>' + (id === "meta" ? "아카데미" : "메타 덱") + '</span>';
-      }
-    }
     document.querySelectorAll(".bnav a").forEach(function (a) { a.classList.toggle("on", a.dataset.nav === navId); });
     document.querySelectorAll(".pc-side-extra a").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + id); });
     try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
@@ -17253,8 +17235,6 @@ function (l) { u2.appendChild(el("li", null, l)); }); s2.appendChild(u2);
     }, { rootMargin: "-52px 0px 0px 0px" });
     document.querySelectorAll("#meta .deck-seg, #tfa .deck-seg").forEach(function (menu) { deckMenus.observe(menu); });
   }
-  var _mtFab = document.getElementById("deck-tfa-fab");
-  if (_mtFab) _mtFab.addEventListener("click", function () { if (_mtFab.dataset.to) goTab(_mtFab.dataset.to); });
   // 아래 탭·더보기·서브 전환·글 속 링크 모두 같은 탭 전환으로
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');

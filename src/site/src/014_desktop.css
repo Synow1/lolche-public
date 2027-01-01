@@ -574,7 +574,6 @@
   body:not(.overlay) .ev-card { margin-bottom: 0; }
   body:not(.overlay).on-mt .patch:not([hidden]) { display: inline-flex; }
   body:not(.overlay).on-mt .ab-in { gap: 10px; }
-  body:not(.overlay) .deck-tfa-fab { display: none !important; }
   body:not(.overlay) #meta .mt-detail .dk-toprow,
   body:not(.overlay) #tfa .mt-detail .dk-toprow { display: none; }
   body:not(.overlay) .pcdk-st.s4 { color: #f472b6; }
