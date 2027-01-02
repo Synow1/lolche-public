@@ -655,7 +655,13 @@
           var k = { CHALLENGER: 0, GRANDMASTER: 1 }[x.tier]; if (k == null) return;
           Object.keys(x.leaguePoints || {}).forEach(function (d) { var key = d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6); (h[key] = h[key] || [null, null])[k] = x.leaguePoints[d]; });
         });
-        if (Object.keys(h).length) { CUTH = CUTH || {}; CUTH[dakSeason()] = h; }
+        if (Object.keys(h).length) {
+          CUTH = CUTH || {}; CUTH[dakSeason()] = h;
+          // 앱에 든 컷은 매일 점검 때 값이라, 방금 받은 가장 최근 날짜 컷으로 바꾼다 (전적에서 이미 받은 실시간 값이 있으면 그대로)
+          var ld = Object.keys(h).sort().filter(function (d) { return h[d][0] != null && h[d][1] != null; }).pop(), lt = ld && Date.parse(ld + "T12:00:00+09:00");
+          if (ld && (!CUT_NOW || CUT_NOW.t <= lt)) { CUT_NOW = { c: h[ld][0], g: h[ld][1], t: lt }; if (rkCut) rkCutoff(rkCut); }
+          if (current === "friends" && frData && frData.length) frChart();
+        }
       }).catch(function () {});
     });
     fetch("meta.json").then(function (r) { return r.json(); }).then(function (m) { buildMeta(m); syncPbeDom(); homeRender(); }).catch(function () {

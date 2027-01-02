@@ -87,7 +87,7 @@
   }
   function numRating(v) {  // 숫자 -> "SILVER II 63 LP"
     if (v == null) return "";
-    if (v >= 2800) { var lp = v - 2800, t = rkCut && lp >= rkCut.challenger_threshold ? "CHALLENGER" : rkCut && lp >= rkCut.grandmaster_threshold ? "GRANDMASTER" : "MASTER"; return t + " I " + lp + " LP"; }
+    if (v >= 2800) return tierAt(v) + " I " + (v - 2800) + " LP";
     var b = TIER_BANDS[Math.floor(v / 400)] || TIER_BANDS[0];
     return b[1] + " " + ROMAN[4 - Math.floor((v % 400) / 100)] + " " + (v % 100) + " LP";
   }

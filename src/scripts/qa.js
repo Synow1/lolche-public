@@ -57,7 +57,7 @@ const DATA_TAGS = {
   'lab.json': ['lab'],
   'meta.json': ['meta', 'home', 'parts', 'emb', 'overlay', 'units'], 'guides.json': ['meta', 'home', 'parts', 'emb'], 'tfa.json': ['tfa', 'augments'],
   'items.json': ['items'], 'db.json': ['find', 'builder', 'items', 'traits', 'meta', 'rank', 'augments', 'units', 's19'], 'esports.json': ['esports', 'home'],
-  'friends.json': ['friends'], 'rank.json': ['rank'], 'rank_hist.json': ['rank'], 'dist.json': ['rank'], 'cutoffs.json': ['rank'],
+  'friends.json': ['friends'], 'rank.json': ['rank'], 'rank_hist.json': ['rank'], 'dist.json': ['rank'], 'cutoffs.json': ['rank', 'friends'],
   'power.json': ['power', 'rank', 'friends'], 'power_top.json': ['power'], 'power_s19.json': ['power', 'rank'], 'power_top_s19.json': ['power'], 'deck_power.json': ['meta', 'tfa'], 's19.json': ['s19', 'home', 'units'], 'oldsets.json': ['rank'],
   'changes.json': ['whatsnew'], 'version.json': ['whatsnew', 'more'],
 };
@@ -1611,6 +1611,52 @@ function fresh(file, key, hours) {
       if (!s1.last.includes('2시간 전') || !s1.act.includes('2시간 전')) fail(`친구: 'N시간 전'이 현재 시각을 따라가지 않음 (${s1.last} / ${s1.act})`);
       const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) fail(`친구 합계: 화면보다 넓음 ${sw}px`);
     } finally { await pg.close(); }
+  });
+  // LP 그래프 눈금·선은 실제 그마·챌 컷 (2027-01-02 사용자: "컷 따라가는 걸로 해야 되는 거 아님? 왜 gm400이노"). 랭킹 탭을 안 열고 친구 탭부터 열어도 컷을 알아야 한다
+  task(['friends', 'rank'], async () => {
+    const D = 86400000, T0 = Date.now(), day = (n) => new Date(T0 + 9 * 36e5 - n * D).toISOString().slice(0, 10).replace(/-/g, '');
+    const LP = { Aa: [120, 200, 260, 330, 420], Bb: [0, 40, 90, 60, 130] };
+    const SET = 'set19';
+    for (const [w, h] of [[360, 800], [1280, 900]]) {
+    const pg = await b.newPage({ viewport: { width: w, height: h }, colorScheme: 'dark', reducedMotion: 'reduce', timezoneId: 'Asia/Seoul' });
+    await pg.addInitScript(() => { window.LolcheApp = { version: () => 'qa', canOverlay: () => false, startBubble() {}, stopBubble() {}, copy() {}, hidePanel() {} };
+      try { localStorage.setItem('tft-guide-friends', JSON.stringify(['Aa#KR1', 'Bb#KR1'])); } catch (e) {} });
+    await pg.route('https://lolche.local/**', async (r) => {
+      const u = new URL(r.request().url()), js = (x) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(x) });
+      if (u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body>' + fs.readFileSync(process.env.QA_HTML || path.join(SITE, 'tft-guide.html'), 'utf8') });
+      if (u.pathname === '/proxy') {
+        const t = decodeURIComponent(u.searchParams.get('u') || ''), m = /summoners\/kr\/(Aa|Bb)-KR1\/(\w[\w-]*)/.exec(t);
+        if (/summoner-sync/.test(t)) return js({ done: true });
+        if (/summoner-tier-cutoffs/.test(t)) return js({ summonerTierCutoffs: [{ tier: 'CHALLENGER', leaguePoints: { [day(3)]: 320, [day(0)]: 371 } }, { tier: 'GRANDMASTER', leaguePoints: { [day(3)]: 210, [day(0)]: 253 } }] });
+        if (!m) return js({});
+        const L = LP[m[1]], pu = 'p-' + m[1], n = L.length;
+        return js(m[2] === 'profile' ? { summoner: { puuid: pu, gameName: m[1], tagLine: 'KR1', syncedAt: new Date(T0).toISOString() }, summonerLeagues: [{ queueId: 1100, tier: 'MASTER', rank: 'I', leaguePoints: L[n - 1], plays: n, wins: 1, tops: 3 }], summonerSeasonPlacements: [{ queueId: 1100, values: [1, 1, 1, 0, 1, 1, 0, 0] }] }
+          : m[2] === 'overviews' ? { summonerSeasonOverviews: [{ queueId: 0, plays: n }, { queueId: 1100, plays: n }] }
+          : m[2] === 'league-logs' ? { summonerLeagueLogs: L.map((x, i) => [T0 - (n - 1 - i) * D - 6e4, 'MASTER', 'I', x, i + 1, 1]).reverse(), meta: { totalCount: n } }
+          : { matches: L.map((x, i) => ({ season: SET, shard: 'kr', matchId: 9600 + i, gameCreatedAt: T0 - (n - 1 - i) * D - 6e4, gameLength: 2000, gameVersion: '19.1', patchVersion: '19.1', queueId: 1100, participants: [{ puuid: pu, placement: 3, level: 8, timeEliminated: 1900, units: [], traits: [] }] })).reverse(), summoners: [{ puuid: pu, gameName: m[1], tagLine: 'KR1' }], meta: { totalCount: n } });
+      }
+      const f = path.join(SITE, decodeURIComponent(u.pathname)); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' });
+    });
+    const read = (sel) => pg.evaluate((sel) => { const s = document.querySelector(sel); if (!s) return null; const y = [...s.querySelectorAll('text.ylab')], b = y.map((e) => e.getBoundingClientRect()).sort((p, q) => p.top - q.top);
+      return { lab: y.map((e) => e.textContent), cut: s.querySelectorAll('.cutline').length, hit: b.some((r, i) => i && b[i - 1].bottom - r.top > 6), out: b.some((r) => r.left < s.getBoundingClientRect().left - 1), leg: [...document.querySelectorAll('#fr-chart .fr-leg span')].map((e) => e.textContent).join('|') }; }, sel);
+    const bad = (r) => !r || !r.lab.includes('GM 253') || !r.lab.includes('C 371') || r.lab.some((x) => /^(GM|C) /.test(x) && !['GM 253', 'C 371'].includes(x)) || !r.cut || r.hit || r.out;
+    try {
+      await pg.goto('https://lolche.local/index.html'); await pg.waitForTimeout(800);
+      await pg.evaluate(() => { const a = document.createElement('a'); a.href = '#friends'; document.body.appendChild(a); a.click(); a.remove(); });
+      await pg.waitForFunction(() => document.querySelector('#fr-chart svg text.ylab'), null, { timeout: 8000 }); await pg.waitForTimeout(500);
+      for (const x of ['date', 'game']) {
+        await pg.evaluate((x) => document.querySelector(`#fr-x button[data-x="${x}"]`).click(), x); await pg.waitForTimeout(200);
+        const r = await read('#fr-chart svg');
+        if (bad(r) || !/AaC 420LP/.test(r.leg) || !/BbM 130LP/.test(r.leg)) fail(`[${w}] 친구 LP 그래프(${x}): 눈금이 실제 그마·챌 컷(253·371)을 따르지 않음 (${JSON.stringify(r)})`);
+        if (process.env.QA_SHOT) await pg.locator('#fr-chart').screenshot({ path: path.join(process.env.QA_SHOT, `fr_${w}_${x}.png`) });
+      }
+      await pg.evaluate(() => { const e = [...document.querySelectorAll('#fr-cards button, #fr-cards b')].find((e) => /^Aa/.test(e.textContent)); e.click(); });
+      await pg.waitForFunction(() => document.querySelector('#rk-prof svg.lpchart text.ylab'), null, { timeout: 8000 }); await pg.waitForTimeout(300);
+      const p = await read('#rk-prof svg.lpchart');
+      if (bad(p)) fail(`[${w}] 전적 LP 그래프: 눈금이 실제 그마·챌 컷(253·371)을 따르지 않음 (${JSON.stringify(p)})`);
+      if (process.env.QA_SHOT) await pg.locator('#rk-prof svg.lpchart').first().screenshot({ path: path.join(process.env.QA_SHOT, `pf_${w}.png`) });
+    } finally { await pg.close(); }
+    }
   });
   // 덱 자동 새로고침 + 시즌 초 티어 분리 + 기간 기본 3일 (2026-12-02 사용자: "3일 전인 거 보고 내가 눌러야 하는 게 이해가 안 됨", "3일치 기본값")
   task(['meta'], async () => {

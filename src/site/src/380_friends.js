@@ -42,6 +42,14 @@
     function mk(tag, attrs, txt) { var e = document.createElementNS(ns, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; }
     tierBg(mk, Y, lo, hi, pad.l, W - pad.r);
     tierAxis(mk, Y, lo, hi, pad.l, W - pad.r, Math.max.apply(null, ys));
+    // 그마·챌 컷 선: 보이는 범위 안에 들어올 때만. 날짜 보기는 그날 컷을 따라가고, 판수 보기는 지금 컷
+    var cs = Math.max.apply(null, ys) >= 2800 ? cutSeries() : { g: [], c: [] };
+    [["g", "GRANDMASTER"], ["c", "CHALLENGER"]].forEach(function (k) {
+      var ser = cs[k[0]], xy = []; if (!ser.length) return;
+      for (var i = 0; i <= 48; i++) { var xv = x0 + (x1 - x0) * i / 48, v = frX === "date" ? cutAt(ser, xv) : ser[ser.length - 1][1]; if (v >= lo && v <= hi) xy.push([X(xv), Y(v)]); }
+      if (xy.length > 1) mk("path", { d: smoothPath(xy), class: "cutline", stroke: LINE_COLOR[k[1]] });
+    });
+    function legTier(p, past) { return TIER_ABBR[tierAt(p.v, past && frX === "date" && cs.g.length && cs.c.length ? { g: cutAt(cs.g, p.t) - 2800, c: cutAt(cs.c, p.t) - 2800 } : null)]; }
     var fmtX = function (v) { if (frX === "game") return v + "판"; return fmtMD(new Date(v)); };
     mk("text", { x: pad.l, y: H - 6, class: "axis" }, fmtX(x0));
     mk("text", { x: W - pad.r, y: H - 6, class: "axis", "text-anchor": "end" }, fmtX(x1));
@@ -67,7 +75,7 @@
         var p = null;
         if (xv == null) p = l.pts[l.pts.length - 1];
         else { l.pts.forEach(function (q) { if (q[key] <= xv + (frX === "game" ? 0.5 : 0)) p = q; }); if (frX === "game" && xv > l.pts[l.pts.length - 1][key] + 0.5) p = null; }
-        l.val.textContent = p ? (p.v >= 2800 ? TIER_ABBR[tierAt(p.v)] + " " + (p.v - 2800) : TIER_ABBR[tierAt(p.v)] + (4 - Math.floor((p.v % 400) / 100)) + " " + (p.v % 100)) + "LP" : "-";
+        l.val.textContent = p ? (p.v >= 2800 ? legTier(p, xv != null) + " " + (p.v - 2800) : TIER_ABBR[tierAt(p.v)] + (4 - Math.floor((p.v % 400) / 100)) + " " + (p.v % 100)) + "LP" : "-";
         if (xv != null && p) { l.dot.setAttribute("cx", X(p[key])); l.dot.setAttribute("cy", Y(p.v)); l.dot.setAttribute("visibility", "visible"); } else l.dot.setAttribute("visibility", "hidden");
       });
     }

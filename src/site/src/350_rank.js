@@ -68,8 +68,21 @@
     CUT_NOW = { c: m.CHALLENGER, g: m.GRANDMASTER, t: Date.now() };
     if (rkCut) rkCutoff(rkCut);
   }
+  function pastSea() { return RK_SEASON && current !== "friends" ? RK_SEASON : null; }  // 지난 시즌 전적을 보는 중 (친구 탭은 늘 이번 시즌)
+  // 지금 그마·챌 컷 LP {g, c}. 지난 시즌은 그 시즌 마지막 컷(기록이 있을 때만), 모르면 null
+  function cutLp() {
+    var ps = pastSea();
+    if (ps) {
+      var h = CUTH && CUTH[ps], g = 0, c = 0; if (!h) return null;
+      Object.keys(h).forEach(function (d) { c = Math.max(c, h[d][0] || 0); g = Math.max(g, h[d][1] || 0); });  // 마지막 날은 다음 시즌 초기화 값이라 가장 높은 값을 쓴다
+      return g && c ? { g: g, c: c } : null;
+    }
+    if (CUT_NOW && CUT_NOW.g != null && CUT_NOW.c != null) return { g: CUT_NOW.g, c: CUT_NOW.c };
+    return rkCut ? { g: rkCut.grandmaster_threshold, c: rkCut.challenger_threshold } : null;
+  }
+  function cutAt(ser, t) { var v = ser[0][1]; ser.forEach(function (x) { if (x[0] <= t) v = x[1]; }); return v; }  // 그 시각의 컷 (기록 전이면 첫 기록 값)
   function cutSeries() {  // {c: [[시각, 점수]], g: [...]} 날짜별 기록 + 지금 값
-    if (RK_SEASON) return { c: [], g: [] };  // 지난 시즌은 컷 기록이 없다
+    if (pastSea()) return { c: [], g: [] };  // 지난 시즌은 컷 기록이 없다
     var out = { c: [], g: [] }, h = CUTH && CUTH[dakSeason()];
     if (h) Object.keys(h).sort().forEach(function (d) {
       var t = Date.parse(d + "T12:00:00+09:00");
@@ -283,10 +296,7 @@
   var RK_RANGE = "tft-guide-rkrange2";  // 기본 50판으로 바꾸며 키를 새로 (v1.51.1)
   function lpText(v) {  // 숫자 점수 -> "실버 3 · 51LP" (마스터 이상은 승급 컷으로 구분)
     if (v == null) return "-";
-    if (v >= 2800) {
-      var lp = v - 2800, t = rkCut && lp >= rkCut.challenger_threshold ? "CHALLENGER" : rkCut && lp >= rkCut.grandmaster_threshold ? "GRANDMASTER" : "MASTER";
-      return TIER_KO[t] + " " + lp + "LP";
-    }
+    if (v >= 2800) return TIER_KO[tierAt(v)] + " " + (v - 2800) + "LP";
     var b = TIER_BANDS[Math.floor(v / 400)] || TIER_BANDS[0];
     return TIER_KO[b[1]] + " " + (4 - Math.floor((v % 400) / 100)) + " · " + (v % 100) + "LP";
   }
@@ -463,14 +473,22 @@
 
   // 세로축: 티어 문장 + 단계(IV~I). 구간이 넓으면 티어 경계만.
   // 세로축: 영어 약칭 글자만 (S3, D4, M 0, C 1200). 구간이 넓으면 눈금 간격을 넓혀서 6개 이하로.
-  function axisLab(v) { var t = tierAt(v); return v >= 2800 ? TIER_ABBR[t] + " " + (v - 2800) : TIER_ABBR[t] + (4 - Math.floor((v % 400) / 100)); }
   function tierAxis(mk, Y, lo, hi, x1, x2) {
     var span = hi - lo, step = [100, 200, 400, 800, 1200, 1600, 2000].filter(function (st) { return span / st <= 6; })[0] || 2400;
-    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-      var edge = v < 2800 ? v % 400 === 0 : v === 2800;
-      mk("line", { x1: x1, x2: x2, y1: Y(v), y2: Y(v), class: edge ? "band" : "band sub" });
-      mk("text", { x: 4, y: Y(v) + (isWide() ? 4 : 6), class: "ylab", fill: LINE_COLOR[tierAt(v)] }, axisLab(v));
-    }
+    var k = cutLp(), gap = isWide() ? 18 : 28, ticks = [];
+    function add(v, edge) { if (v >= lo && v <= hi && ticks.every(function (t) { return Math.abs(Y(t.v) - Y(v)) >= gap; })) ticks.push({ v: v, edge: edge }); }
+    // 마스터 위로는 400LP 간격이 아니라 실제 그마·챌 컷이 티어 경계다 (2027-01-02 사용자: "컷 따라가야 되는 거 아님? 왜 gm400이노")
+    if (k) { add(2800 + k.g, true); add(2800 + k.c, true); }
+    add(2800, true);
+    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) add(v, v < 2800 && v % 400 === 0);
+    ticks.sort(function (a, b) { return a.v - b.v; });
+    ticks.forEach(function (t, i) {
+      var ti = tierAt(t.v), v = t.v;
+      // 마스터 위 중간 눈금은 LP만 (티어 글자는 그 티어가 시작하는 컷 눈금에). 컷이 화면 밖이면 첫 눈금에 붙인다
+      var lab = v < 2800 ? TIER_ABBR[ti] + (4 - Math.floor((v % 400) / 100)) : t.edge || !i || tierAt(ticks[i - 1].v) !== ti ? TIER_ABBR[ti] + " " + (v - 2800) : String(v - 2800);
+      mk("line", { x1: x1, x2: x2, y1: Y(v), y2: Y(v), class: t.edge ? "band" : "band sub" });
+      mk("text", { x: 4, y: Y(v) + (isWide() ? 4 : 6), class: "ylab", fill: LINE_COLOR[ti] }, lab);
+    });
   }
   function smoothPath(xy) {  // 점을 지나치지 않게 묶은 곡선 (위아래·앞뒤 모두)
     if (xy.length < 3) return xy.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
@@ -493,13 +511,16 @@
     return v >= 2800 ? TIER_ABBR[t] + "1 " + (v - 2800) : TIER_ABBR[t] + (4 - Math.floor((v % 400) / 100)) + " " + (v % 100);
   }
   var LINE_COLOR = { IRON: "#7a6c66", BRONZE: "#b5713f", SILVER: "#7f93a8", GOLD: "#d39a12", PLATINUM: "#1d9e95", EMERALD: "#17a35b", DIAMOND: "#4d82e6", MASTER: "#a84fd8", GRANDMASTER: "#e2445b", CHALLENGER: "#e6a92a" };
-  function tierAt(v) {
-    if (v >= 2800) { var lp = v - 2800; return rkCut && lp >= rkCut.challenger_threshold ? "CHALLENGER" : rkCut && lp >= rkCut.grandmaster_threshold ? "GRANDMASTER" : "MASTER"; }
+  function tierAt(v, k) {  // k: 기준 컷 {g, c} (없으면 지금 컷)
+    if (v >= 2800) {
+      var lp = v - 2800; k = k || cutLp() || (rkCut ? { g: rkCut.grandmaster_threshold, c: rkCut.challenger_threshold } : null);
+      return k && lp >= k.c ? "CHALLENGER" : k && lp >= k.g ? "GRANDMASTER" : "MASTER";
+    }
     return (TIER_BANDS[Math.floor(Math.max(0, v) / 400)] || TIER_BANDS[0])[1];
   }
   // 티어 구간마다 옅은 색 띠 (그래프 뒤)
   function tierBg(mk, Y, lo, hi, x1, x2) {
-    var edges = TIER_BANDS.map(function (b) { return b[0]; }).concat(rkCut ? [2800 + rkCut.grandmaster_threshold, 2800 + rkCut.challenger_threshold] : []).concat([1e5]).sort(function (a, b) { return a - b; });
+    var k = cutLp(), edges = TIER_BANDS.map(function (b) { return b[0]; }).concat(k ? [2800 + k.g, 2800 + k.c] : []).concat([1e5]).sort(function (a, b) { return a - b; });
     for (var i = 0; i < edges.length - 1; i++) {
       var a = Math.max(lo, edges[i]), b = Math.min(hi, edges[i + 1]); if (b <= a) continue;
       mk("rect", { x: x1, width: x2 - x1, y: Y(b), height: Y(a) - Y(b), fill: LINE_COLOR[tierAt(edges[i])], "fill-opacity": i % 2 ? .07 : .045 });
@@ -542,10 +563,9 @@
     var cuts = [], hiP = Math.max.apply(null, ys);
     if (lp._cut && hiP >= 2800) {
       var tOf = function (k) { var p = pts[k]; return p.m ? p.m.match_timestamp : (pts[k + 1] && pts[k + 1].m ? pts[k + 1].m.match_timestamp : Date.now()); };
-      var at = function (ser, t) { var v = ser[0][1]; ser.forEach(function (x) { if (x[0] <= t) v = x[1]; }); return v; };  // 기록 전이면 첫 기록 값
       [["g", "그마", "#e5484d"], ["c", "챌", "#e0a21a"]].forEach(function (k) {
         var ser = lp._cut[k[0]]; if (!ser || !ser.length) return;
-        var vals = pts.map(function (p, j) { return at(ser, tOf(j)); });
+        var vals = pts.map(function (p, j) { return cutAt(ser, tOf(j)); });
         cuts.push({ name: k[1], color: k[2], vals: vals });  // 그래프 범위는 내 점수로만 (컷 때문에 줌아웃 안 함)
       });
     }
